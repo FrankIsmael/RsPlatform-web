@@ -60,6 +60,9 @@ export default function Home() {
           </a>
         </div>
       </main>
+    <footer className="mt-10 text-center text-sm text-zinc-500 dark:text-zinc-400">
+      Made by IFM with <span role="img" aria-label="orange heart">🧡</span>
+    </footer>
     </div>
   );
 }
