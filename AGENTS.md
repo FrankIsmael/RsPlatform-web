@@ -5,7 +5,9 @@ This version has breaking changes — APIs, conventions, and file structure may 
 <!-- END:nextjs-agent-rules -->
 
 
-# Real Estate Community Platform — Web
+# Plataforma Inmobiliaria Industrial, Comercial y Terrenos — Web
+
+> Product spec: `prd.md`. Migration plan: `docs/update-plan.md`. The old referral/commission model is **deprecated**.
 
 ## Related Repos
 - API: github.com/you/realestate-api (port 3001)
@@ -55,7 +57,7 @@ export const useProperties = () => useQuery({ queryKey: ['properties'], queryFn:
 - Auth state managed in a Context or Zustand store
 - Protected routes use a middleware.ts file at the root
 - After login, decode JWT to get role and store in auth context
-- Roles: USER, PROPERTY_OWNER, REFERRER, ADMIN
+- Roles: SEEKER, CORPORATE, BROKER, OWNER, OPERATOR, ADMIN
 
 ## Naming Conventions
 - Files: kebab-case (property-card.tsx)
@@ -66,8 +68,9 @@ export const useProperties = () => useQuery({ queryKey: ['properties'], queryFn:
 
 ## TypeScript Types
 Mirror the API entities exactly. Keep in `src/types/`:
-- User, Property, Lead, Deal, Commission, Referral
-- Enums: PropertyStatus, LeadStatus, DealStatus, UserRole
+- User, Asset, Listing, Source, Requirement, Match, Lead, Shortlist, AvailabilityEvent
+- Enums: UserRole, AssetType, OperationType, ListingStatus, AvailabilityStatus, RequirementStatus, LeadStatus, MatchVerdict, RejectReason
+- Attribute values carry status: PROVIDED | NOT_PROVIDED | TO_CONFIRM
 - Never use `any`
 
 ## Forms
@@ -75,11 +78,22 @@ Mirror the API entities exactly. Keep in `src/types/`:
 - Zod schemas live next to the form component or in a `schemas/` subfolder
 - Show inline field errors, not just toast errors
 
-## Referral Link Logic
-- Extract `?ref=` param from URL on the property detail page
-- Store ref code in sessionStorage immediately on page load
-- Send referral_code with the lead capture form submission
-- This is core business logic — handle it carefully
+## Product Rules (UI side)
+- Browsing, results and property pages never require an account. Ask for data only on: save alert, get comparison, request visit/contact
+- Every card and property page shows source + last update + availability status (never "verified/available" without date)
+- Missing attributes render as "Por confirmar" / "No proporcionado" — never blank, "null" or "campo faltante"
+- Matches show "Cumple X de Y criterios obligatorios" + what is unknown/unmet — never an unexplained %
+- Requirement flow: 8 steps, one question per block, visible progress, always allow "Todavía no lo sé", explain why personal data is asked
+- One dominant CTA per property page
+- Third-party images only when licensed; otherwise link to the source
+- Public UI language: propiedad, publicación, requerimiento, coincidencia. Avoid: activo, ID de publicación
+- Instrument the PRD §10 events (search_submitted, property_viewed, requirement_started, ...) from day one
+- Referral `?ref=` logic is REMOVED — do not implement
+
+## Design Tokens (preliminary, validate contrast)
+- forest #315C43 (headings, nav, primary CTA) · lime #A6CE39 (accents, never small text) · ivory #F3F0E7 (backgrounds)
+- sand #D6B98C (secondary accents) · ink #24332B (body text) · gray #68756D (secondary text)
+- Font: Inter or Source Sans 3. Lists first on mobile, map secondary. Status never communicated by color alone
 
 ## UI Conventions
 - Tailwind only — no inline styles, no CSS modules
@@ -89,10 +103,10 @@ Mirror the API entities exactly. Keep in `src/types/`:
 - Empty states: always show a message, never a blank section
 
 ## Role-Based UI
-- Admin sees: approve/reject property buttons, lead pipeline table, close deal button
-- Property Owner sees: my properties list, lead notifications
-- Referrer sees: referral link generator, commission tracker
-- User sees: property browsing only
+- SEEKER: saved searches, alerts, favorites, own requirements, contact requests
+- CORPORATE: private requirements, matches with verdict, comparable shortlist
+- BROKER / OWNER: assigned leads, confirm availability, CSV import with preview
+- OPERATOR / ADMIN: backoffice queues (sources, duplicates, import errors, confirmations, reports, withdrawals)
 - Hide UI elements based on role — but API enforces the real rules
 
 ## Do NOT

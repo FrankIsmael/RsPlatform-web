@@ -1,3 +1,13 @@
+# RsPlatform Web
+
+Frontend de la plataforma inmobiliaria **industrial, comercial y terrenos**.
+
+- Producto: [`prd.md`](./prd.md)
+- Plan de migración: [`docs/update-plan.md`](./docs/update-plan.md)
+- API: [RsPlatform-api](https://github.com/FrankIsmael/RsPlatform-api)
+
+---
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started
