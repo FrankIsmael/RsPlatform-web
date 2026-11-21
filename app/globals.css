@@ -1,10 +1,37 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-archivo);
+
+  /* Paleta preliminar del PRD §9 — validar contraste y marca */
+  --color-forest: #315c43;
+  --color-forest-deep: #24452f;
+  --color-lime: #a6ce39;
+  --color-ivory: #f3f0e7;
+  --color-paper: #fbfaf6;
+  --color-sand: #d6b98c;
+  --color-ink: #24332b;
+  --color-slate: #5c6961;
+}
+
+@utility font-wide {
+  font-stretch: 125%;
+}
+@utility font-semiwide {
+  font-stretch: 112%;
 }
 
 html {
   scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-forest);
+  outline-offset: 3px;
 }

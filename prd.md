@@ -190,6 +190,45 @@ Reclamo / corrección / solicitud de retiro por propietario, broker o fuente →
 
 Lista de trabajo ordenada para una persona: fuentes en revisión, duplicados dudosos, errores de importación, confirmaciones pendientes de fichas con contacto, primeros leads a calificar, reportes de error, retiros.
 
+### 6.11 IA asistiva (intérprete, nunca fuente de datos) [P]
+
+La IA se usa solo donde reduce fricción en entradas desordenadas. **Nunca** produce datos del catálogo ni decide coincidencias.
+
+**Caso 1 — Requerimiento en lenguaje natural (quien busca).**
+
+```
+Texto libre ──► Extracción a campos del requerimiento ──► «Esto entendimos» ──► Persona confirma/corrige ──► Matching por reglas
+ "Busco bodega     tipo, operación, zona, m²,             cada campo con su       solo se preguntan los      (§6.6, sin IA)
+  2–3 mil m²…"     presupuesto, indispensables, tiempos   frase de origen          campos faltantes
+```
+
+* Cada campo extraído muestra la frase del texto que lo originó; lo no mencionado queda «Por determinar» y se pregunta solo si importa.
+* Nada se guarda como `ACTIVE` ni se busca hasta que la persona confirma.
+* Siempre disponible el formulario de 8 pasos como alternativa.
+
+**Caso 2 — Importación asistida de PDF / correo / WhatsApp (broker, propietario, operador).**
+
+```
+Ficha PDF / mensaje ──► Extracción de atributos ──► Vista previa con evidencia ──► Operador o broker valida ──► Listing (procedencia: ASSISTED_IMPORT)
+                         solo campos explícitos       cita por campo; dudosos =
+                                                      TO_CONFIRM
+```
+
+* Solo documentos entregados legítimamente (canal 4, §6.1).
+* Prohibido completar uso de suelo, niveles, capacidad eléctrica u otro valor técnico que no esté literalmente en el documento.
+
+**Reglas**
+
+1. La IA extrae; la persona confirma. Ningún dato extraído llega al catálogo o a un requerimiento activo sin confirmación humana.
+2. Cada valor extraído guarda evidencia (fragmento de origen) y método `AI_EXTRACTED`; si no hay evidencia, es `TO_CONFIRM`.
+3. La IA no ordena, puntúa ni recomienda propiedades; el matching es por reglas (§6.6).
+4. Proveedor con términos de no-entrenamiento sobre los datos; se envía el mínimo de datos personales; prompts y salidas se registran para auditoría.
+5. Si la IA falla o no está disponible, el flujo sigue con formulario manual.
+
+**Métricas:** % de requerimientos creados por texto vs. formulario · tasa de finalización de cada vía · campos corregidos por la persona (por campo) · tiempo de importación por ficha vs. captura manual.
+
+**Fuera:** chatbot, recomendaciones opacas, valuaciones, autollenado de atributos técnicos.
+
 ---
 
 ## 7. Reglas de negocio (para AGENTS.md)
@@ -206,6 +245,7 @@ Lista de trabajo ordenada para una persona: fuentes en revisión, duplicados dud
 10. Explorar no requiere cuenta.
 11. Matching siempre explicado; sin porcentaje opaco.
 12. Imágenes/textos de terceros solo con licencia; si no, enlace a la fuente.
+13. La IA solo extrae de texto que la persona o la fuente entregó; todo valor extraído requiere confirmación humana y evidencia (§6.11).
 
 ---
 
@@ -319,5 +359,6 @@ Faltantes señalados por el plan **[P]**: regla anti-salto y asignación de lead
 | Deal → Commission | Cierre atribuido para KPI; cobro por acuerdo fuera del sistema |
 | Admin aprueba propiedades | Operador aprueba **fuentes**, revisa duplicados y disponibilidad |
 | Sin requerimientos ni matching | Requerimiento en 8 pasos + matching explicado |
+| «IA» como post-MVP genérico | IA asistiva acotada: requerimiento en texto libre e importación de PDFs, siempre con confirmación (§6.11) |
 
 «First referral wins» sobrevive conceptualmente como **origen inmutable del lead** (regla 9).
