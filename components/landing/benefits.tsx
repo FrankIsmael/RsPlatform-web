@@ -1,21 +1,21 @@
 const BENEFITS = [
   {
-    role: 'Owners & Agents',
-    headline: 'Tap into a motivated referrer network.',
+    role: 'Dueños y agentes',
+    headline: 'Activa una red de referidos con ganas de mover propiedades.',
     description:
-      'List your properties and let the community do the outreach. Every lead is traceable, every referrer accountable.',
+      'Publica tus propiedades y deja que la comunidad haga el contacto. Cada prospecto es rastreable y cada referido, responsable.',
   },
   {
-    role: 'Referrers',
-    headline: 'Share properties. Track leads. Earn commissions.',
+    role: 'Referidores',
+    headline: 'Comparte propiedades. Da seguimiento. Gana comisiones.',
     description:
-      'Your unique link is your asset. We handle the tracking — you focus on connecting the right people.',
+      'Tu enlace único es tu activo. Nosotros llevamos el seguimiento; tú te enfocas en conectar a las personas correctas.',
   },
   {
-    role: 'Buyers & Renters',
-    headline: 'Properties you can trust.',
+    role: 'Compradores y arrendatarios',
+    headline: 'Propiedades en las que puedes confiar.',
     description:
-      'Discover properties recommended by real people in your network, not anonymous listings.',
+      'Descubre propiedades recomendadas por personas reales de tu red, no anuncios anónimos.',
   },
 ]
 
@@ -25,10 +25,10 @@ export default function Benefits() {
       <div className="mx-auto max-w-6xl">
         <div className="mb-16">
           <span className="text-xs font-medium tracking-widest uppercase text-zinc-400">
-            Who it&apos;s for
+            Para quién es
           </span>
           <h2 className="mt-3 text-3xl md:text-4xl font-semibold tracking-tight text-zinc-200">
-            Built for every role
+            Hecho para cada rol
           </h2>
         </div>
 

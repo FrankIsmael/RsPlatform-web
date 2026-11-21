@@ -9,20 +9,20 @@ export default function DashboardPage() {
             <path d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </div>
-        <h1 className="text-2xl font-semibold text-white mb-2">You&apos;re in</h1>
+        <h1 className="text-2xl font-semibold text-white mb-2">Ya estás dentro</h1>
         <p className="text-zinc-400 mb-8">
-          Mock dashboard — authentication flow is working. The real dashboard will be built here.
+          Panel de prueba: el inicio de sesión funciona. El panel real se construirá aquí.
         </p>
         <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 text-left mb-6">
-          <p className="text-xs font-mono text-zinc-500 mb-1">Logged in as (mock)</p>
+          <p className="text-xs font-mono text-zinc-500 mb-1">Sesión iniciada como (prueba)</p>
           <p className="text-sm text-zinc-200">test@habita.com</p>
-          <p className="text-xs text-emerald-500 mt-1">Role: USER</p>
+          <p className="text-xs text-emerald-500 mt-1">Rol: Usuario</p>
         </div>
         <Link
           href="/"
           className="text-sm text-zinc-500 hover:text-zinc-300 transition-colors"
         >
-          ← Back to home
+          ← Volver al inicio
         </Link>
       </div>
     </div>

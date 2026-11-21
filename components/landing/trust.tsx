@@ -1,18 +1,18 @@
 const PILLARS = [
   {
-    title: 'Referral traceability',
+    title: 'Trazabilidad de referidos',
     description:
-      'Every referral is permanently linked to its source. The first referrer always gets the credit — no disputes.',
+      'Cada referido queda ligado de forma permanente a su origen. El primer referidor siempre se lleva el crédito, sin disputas.',
   },
   {
-    title: 'Lead tracking',
+    title: 'Seguimiento de prospectos',
     description:
-      'Know exactly where each lead came from and follow its status through the entire pipeline.',
+      'Sabe exactamente de dónde vino cada prospecto y sigue su estatus en todo el proceso.',
   },
   {
-    title: 'Commission visibility',
+    title: 'Visibilidad de comisiones',
     description:
-      'See your projected and confirmed earnings in real time. No surprises when the deal closes.',
+      'Consulta tus ganancias estimadas y confirmadas en tiempo real. Sin sorpresas al cerrar la operación.',
   },
 ]
 
@@ -22,10 +22,10 @@ export default function Trust() {
       <div className="mx-auto max-w-6xl">
         <div className="mb-16">
           <span className="text-xs font-medium tracking-widest uppercase text-zinc-400">
-            Transparency
+            Transparencia
           </span>
           <h2 className="mt-3 text-3xl md:text-4xl font-semibold tracking-tight text-zinc-900">
-            Built on trust, backed by data
+            Construido con confianza, respaldado por datos
           </h2>
         </div>
 

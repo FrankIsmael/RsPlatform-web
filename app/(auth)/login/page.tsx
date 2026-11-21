@@ -30,8 +30,8 @@ export default function LoginPage() {
 
   function validate(): FormErrors {
     const next: FormErrors = {}
-    if (!form.email.trim()) next.email = 'Email is required'
-    if (!form.password) next.password = 'Password is required'
+    if (!form.email.trim()) next.email = 'El correo es obligatorio'
+    if (!form.password) next.password = 'La contraseña es obligatoria'
     return next
   }
 
@@ -48,7 +48,7 @@ export default function LoginPage() {
       await login({ email: form.email, password: form.password })
       router.push('/dashboard')
     } catch {
-      setErrors({ general: 'Invalid email or password' })
+      setErrors({ general: 'Correo o contraseña incorrectos' })
     } finally {
       setLoading(false)
     }
@@ -67,13 +67,13 @@ export default function LoginPage() {
   return (
     <div className="w-full max-w-sm">
       <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-8">
-        <h1 className="text-xl font-semibold text-white mb-1">Welcome back</h1>
-        <p className="text-sm text-zinc-400 mb-6">Sign in to your Habita account</p>
+        <h1 className="text-xl font-semibold text-white mb-1">Bienvenido de nuevo</h1>
+        <p className="text-sm text-zinc-400 mb-6">Entra a tu cuenta de Habita</p>
 
         <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
           <div>
             <label htmlFor="email" className="block text-sm font-medium text-zinc-300 mb-1">
-              Email
+              Correo electrónico
             </label>
             <input
               id="email"
@@ -82,7 +82,7 @@ export default function LoginPage() {
               autoComplete="email"
               value={form.email}
               onChange={handleChange}
-              placeholder="you@example.com"
+              placeholder="tu@correo.com"
               className={`w-full rounded-lg bg-zinc-800 border px-3 py-2 text-sm text-white placeholder-zinc-500 outline-none transition-colors focus:border-emerald-500 ${
                 errors.email ? 'border-red-500' : 'border-zinc-700'
               }`}
@@ -94,7 +94,7 @@ export default function LoginPage() {
 
           <div>
             <label htmlFor="password" className="block text-sm font-medium text-zinc-300 mb-1">
-              Password
+              Contraseña
             </label>
             <input
               id="password"
@@ -122,15 +122,15 @@ export default function LoginPage() {
             disabled={loading}
             className="mt-1 w-full rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {loading ? 'Signing in…' : 'Sign in'}
+            {loading ? 'Entrando…' : 'Entrar'}
           </button>
         </form>
       </div>
 
       <p className="mt-4 text-center text-sm text-zinc-500">
-        Don&apos;t have an account?{' '}
+        ¿No tienes cuenta?{' '}
         <Link href="/register" className="text-emerald-500 hover:text-emerald-400 transition-colors">
-          Register
+          Regístrate
         </Link>
       </p>
     </div>

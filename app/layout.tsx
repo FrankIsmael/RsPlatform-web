@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Habita - Community Real Estate",
+  title: "Habita - Bienes raíces en comunidad",
   description:
-    "A platform where referrals are tracked, leads are real, and commissions are earned.",
+    "Una plataforma donde los referidos se rastrean, los prospectos son reales y las comisiones se ganan.",
 };
 
 export default function RootLayout({
@@ -25,7 +25,7 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="en"
+      lang="es"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased dark`}
     >
       <body className="min-h-full flex flex-col bg-zinc-950 text-zinc-100">{children}</body>

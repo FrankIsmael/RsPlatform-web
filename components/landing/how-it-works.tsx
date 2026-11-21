@@ -1,21 +1,21 @@
 const STEPS = [
   {
     number: '01',
-    title: 'Discover or publish',
+    title: 'Descubre o publica',
     description:
-      'Browse available properties or list your own. Every property gets a unique, shareable page.',
+      'Explora propiedades disponibles o publica la tuya. Cada propiedad tiene una página única para compartir.',
   },
   {
     number: '02',
-    title: 'Share your referral link',
+    title: 'Comparte tu enlace de referido',
     description:
-      'Generate a personal referral link for any property. Share it with your network — we track the origin.',
+      'Genera un enlace personal para cualquier propiedad. Compártelo con tu red: nosotros registramos el origen.',
   },
   {
     number: '03',
-    title: 'Earn when the deal closes',
+    title: 'Cobra cuando se cierre la operación',
     description:
-      'When your referral leads to a closed deal, your commission is automatically calculated and assigned.',
+      'Cuando tu referido cierra una operación, tu comisión se calcula y se asigna de forma automática.',
   },
 ]
 
@@ -25,10 +25,10 @@ export default function HowItWorks() {
       <div className="mx-auto max-w-6xl">
         <div className="mb-16">
           <span className="text-xs font-medium tracking-widest uppercase text-zinc-400">
-            Process
+            Proceso
           </span>
           <h2 className="mt-3 text-3xl md:text-4xl font-semibold tracking-tight text-zinc-900">
-            How it works
+            Cómo funciona
           </h2>
         </div>
 

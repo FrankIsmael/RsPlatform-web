@@ -32,12 +32,12 @@ export default function RegisterPage() {
 
   function validate(): FormErrors {
     const next: FormErrors = {}
-    if (!form.email.trim()) next.email = 'Email is required'
-    if (!form.password) next.password = 'Password is required'
+    if (!form.email.trim()) next.email = 'El correo es obligatorio'
+    if (!form.password) next.password = 'La contraseña es obligatoria'
     if (!form.confirmPassword) {
-      next.confirmPassword = 'Please confirm your password'
+      next.confirmPassword = 'Confirma tu contraseña'
     } else if (form.password && form.confirmPassword !== form.password) {
-      next.confirmPassword = 'Passwords do not match'
+      next.confirmPassword = 'Las contraseñas no coinciden'
     }
     return next
   }
@@ -55,7 +55,7 @@ export default function RegisterPage() {
       await register({ email: form.email, password: form.password })
       router.push('/dashboard')
     } catch {
-      setErrors({ general: 'Registration failed. Please try again.' })
+      setErrors({ general: 'No se pudo crear la cuenta. Inténtalo de nuevo.' })
     } finally {
       setLoading(false)
     }
@@ -74,13 +74,13 @@ export default function RegisterPage() {
   return (
     <div className="w-full max-w-sm">
       <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-8">
-        <h1 className="text-xl font-semibold text-white mb-1">Create an account</h1>
-        <p className="text-sm text-zinc-400 mb-6">Join Habita and start earning commissions</p>
+        <h1 className="text-xl font-semibold text-white mb-1">Crea tu cuenta</h1>
+        <p className="text-sm text-zinc-400 mb-6">Únete a Habita y empieza a ganar comisiones</p>
 
         <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
           <div>
             <label htmlFor="email" className="block text-sm font-medium text-zinc-300 mb-1">
-              Email
+              Correo electrónico
             </label>
             <input
               id="email"
@@ -89,7 +89,7 @@ export default function RegisterPage() {
               autoComplete="email"
               value={form.email}
               onChange={handleChange}
-              placeholder="you@example.com"
+              placeholder="tu@correo.com"
               className={`w-full rounded-lg bg-zinc-800 border px-3 py-2 text-sm text-white placeholder-zinc-500 outline-none transition-colors focus:border-emerald-500 ${
                 errors.email ? 'border-red-500' : 'border-zinc-700'
               }`}
@@ -101,7 +101,7 @@ export default function RegisterPage() {
 
           <div>
             <label htmlFor="password" className="block text-sm font-medium text-zinc-300 mb-1">
-              Password
+              Contraseña
             </label>
             <input
               id="password"
@@ -122,7 +122,7 @@ export default function RegisterPage() {
 
           <div>
             <label htmlFor="confirmPassword" className="block text-sm font-medium text-zinc-300 mb-1">
-              Confirm password
+              Confirmar contraseña
             </label>
             <input
               id="confirmPassword"
@@ -150,15 +150,15 @@ export default function RegisterPage() {
             disabled={loading}
             className="mt-1 w-full rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {loading ? 'Creating account…' : 'Create account'}
+            {loading ? 'Creando cuenta…' : 'Crear cuenta'}
           </button>
         </form>
       </div>
 
       <p className="mt-4 text-center text-sm text-zinc-500">
-        Already have an account?{' '}
+        ¿Ya tienes cuenta?{' '}
         <Link href="/login" className="text-emerald-500 hover:text-emerald-400 transition-colors">
-          Sign in
+          Inicia sesión
         </Link>
       </p>
     </div>

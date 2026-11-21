@@ -1,11 +1,11 @@
 import Link from 'next/link'
 
 const LINKS = [
-  { label: 'How it works', href: '#how-it-works' },
-  { label: 'Benefits', href: '#benefits' },
-  { label: 'Contact', href: '#contact' },
-  { label: 'Terms', href: '/terms' },
-  { label: 'Privacy', href: '/privacy' },
+  { label: 'Cómo funciona', href: '#how-it-works' },
+  { label: 'Beneficios', href: '#benefits' },
+  { label: 'Contacto', href: '#contact' },
+  { label: 'Términos', href: '/terms' },
+  { label: 'Privacidad', href: '/privacy' },
 ]
 
 export default function Footer() {

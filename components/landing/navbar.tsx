@@ -4,9 +4,9 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 
 const NAV_LINKS = [
-  { label: 'How it works', href: '#how-it-works' },
-  { label: 'Benefits', href: '#benefits' },
-  { label: 'Contact', href: '#contact' },
+  { label: 'Cómo funciona', href: '#how-it-works' },
+  { label: 'Beneficios', href: '#benefits' },
+  { label: 'Contacto', href: '#contact' },
 ]
 
 export default function Navbar() {
@@ -50,7 +50,7 @@ export default function Navbar() {
             href="/register"
             className="text-sm font-medium bg-zinc-900 text-white px-4 py-2 rounded-full hover:bg-zinc-700 transition-colors"
           >
-            Join
+            Únete
           </Link>
         </div>
 
@@ -58,7 +58,7 @@ export default function Navbar() {
         <button
           className="md:hidden p-2 text-zinc-500 hover:text-zinc-900 transition-colors"
           onClick={() => setMenuOpen((v) => !v)}
-          aria-label="Toggle menu"
+          aria-label="Abrir o cerrar menú"
         >
           {menuOpen ? (
             <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -90,7 +90,7 @@ export default function Navbar() {
             onClick={() => setMenuOpen(false)}
             className="text-sm font-medium bg-zinc-900 text-white px-4 py-2 rounded-full text-center hover:bg-zinc-700 transition-colors"
           >
-            Join
+            Únete
           </Link>
         </div>
       )}
