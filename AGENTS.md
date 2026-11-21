@@ -117,24 +117,23 @@ Mirror the API entities exactly. Keep in `src/types/`:
 - Hardcode the API URL — always use NEXT_PUBLIC_API_URL
 - Skip loading and error states in TanStack Query usage
 <!-- ghosty-dev:agents -->
-## Bitácora (ghosty-dev)
+## Work log (ghosty-dev)
 
-Este repo usa **ghosty-dev**: las tareas son issues de GitHub con etiqueta `ghosty-dev:*` y se cierran con
-evidencia. No uses listas TODO en markdown para llevar el trabajo.
+This repo uses **ghosty-dev**: tasks are GitHub issues labeled `ghosty-dev:*` and they close with
+evidence. Do not use markdown TODO lists to track the work.
 
-1. **El trabajo vive en la bitácora, no en la sesión.** Empieza con `ghosty-dev ready --json`, toma uno con
-   `ghosty-dev claim <n>` y trabaja sólo en su worktree (`../<repo>-<n>`, rama `ghosty-dev/<n>-…`).
-2. **Se revisa la evidencia, no el código.** Con el CI en verde, otro agente con contexto limpio revisa el PR
-   (subagente `ghosty-dev-revisor`, o `ghosty-dev review <n>` en otra sesión); tú no te calificas. Con la revisión
-   en 0 hallazgos abiertos: `ghosty-dev evidence <n> --file evidencia.md`
-   (secciones «Qué se hizo», «Verificación» con comandos `$ …` y su salida real, «CI» con resultado y liga,
-   «Preview», «Criterios de aceptación» marcados). El PR lleva `Closes #<n>`; sin revisión del commit actual y sin
-   evidencia, el check `ghosty-dev/evidencia` no deja mergear. Nunca cierres un issue sin evidencia.
-3. **Se espera por evento, no se sondea.** Con el PR abierto: `ghosty-dev wait <n> --watch` espera al CI en una sola llamada (tope 5 min); si tarda más, toma otro pendiente o termina.
-   `ghosty-dev ready` te lo vuelve a ofrecer cuando el CI resuelva.
+1. **The work lives in the log, not in the session.** Start with `ghosty-dev ready --json`, claim one with
+   `ghosty-dev claim <n>`, and work only in its worktree (`../<repo>-<n>`, branch `ghosty-dev/<n>-…`).
+2. **Evidence is what gets reviewed.** With CI green, another agent with a clean context reviews the PR
+   (subagent `ghosty-dev-revisor`, or `ghosty-dev review <n>` in another session); you do not grade yourself. Once the review
+   has 0 open findings: `ghosty-dev evidence <n> --file evidencia.md`
+   (sections «Qué se hizo» (what was done), «Verificación» (verification) with `$ …` commands and their real output, «CI» with the result and link,
+   «Preview», «Criterios de aceptación» (acceptance criteria) all checked off). The PR includes `Closes #<n>`; without a review of the current commit and without
+   evidence, the `ghosty-dev/evidencia` check blocks the merge. Never close an issue without evidence.
+3. **Wait on the event.** With the PR open, `ghosty-dev wait <n> --watch` waits for CI in a single call (5 min cap); if it takes longer, claim another open item or stop.
+   `ghosty-dev ready` offers it again once CI finishes.
 
-Un solo escritor por pendiente. Lo que la persona pida y lo que descubras va a un pendiente nuevo
-(`ghosty-dev add "título" --goal … --criteria …`), y si te bloquea: `ghosty-dev block <n> --by <m>`. La persona (el Clerk) lee la evidencia y
-decide el merge. Los identificadores van siempre en inglés (variables, funciones, llaves, archivos); en
-español sólo comentarios, mensajes y nombres de pruebas. Especificación: `SPEC.md` del paquete ghosty-dev.
+One writer per open item. What the person asks for and what you discover go into a new open item
+(`ghosty-dev add "title" --goal … --criteria …`), and if it blocks you: `ghosty-dev block <n> --by <m>`. The person (the Clerk) reads the evidence and
+decides the merge. Identifiers are always in English (variables, functions, keys, files); Spanish only for comments, messages, and test names. Spec: the ghosty-dev package's `SPEC.md`.
 <!-- /ghosty-dev:agents -->
