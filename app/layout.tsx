@@ -1,34 +1,27 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-import "./globals.css";
+import type { Metadata } from 'next'
+import { Archivo } from 'next/font/google'
+import './globals.css'
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+const archivo = Archivo({
+  variable: '--font-archivo',
+  subsets: ['latin', 'latin-ext'],
+  axes: ['wdth'],
+})
 
 export const metadata: Metadata = {
-  title: "Habita - Community Real Estate",
+  title: 'Habita — Naves, locales, terrenos y oficinas',
   description:
-    "A platform where referrals are tracked, leads are real, and commissions are earned.",
-};
+    'Busca naves industriales, bodegas, locales comerciales, terrenos y oficinas con fuente y fecha de actualización a la vista, o describe lo que necesitas y te presentamos opciones.',
+}
 
 export default function RootLayout({
   children,
 }: Readonly<{
-  children: React.ReactNode;
+  children: React.ReactNode
 }>) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased dark`}
-    >
-      <body className="min-h-full flex flex-col bg-zinc-950 text-zinc-100">{children}</body>
+    <html lang="es" className={`${archivo.variable} h-full antialiased`}>
+      <body className="min-h-full flex flex-col bg-ivory text-ink font-sans">{children}</body>
     </html>
-  );
+  )
 }

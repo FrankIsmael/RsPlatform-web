@@ -1,21 +1,21 @@
 import Navbar from '@/components/landing/navbar'
 import Hero from '@/components/landing/hero'
-import HowItWorks from '@/components/landing/how-it-works'
-import Benefits from '@/components/landing/benefits'
-import Trust from '@/components/landing/trust'
-import FinalCta from '@/components/landing/final-cta'
+import TwoWays from '@/components/landing/two-ways'
+import Transparency from '@/components/landing/transparency'
+import ForBrokers from '@/components/landing/for-brokers'
+import Privacy from '@/components/landing/privacy'
 import Footer from '@/components/landing/footer'
 
 export default function Home() {
   return (
     <>
       <Navbar />
-      <main>
+      <main id="contenido">
         <Hero />
-        <HowItWorks />
-        <Benefits />
-        <Trust />
-        <FinalCta />
+        <TwoWays />
+        <Transparency />
+        <ForBrokers />
+        <Privacy />
       </main>
       <Footer />
     </>
