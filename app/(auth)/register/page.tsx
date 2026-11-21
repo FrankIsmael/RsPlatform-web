@@ -75,7 +75,7 @@ export default function RegisterPage() {
     <div className="w-full max-w-sm">
       <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-8">
         <h1 className="text-xl font-semibold text-white mb-1">Crea tu cuenta</h1>
-        <p className="text-sm text-zinc-400 mb-6">Únete a Habita y empieza a ganar comisiones</p>
+        <p className="text-sm text-zinc-400 mb-6">Únete a Inmobiliaria y empieza a ganar comisiones</p>
 
         <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
           <div>

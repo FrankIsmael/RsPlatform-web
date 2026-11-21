@@ -9,7 +9,7 @@ const archivo = Archivo({
 })
 
 export const metadata: Metadata = {
-  title: 'Habita — Naves, locales, terrenos y oficinas',
+  title: 'Inmobiliaria — Naves, locales, terrenos y oficinas',
   description:
     'Busca naves industriales, bodegas, locales comerciales, terrenos y oficinas con fuente y fecha de actualización a la vista, o describe lo que necesitas y te presentamos opciones.',
 }

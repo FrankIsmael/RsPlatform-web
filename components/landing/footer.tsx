@@ -13,7 +13,7 @@ export default function Footer() {
     <footer className="bg-ink text-paper/80 px-5 py-12">
       <div className="mx-auto max-w-6xl flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
         <div className="max-w-[40ch]">
-          <span className="font-wide text-lg font-bold text-paper">Habita</span>
+          <span className="font-wide text-lg font-bold text-paper">Inmobiliaria</span>
           <p className="mt-2 text-sm leading-relaxed">
             Naves industriales, bodegas, locales comerciales, terrenos y oficinas. Cada publicación
             atribuye su fuente y enlaza a la original cuando corresponde.
@@ -27,7 +27,7 @@ export default function Footer() {
           ))}
         </nav>
       </div>
-      <p className="mx-auto max-w-6xl mt-10 text-xs text-paper/60">© {new Date().getFullYear()} Habita</p>
+      <p className="mx-auto max-w-6xl mt-10 text-xs text-paper/60">© {new Date().getFullYear()} Inmobiliaria</p>
     </footer>
   )
 }

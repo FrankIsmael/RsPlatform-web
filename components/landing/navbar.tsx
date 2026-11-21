@@ -22,7 +22,7 @@ export default function Navbar() {
       </a>
       <div className="mx-auto max-w-6xl px-5 flex items-center justify-between h-16">
         <Link href="/" className="font-wide text-lg font-bold tracking-tight text-forest">
-          Habita
+          Inmobiliaria
         </Link>
 
         <nav aria-label="Principal" className="hidden md:flex items-center gap-7">
