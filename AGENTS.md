@@ -89,6 +89,7 @@ Mirror the API entities exactly. Keep in `src/types/`:
 - Public UI language: propiedad, publicación, requerimiento, coincidencia. Avoid: activo, ID de publicación
 - Instrument the PRD §10 events (search_submitted, property_viewed, requirement_started, ...) from day one
 - Referral `?ref=` logic is REMOVED — do not implement
+- AI-extracted fields (free-text requirement, PDF import) are shown as "Esto entendimos" with the source phrase and must be confirmed by the user before saving (PRD §6.11)
 
 ## Design Tokens (preliminary, validate contrast)
 - forest #315C43 (headings, nav, primary CTA) · lime #A6CE39 (accents, never small text) · ivory #F3F0E7 (backgrounds)
