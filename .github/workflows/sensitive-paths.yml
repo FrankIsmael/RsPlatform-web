@@ -1,0 +1,54 @@
+name: ghosty-dev-rutas-sensibles
+# Avisa cuando un PR cambia .github/ o .claude/ (la puerta de evidencia, los workflows, el revisor y la skill).
+# pull_request_target corre la versión de este archivo que está en la rama base: el PR no puede editarlo para esconderse.
+# Nunca hace checkout del código del PR; sólo lee la lista de archivos por la API.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+permissions:
+  pull-requests: write
+  issues: write
+jobs:
+  aviso:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Revisar rutas sensibles
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          COMMENT_AUTHOR: github-actions[bot]
+        run: |
+          set -euo pipefail
+          label='⚠ toca-github'
+          marker='<!-- ghosty-dev:rutas-sensibles -->'
+
+          # Un archivo renombrado cuenta por su ruta vieja y por la nueva.
+          files=$(gh api --paginate "repos/$GH_REPO/pulls/$PR/files" \
+            --jq '.[] | "\(.status)\t\(.filename)\t\(.previous_filename // "")"' |
+            awk -F'\t' '$2 ~ /^\.(github|claude)\// || $3 ~ /^\.(github|claude)\// { print "- `" $2 "` (" $1 ($3 != "" ? ", antes `" $3 "`" : "") ")" }')
+
+          comment_id=$(gh api --paginate "repos/$GH_REPO/issues/$PR/comments" \
+            --jq '.[] | select(.user.login == env.COMMENT_AUTHOR and (.body | contains("ghosty-dev:rutas-sensibles"))) | .id' | head -n1)
+          encoded_label=$(jq -rn --arg l "$label" '$l | @uri')
+
+          if [ -n "$files" ]; then
+            gh label create "$label" --color B60205 --description "El PR cambia .github/ o .claude/: revísalo a mano" 2>/dev/null || true
+            gh api -X POST "repos/$GH_REPO/issues/$PR/labels" -f "labels[]=$label" > /dev/null
+            body=$(printf '%s\n%s\n\n%s\n\n%s\n' "$marker" \
+              "### ⚠️ Este PR cambia archivos que controlan la puerta o al revisor" \
+              "$files" \
+              "Un cambio aquí puede hacer que \`ghosty-dev/evidencia\` pase sin evidencia real o debilitar la revisión. Léelo línea por línea antes de mergear.")
+            echo "::warning title=Rutas sensibles::El PR #$PR cambia .github/ o .claude/"
+            printf '%s\n' "$body" >> "$GITHUB_STEP_SUMMARY"
+          else
+            gh api -X DELETE "repos/$GH_REPO/issues/$PR/labels/$encoded_label" > /dev/null 2>&1 || true
+            [ -z "$comment_id" ] && exit 0
+            body=$(printf '%s\n%s\n' "$marker" "✅ Con el último push este PR ya no cambia \`.github/\` ni \`.claude/\`.")
+          fi
+
+          if [ -n "$comment_id" ]; then
+            gh api -X PATCH "repos/$GH_REPO/issues/comments/$comment_id" -f body="$body" > /dev/null
+          else
+            gh api -X POST "repos/$GH_REPO/issues/$PR/comments" -f body="$body" > /dev/null
+          fi
