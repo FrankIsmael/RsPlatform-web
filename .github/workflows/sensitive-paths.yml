@@ -22,7 +22,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
-          CHANGED_FILES: ${{ github.event.pull_request.changed_files }}
           COMMENT_AUTHOR: github-actions[bot]
         run: |
           set -euo pipefail
@@ -53,9 +52,11 @@ jobs:
             files=$(printf "%s\n" "$files" | awk -v max="$max_listed" "NR <= max"; printf "%s" "- … y $((total - max_listed)) más: la lista completa está en la pestaña «Files changed».")
           fi
 
-          # La API lista como máximo 3000 archivos: si faltan, no se puede asegurar que no haya cambios sensibles.
-          if [ "$listed" -lt "$CHANGED_FILES" ]; then
-            files=$(printf '%s\n%s' "$files" "- ⚠️ GitHub sólo listó $listed de $CHANGED_FILES archivos: puede haber cambios sensibles que no aparecen aquí." | sed '/^$/d')
+          # La API lista como máximo 3000 archivos: si llegó al tope y el PR tiene más, puede haber cambios sensibles sin ver.
+          # El total se pide ahora (no del evento), porque un push posterior pudo cambiarlo.
+          changed=$(gh api "repos/$GH_REPO/pulls/$PR" --jq .changed_files)
+          if [ "$listed" -ge 3000 ] && [ "$listed" -lt "$changed" ]; then
+            files=$(printf '%s\n%s' "$files" "- ⚠️ GitHub sólo listó $listed de $changed archivos: puede haber cambios sensibles que no aparecen aquí." | sed '/^$/d')
           fi
 
           comment_id=$(gh api --paginate "repos/$GH_REPO/issues/$PR/comments" \

@@ -84,6 +84,14 @@ function output(items) {
 }
 
 let m;
+// Datos del PR: el workflow pide changed_files actualizado; el test lo fija con CHANGED_FILES.
+if (method === 'GET' && /\/pulls\/\d+$/.test(path)) {
+  const pr = JSON.stringify({ changed_files: Number(process.env.CHANGED_FILES) });
+  const r = jqFilter ? spawnSync('jq', ['-r', jqFilter], { input: pr, encoding: 'utf8' }) : { status: 0, stdout: pr };
+  if (r.status !== 0) fail('jq failed: ' + r.stderr);
+  fs.writeSync(1, r.stdout);
+  process.exit(0);
+}
 if (method === 'GET' && /\/pulls\/\d+\/files$/.test(path)) output(state.files);
 if (method === 'GET' && /\/issues\/\d+\/comments$/.test(path)) output(state.comments);
 if (method === 'POST' && /\/issues\/\d+\/labels$/.test(path)) {
@@ -332,4 +340,116 @@ test('un PR que toca muchos archivos sensibles igual recibe el comentario con la
   assert.deepEqual(r.state.prLabels, [LABEL]);
   assert.equal(r.status, 0, `el job falló: ${r.stderr.trim()}`);
   assert.equal(botComments(r.state).length, 1, 'no se publicó el comentario');
+});
+
+// --- Segunda ronda de revisión (r2) ---
+
+// El alcance se amplió el 2026-11-21 (decisión de la persona en #18): estos archivos ahora cuentan como sensibles.
+test('un PR que sólo cambia CLAUDE.md, AGENTS.md o .mcp.json (fuera de .github/ y .claude/) recibe etiqueta y comentario', () => {
+  const env = createEnv();
+  setFiles(env, [file('CLAUDE.md'), file('src/app/AGENTS.md'), file('.mcp.json'), file('docs/claude.local.md')]);
+  const r = runWorkflow(env);
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(r.state.prLabels, [LABEL]);
+  const body = botComments(r.state)[0].body;
+  for (const p of ['CLAUDE.md', 'src/app/AGENTS.md', '.mcp.json', 'docs/claude.local.md']) assert.ok(body.includes('`' + p + '`'), p);
+});
+
+test('borrar un archivo de .github/ también marca el PR', () => {
+  const env = createEnv();
+  setFiles(env, [file('.github/workflows/ci.yml', 'removed')]);
+  const r = runWorkflow(env);
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(r.state.prLabels, [LABEL]);
+  assert.match(botComments(r.state)[0].body, /`\.github\/workflows\/ci\.yml` \(removed\)/);
+});
+
+test('mover un archivo de fuera hacia .claude/ marca el PR por su ruta nueva', () => {
+  const env = createEnv();
+  setFiles(env, [file('.claude/settings.json', 'renamed', 'docs/settings.json')]);
+  const r = runWorkflow(env);
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(r.state.prLabels, [LABEL]);
+  assert.match(botComments(r.state)[0].body, /`\.claude\/settings\.json` \(renamed, antes `docs\/settings\.json`\)/);
+});
+
+test('.github y .claude como archivo suelto o submódulo marcan el PR', () => {
+  const env = createEnv();
+  setFiles(env, [file('.github', 'added'), file('.claude', 'added')]);
+  const r = runWorkflow(env);
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(r.state.prLabels, [LABEL]);
+  assert.equal(botComments(r.state)[0].body.split('\n').filter((l) => l.startsWith('- ')).length, 2);
+});
+
+test('rutas parecidas a .github/ o .claude/ no marcan el PR', () => {
+  const env = createEnv();
+  setFiles(env, [file('.github-old/ci.yml'), file('github/ci.yml'), file('.claudeignore'), file('x.github/y'), file('.githubusercontent/a')]);
+  const r = runWorkflow(env);
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(r.state.prLabels, []);
+  assert.equal(r.state.comments.length, 0);
+});
+
+test('con exactamente 100 archivos sensibles los lista todos y con 101 avisa que falta 1', () => {
+  const make = (n) => Array.from({ length: n }, (_, i) => file(`.github/f${i}.yml`));
+  const env100 = createEnv();
+  setFiles(env100, make(100));
+  const r100 = runWorkflow(env100);
+  assert.equal(r100.status, 0, r100.stderr);
+  const lines100 = botComments(r100.state)[0].body.split('\n').filter((l) => l.startsWith('- '));
+  assert.equal(lines100.length, 100);
+  assert.doesNotMatch(botComments(r100.state)[0].body, /más:/);
+  const env101 = createEnv();
+  setFiles(env101, make(101));
+  const r101 = runWorkflow(env101);
+  assert.equal(r101.status, 0, r101.stderr);
+  const body = botComments(r101.state)[0].body;
+  assert.equal(body.split('\n').filter((l) => l.startsWith('- `')).length, 100);
+  assert.match(body, /y 1 más/);
+});
+
+test('150 renombres con nombres larguísimos, multibyte y con &<> no pasan el límite del comentario', () => {
+  const env = createEnv();
+  const long = (i, tag) => `.github/${tag}${i}/` + 'ñ&<>日'.repeat(300) + '.yml';
+  setFiles(env, Array.from({ length: 150 }, (_, i) => file(long(i, 'new'), 'renamed', long(i, 'old'))));
+  const r = runWorkflow(env);
+  assert.equal(r.status, 0, `el job falló: ${r.stderr.trim()}`);
+  const body = botComments(r.state)[0].body;
+  assert.ok(body.length <= 65536, `el comentario mide ${body.length}`);
+  assert.doesNotMatch(body.replace(MARKER, ''), /</);
+  assert.match(body, /y 50 más/);
+});
+
+test('caracteres de printf, opciones y comodines en el nombre no rompen el script', () => {
+  const env = createEnv();
+  const names = ['.github/%s%n%d\\x.yml', '.github/-n', '.github/--help', '.claude/$HOME', '.claude/*', '.claude/\\n.md'];
+  setFiles(env, names.map((n) => file(n)));
+  const r = runWorkflow(env);
+  assert.equal(r.status, 0, r.stderr);
+  const lines = botComments(r.state)[0].body.split('\n').filter((l) => l.startsWith('- '));
+  assert.equal(lines.length, names.length);
+  for (const n of names) assert.ok(lines.some((l) => l.includes('`' + n + '`')), `falta o se alteró ${n}`);
+});
+
+test('al dejar de tocar .github/ se quita sólo esa etiqueta y se conservan las demás', () => {
+  const env = createEnv({ prLabels: ['bug'], repoLabels: ['bug'] });
+  setFiles(env, [file('.github/workflows/ci.yml')]);
+  const first = runWorkflow(env);
+  assert.deepEqual(first.state.prLabels.slice().sort(), ['bug', LABEL].sort());
+  setFiles(env, [file('app/page.tsx')]);
+  const r = runWorkflow(env);
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(r.state.prLabels, ['bug']);
+  assert.match(botComments(r.state)[0].body, /ya no cambia archivos sensibles/);
+});
+
+test('un comentario de otro bot con el marcador no se reutiliza ni se edita', () => {
+  const foreign = { id: 7, user: { login: 'vercel[bot]' }, body: `${MARKER}\nnada` };
+  const env = createEnv({ comments: [foreign] });
+  setFiles(env, [file('.claude/settings.json')]);
+  const r = runWorkflow(env);
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.state.comments.find((c) => c.id === 7).body, foreign.body);
+  assert.equal(botComments(r.state).length, 1);
 });
