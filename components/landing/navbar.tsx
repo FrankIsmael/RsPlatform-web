@@ -1,98 +1,89 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import Link from 'next/link'
 
 const NAV_LINKS = [
-  { label: 'Cómo funciona', href: '#how-it-works' },
-  { label: 'Beneficios', href: '#benefits' },
-  { label: 'Contacto', href: '#contact' },
+  { label: 'Buscar propiedades', href: '#buscar' },
+  { label: 'Describir un requerimiento', href: '#requerimiento' },
+  { label: 'Para brokers y propietarios', href: '#brokers' },
 ]
 
 export default function Navbar() {
-  const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
 
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8)
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
-
   return (
-    <header
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-200 ${
-        scrolled ? 'bg-white border-b border-zinc-100' : 'bg-transparent'
-      }`}
-    >
-      <div className="mx-auto max-w-6xl px-6 flex items-center justify-between h-16">
-        {/* Logo */}
-        <Link href="/" className={`text-lg font-semibold tracking-tight transition-colors ${scrolled ? 'text-zinc-700' : 'text-white'}`}>
+    <header className="sticky top-0 z-50 bg-ivory/95 backdrop-blur border-b border-ink/10">
+      <a
+        href="#contenido"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 bg-paper px-3 py-2 text-sm"
+      >
+        Saltar al contenido
+      </a>
+      <div className="mx-auto max-w-6xl px-5 flex items-center justify-between h-16">
+        <Link href="/" className="font-wide text-lg font-bold tracking-tight text-forest">
           Habita
         </Link>
 
-        {/* Desktop nav */}
-        <nav className="hidden md:flex items-center gap-8">
+        <nav aria-label="Principal" className="hidden md:flex items-center gap-7">
           {NAV_LINKS.map((link) => (
             <Link
               key={link.href}
               href={link.href}
-              className={`text-sm transition-colors ${scrolled ? 'text-zinc-600' : 'text-white'} hover:text-emerald-600`}
+              className="text-sm text-ink/80 hover:text-forest transition-colors"
             >
               {link.label}
             </Link>
           ))}
         </nav>
 
-        {/* Desktop CTA */}
-        <div className="hidden md:flex">
+        <div className="hidden md:flex items-center gap-2">
           <Link
-            href="/register"
-            className="text-sm font-medium bg-zinc-900 text-white px-4 py-2 rounded-full hover:bg-zinc-700 transition-colors"
+            href="/login"
+            className="text-sm font-medium text-forest px-4 py-2 rounded-md hover:bg-forest/5 transition-colors"
           >
-            Únete
+            Entrar
           </Link>
         </div>
 
-        {/* Mobile menu button */}
         <button
-          className="md:hidden p-2 text-zinc-500 hover:text-zinc-900 transition-colors"
+          type="button"
+          className="md:hidden -mr-2 p-3 text-ink"
           onClick={() => setMenuOpen((v) => !v)}
-          aria-label="Abrir o cerrar menú"
+          aria-expanded={menuOpen}
+          aria-controls="menu-movil"
+          aria-label={menuOpen ? 'Cerrar menú' : 'Abrir menú'}
         >
-          {menuOpen ? (
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
-              <path d="M4 4l12 12M16 4L4 16" />
-            </svg>
-          ) : (
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
-              <path d="M3 6h14M3 10h14M3 14h14" />
-            </svg>
-          )}
+          <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
+            {menuOpen ? <path d="M5 5l12 12M17 5L5 17" /> : <path d="M3 6h16M3 11h16M3 16h16" />}
+          </svg>
         </button>
       </div>
 
-      {/* Mobile menu */}
       {menuOpen && (
-        <div className="md:hidden bg-white border-t border-zinc-100 px-6 py-4 flex flex-col gap-4">
+        <nav
+          id="menu-movil"
+          aria-label="Principal"
+          className="md:hidden border-t border-ink/10 bg-ivory px-5 pb-5 pt-2 flex flex-col"
+        >
           {NAV_LINKS.map((link) => (
             <Link
               key={link.href}
               href={link.href}
               onClick={() => setMenuOpen(false)}
-              className="text-sm text-zinc-600 hover:text-zinc-900 transition-colors"
+              className="py-3 text-base text-ink border-b border-ink/10"
             >
               {link.label}
             </Link>
           ))}
           <Link
-            href="/register"
+            href="/login"
             onClick={() => setMenuOpen(false)}
-            className="text-sm font-medium bg-zinc-900 text-white px-4 py-2 rounded-full text-center hover:bg-zinc-700 transition-colors"
+            className="mt-4 text-base font-medium text-center text-paper bg-forest py-3 rounded-md"
           >
-            Únete
+            Entrar
           </Link>
-        </div>
+        </nav>
       )}
     </header>
   )
