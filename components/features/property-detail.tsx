@@ -6,9 +6,10 @@ import { useAsset, useSources } from '@/lib/hooks/assets'
 import { track } from '@/lib/analytics'
 import { OPERATION_LABELS, TYPE_LABELS } from '@/lib/utils/search-filters'
 import {
-  availabilityText, compareListings, formatArea, formatAttributeValue, formatDate,
+  availabilityText, compareListings, confirmedByText, formatArea, formatAttributeValue, formatDate,
   formatPrice, groupAttributes, sortListings,
 } from '@/lib/utils/listing-format'
+import AvailabilityBadge from './availability-badge'
 import ContactForm from './contact-form'
 
 export default function PropertyDetail({ id }: { id: string }) {
@@ -60,7 +61,13 @@ export default function PropertyDetail({ id }: { id: string }) {
         <p className="mt-3 italic text-slate">Sin publicaciones</p>
       )}
       <p className="mt-2 text-ink">{asset.zone} · {asset.corridor}</p>
-      {main && <p className="mt-1 text-sm text-slate">{availabilityText(main)}</p>}
+      {main && (
+        <div className="mt-3">
+          <AvailabilityBadge status={main.status} />
+          <p className="mt-2 text-sm text-slate">{availabilityText(main)}</p>
+          {confirmedByText(main) && <p className="text-sm text-slate">{confirmedByText(main)}</p>}
+        </div>
+      )}
 
       <section className="mt-6 rounded-xl border border-ink/15 bg-paper p-4" aria-label="Foto">
         {asset.photoUrl ? (
@@ -114,7 +121,9 @@ export default function PropertyDetail({ id }: { id: string }) {
               <li key={l.id} className="rounded-xl border border-ink/15 bg-paper p-4">
                 <p className="font-semibold text-ink">{formatPrice(l)}</p>
                 <p className="text-sm text-ink">Fuente: {sourceOf(l.sourceId)?.name ?? 'Por confirmar'}</p>
-                <p className="text-sm text-slate">Actualizada el {formatDate(l.updatedAt)}. {availabilityText(l)}</p>
+                <div className="mt-2"><AvailabilityBadge status={l.status} /></div>
+                <p className="mt-1 text-sm text-slate">Actualizada el {formatDate(l.updatedAt)}. {availabilityText(l)}</p>
+                {confirmedByText(l) && <p className="text-sm text-slate">{confirmedByText(l)}</p>}
               </li>
             ))}
           </ul>

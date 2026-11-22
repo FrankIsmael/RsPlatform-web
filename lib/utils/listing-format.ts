@@ -74,3 +74,39 @@ export function groupAttributes(attributes: Asset['attributes']) {
     items: attributes.filter((a) => g.keys.includes(a.key)),
   })).filter((g) => g.items.length > 0)
 }
+
+export type AvailabilityTone = 'green' | 'amber' | 'red' | 'gray'
+
+// El semáforo resume; nunca va solo: siempre lleva texto, fecha y responsable al lado.
+export function availabilityLight(status: Listing['status']): { label: string; tone: AvailabilityTone } {
+  switch (status) {
+    case 'AVAILABLE':
+      return { label: 'Disponible', tone: 'green' }
+    case 'PRICE_CHANGED':
+      return { label: 'Precio cambió', tone: 'amber' }
+    case 'UNAVAILABLE':
+      return { label: 'Ya no está disponible', tone: 'red' }
+    default:
+      return { label: 'Sin confirmar', tone: 'gray' }
+  }
+}
+
+export const confirmedByText = (listing: Listing): string | null =>
+  listing.confirmedAt && listing.confirmedBy
+    ? `Confirmó: ${listing.confirmedBy}, el ${formatDate(listing.confirmedAt)}`
+    : null
+
+export const TOKEN_PROBLEM_TEXT = {
+  ALREADY_USED: {
+    title: 'Este enlace ya se usó',
+    body: 'Alguien ya respondió con este enlace. Cada enlace sirve una sola vez, así que no cambiamos nada en la publicación.',
+  },
+  EXPIRED: {
+    title: 'Este enlace venció',
+    body: 'El plazo para responder con este enlace terminó, así que no cambiamos nada en la publicación. Pide un enlace nuevo a quien te lo envió.',
+  },
+  INVALID: {
+    title: 'No reconocemos este enlace',
+    body: 'Revisa que lo hayas copiado completo. No cambiamos nada en ninguna publicación.',
+  },
+} as const

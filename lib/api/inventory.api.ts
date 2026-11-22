@@ -4,6 +4,7 @@ import {
   applyConfirmation,
   createDemoStore,
   filterAssets,
+  inspectToken,
   matchRequirement,
   type DemoStore,
 } from './demo-store.ts'
@@ -18,6 +19,7 @@ import type {
   Requirement,
   RequirementInput,
   Source,
+  TokenInspection,
 } from './types.ts'
 
 // El origen de datos se decide solo aquí: al integrar el API se reemplaza la rama no-mock.
@@ -68,4 +70,9 @@ export async function createLead(input: LeadInput): Promise<Lead> {
 export async function confirmAvailability(input: ConfirmationInput): Promise<ConfirmationResult> {
   assertMockSource()
   return structuredClone(applyConfirmation(store, input))
+}
+
+export async function getConfirmationTarget(token: string): Promise<TokenInspection> {
+  assertMockSource()
+  return structuredClone(inspectToken(store, token))
 }

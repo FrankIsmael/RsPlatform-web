@@ -123,3 +123,13 @@ export interface ConfirmationInput {
 export type ConfirmationResult =
   | { result: 'CONFIRMED'; listing: Listing }
   | { result: 'ALREADY_USED' | 'EXPIRED' | 'INVALID' }
+
+export interface ConfirmationTarget {
+  assetId: string
+  assetTitle: string
+  listing: Listing
+}
+
+export type TokenInspection =
+  | ({ status: 'VALID' | 'ALREADY_USED' | 'EXPIRED' } & ConfirmationTarget)
+  | { status: 'INVALID' }
