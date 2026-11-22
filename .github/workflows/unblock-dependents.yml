@@ -6,9 +6,8 @@ on:
     types: [closed]
 permissions:
   issues: write
-concurrency:
-  group: desbloquear
-  cancel-in-progress: false
+# Sin grupo de concurrencia: uno fijo descartaría corridas en espera al cerrar varios issues seguidos.
+# unblock.sh reconcilia todos los bloqueos cerrados, así que corridas simultáneas convergen al mismo cuerpo.
 jobs:
   desbloquear:
     runs-on: ubuntu-latest
