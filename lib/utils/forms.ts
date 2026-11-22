@@ -25,3 +25,9 @@ export const filterSchema = z
   })
 
 export type FilterValues = z.infer<typeof filterSchema>
+
+export const csvImportSchema = z.object({
+  csv: z.string().trim().min(1, 'Pega el CSV o carga el de ejemplo').max(200_000, 'El archivo pasa de 200 KB'),
+})
+
+export type CsvImportValues = z.infer<typeof csvImportSchema>

@@ -1,4 +1,4 @@
-import { buildDemoAssets, buildDemoTokens, DEMO_SOURCES, type ConfirmationToken } from './demo-data.ts'
+import { buildDemoAssets, buildDemoLeads, buildDemoTokens, DEMO_SOURCES, type ConfirmationToken } from './demo-data.ts'
 import type {
   Asset,
   AssetFilters,
@@ -110,7 +110,13 @@ export interface DemoStore {
 }
 
 export function createDemoStore(): DemoStore {
-  return { assets: buildDemoAssets(), sources: DEMO_SOURCES, requirements: [], leads: [], tokens: buildDemoTokens() }
+  return {
+    assets: buildDemoAssets(),
+    sources: structuredClone(DEMO_SOURCES),
+    requirements: [],
+    leads: buildDemoLeads(),
+    tokens: buildDemoTokens(),
+  }
 }
 
 export function findListing(store: DemoStore, listingId: string): Listing | undefined {
@@ -138,8 +144,10 @@ export function addLead(store: DemoStore, input: LeadInput, now = new Date()): L
     listingId: input.listingId,
     id: `lead-${store.leads.length + 1}`,
     origin: 'CONTACT',
+    stage: 'NEW',
     listingVersion: listing.version,
     createdAt: now.toISOString(),
+    stageUpdatedAt: now.toISOString(),
   }
   store.leads.push(lead)
   return lead
