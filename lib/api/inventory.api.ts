@@ -3,6 +3,7 @@ import {
   addRequirement,
   applyConfirmation,
   filterAssets,
+  inspectToken,
   matchRequirement,
 } from './demo-store.ts'
 import { assertMockSource, demoStore } from './demo-instance.ts'
@@ -17,6 +18,7 @@ import type {
   Requirement,
   RequirementInput,
   Source,
+  TokenInspection,
 } from './types.ts'
 
 export { resetDemoStore } from './demo-instance.ts'
@@ -64,4 +66,9 @@ export async function confirmAvailability(input: ConfirmationInput): Promise<Con
   assertMockSource()
   const store = demoStore()
   return structuredClone(applyConfirmation(store, input))
+}
+
+export async function getConfirmationTarget(token: string): Promise<TokenInspection> {
+  assertMockSource()
+  return structuredClone(inspectToken(demoStore(), token))
 }
