@@ -1,0 +1,86 @@
+name: ghosty-dev-rutas-sensibles
+# Avisa cuando un PR cambia archivos que controlan la puerta de evidencia o a los agentes:
+# .github/, .claude/, CLAUDE.md, CLAUDE.local.md, AGENTS.md y .mcp.json (sin importar mayúsculas).
+# pull_request_target corre la versión de este archivo que está en la rama base: el PR no puede editarlo para esconderse.
+# Nunca hace checkout del código del PR; sólo lee la lista de archivos por la API.
+on:
+  pull_request_target:
+    # edited: cambiar la rama base del PR cambia su lista de archivos sin push nuevo.
+    types: [opened, synchronize, reopened, edited]
+permissions:
+  pull-requests: write
+  issues: write
+# Un solo aviso a la vez por PR: dos pushes seguidos no crean dos comentarios.
+concurrency:
+  group: rutas-sensibles-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+jobs:
+  aviso:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Revisar rutas sensibles
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          COMMENT_AUTHOR: github-actions[bot]
+        run: |
+          set -euo pipefail
+          label='⚠ toca-github'
+          marker='<!-- ghosty-dev:rutas-sensibles -->'
+
+          # Los nombres de archivo los controla el PR: sin saltos de línea ni tabs (rompen el parseo), sin backticks (cierran el código), escapados para HTML y con tope de largo al mostrarlos.
+          entries=$(gh api --paginate "repos/$GH_REPO/pulls/$PR/files" \
+            --jq 'def safe: gsub("[\n\r\t]"; " ") | gsub("\u0060"; "\u0027") | gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;");
+                  .[] | "\(.status)\t\(.filename | safe)\t\(.previous_filename // "" | safe)"')
+          listed=$(printf '%s' "$entries" | grep -c . || true)
+
+          # Un archivo renombrado cuenta por su ruta vieja y por la nueva.
+          files=$(printf '%s\n' "$entries" | awk -F'\t' '
+            function short(p) { return length(p) > 200 ? substr(p, 1, 200) "…" : p }
+            function sensitive(p) {
+              p = tolower(p)
+              return p ~ /^\.(github|claude)(\/|$)/ || p ~ /(^|\/)(claude|claude\.local|agents)\.md$/ || p == ".mcp.json"
+            }
+            $2 != "" && (sensitive($2) || sensitive($3)) {
+              print "- `" short($2) "` (" $1 ($3 != "" ? ", antes `" short($3) "`" : "") ")"
+            }')
+
+          # Un comentario admite hasta 65536 caracteres: se listan los primeros 100 archivos (de 200 caracteres como máximo).
+          max_listed=100
+          total=$(printf "%s" "$files" | grep -c . || true)
+          if [ "$total" -gt "$max_listed" ]; then
+            files=$(printf "%s\n" "$files" | awk -v max="$max_listed" "NR <= max"; printf "%s" "- … y $((total - max_listed)) más: la lista completa está en la pestaña «Files changed».")
+          fi
+
+          # La API lista como máximo 3000 archivos: si llegó al tope y el PR tiene más, puede haber cambios sensibles sin ver.
+          # El total se pide ahora (no del evento), porque un push posterior pudo cambiarlo.
+          changed=$(gh api "repos/$GH_REPO/pulls/$PR" --jq .changed_files)
+          if [ "$listed" -ge 3000 ] && [ "$listed" -lt "$changed" ]; then
+            files=$(printf '%s\n%s' "$files" "- ⚠️ GitHub sólo listó $listed de $changed archivos: puede haber cambios sensibles que no aparecen aquí." | sed '/^$/d')
+          fi
+
+          comment_id=$(gh api --paginate "repos/$GH_REPO/issues/$PR/comments" \
+            --jq '.[] | select(.user.login == env.COMMENT_AUTHOR and (.body | contains("ghosty-dev:rutas-sensibles"))) | .id' | head -n1)
+          encoded_label=$(jq -rn --arg l "$label" '$l | @uri')
+
+          if [ -n "$files" ]; then
+            gh label create "$label" --color B60205 --description "El PR cambia la puerta, los workflows o la config de agentes: revísalo a mano" 2>/dev/null || true
+            gh api -X POST "repos/$GH_REPO/issues/$PR/labels" -f "labels[]=$label" > /dev/null
+            body=$(printf '%s\n%s\n\n%s\n\n%s\n' "$marker" \
+              "### ⚠️ Este PR cambia archivos que controlan la puerta, los workflows o a los agentes" \
+              "$files" \
+              "Un cambio aquí puede hacer que \`ghosty-dev/evidencia\` pase sin evidencia real o debilitar la revisión. Léelo línea por línea antes de mergear.")
+            echo "::warning title=Rutas sensibles::El PR #$PR cambia archivos sensibles"
+            printf '%s\n' "$body" >> "$GITHUB_STEP_SUMMARY"
+          else
+            gh api -X DELETE "repos/$GH_REPO/issues/$PR/labels/$encoded_label" > /dev/null 2>&1 || true
+            [ -z "$comment_id" ] && exit 0
+            body=$(printf '%s\n%s\n' "$marker" "✅ Con el último push este PR ya no cambia archivos sensibles.")
+          fi
+
+          if [ -n "$comment_id" ]; then
+            gh api -X PATCH "repos/$GH_REPO/issues/comments/$comment_id" -f body="$body" > /dev/null
+          else
+            gh api -X POST "repos/$GH_REPO/issues/$PR/comments" -f body="$body" > /dev/null
+          fi
