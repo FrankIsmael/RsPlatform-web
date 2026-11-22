@@ -17,6 +17,12 @@ export interface FilterChip {
 }
 
 // Los valores de la URL coinciden con los del formulario del inicio.
+// Object.hasOwn evita resolver claves heredadas como «constructor» desde la URL.
+function lookup<T>(map: Record<string, T>, raw: string | undefined): T | undefined {
+  const key = raw?.trim().toLowerCase() ?? ''
+  return Object.hasOwn(map, key) ? map[key] : undefined
+}
+
 export const TYPE_PARAMS: Record<string, AssetType> = {
   industrial: 'INDUSTRIAL_WAREHOUSE',
   comercial: 'RETAIL',
@@ -57,8 +63,8 @@ const keyOf = <T extends string>(map: Record<string, T>, value: T | undefined) =
 
 export function parseSearchParams(params: RawParams): SearchState {
   const state: SearchState = {}
-  const type = TYPE_PARAMS[first(params.tipo)?.toLowerCase() ?? '']
-  const operation = OPERATION_PARAMS[first(params.operacion)?.toLowerCase() ?? '']
+  const type = lookup(TYPE_PARAMS, first(params.tipo))
+  const operation = lookup(OPERATION_PARAMS, first(params.operacion))
   const zone = first(params.ubicacion)
   const corridor = first(params.corredor)
   const min = positiveNumber(first(params.m2))

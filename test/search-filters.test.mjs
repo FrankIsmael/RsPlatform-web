@@ -53,3 +53,9 @@ test('validación de formularios', () => {
   assert.ok(!filterSchema.safeParse({ corridor: '', minAreaM2: '500', maxAreaM2: '100' }).success)
   assert.ok(filterSchema.safeParse({ corridor: '', minAreaM2: '', maxAreaM2: '100' }).success)
 })
+
+test('tipo y operacion con nombres heredados de Object se ignoran', () => {
+  for (const bad of ['constructor', '__proto__', 'toString', 'hasOwnProperty', 'valueOf']) {
+    assert.deepEqual(parseSearchParams({ tipo: bad, operacion: bad }), {}, bad)
+  }
+})
