@@ -5,7 +5,8 @@ name: ghosty-dev-rutas-sensibles
 # Nunca hace checkout del código del PR; sólo lee la lista de archivos por la API.
 on:
   pull_request_target:
-    types: [opened, synchronize, reopened]
+    # edited: cambiar la rama base del PR cambia su lista de archivos sin push nuevo.
+    types: [opened, synchronize, reopened, edited]
 permissions:
   pull-requests: write
   issues: write

@@ -453,3 +453,112 @@ test('un comentario de otro bot con el marcador no se reutiliza ni se edita', ()
   assert.equal(r.state.comments.find((c) => c.id === 7).body, foreign.body);
   assert.equal(botComments(r.state).length, 1);
 });
+
+// ---- Ronda 3 del revisor: mayúsculas y parecidos en CLAUDE.md/AGENTS.md/.mcp.json, renombres, paginación y fallos de la API ----
+
+function failGhOn(env, pattern) {
+  const real = join(env.binDir, 'gh-real');
+  writeFileSync(real, FAKE_GH);
+  chmodSync(real, 0o755);
+  writeFileSync(
+    join(env.binDir, 'gh'),
+    `#!/usr/bin/env bash\ncase "$*" in *${pattern}*) echo "HTTP 502: Bad Gateway" >&2; exit 1;; esac\nexec "${real}" "$@"\n`,
+  );
+  chmodSync(join(env.binDir, 'gh'), 0o755);
+}
+
+test('CLAUDE.md, CLAUDE.local.md, AGENTS.md y .mcp.json se detectan con cualquier mezcla de mayúsculas y en carpetas profundas', () => {
+  const cases = ['Claude.Local.MD', '.MCP.JSON', 'packages/web/src/Agents.md', 'a/b/c/d/claude.md', 'docs/CLAUDE.LOCAL.md'];
+  for (const name of cases) {
+    const env = createEnv();
+    setFiles(env, [file('app/page.tsx'), file(name)]);
+    const r = runWorkflow(env);
+    assert.equal(r.status, 0, r.stderr);
+    assert.deepEqual(r.state.prLabels, [LABEL], `no marcó ${name}`);
+    assert.ok(botComments(r.state)[0].body.includes('`' + name + '`'), `no listó ${name}`);
+  }
+});
+
+test('nombres parecidos a CLAUDE.md, AGENTS.md o .mcp.json no marcan el PR', () => {
+  const env = createEnv();
+  setFiles(env, [
+    file('CLAUDE.md.bak'), file('myCLAUDE.md'), file('docs/CLAUDE.mdx'), file('notes/agents.md.txt'),
+    file('.mcp.json.example'), file('x.mcp.json'), file('CLAUDE-local.md'), file('docs/claude_local.md'),
+  ]);
+  const r = runWorkflow(env);
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(r.state.prLabels, []);
+  assert.equal(r.state.comments.length, 0);
+});
+
+test('renombrar CLAUDE.md o .mcp.json a otro nombre marca el PR por la ruta vieja', () => {
+  const env = createEnv();
+  setFiles(env, [file('docs/old-notes.md', 'renamed', 'docs/CLAUDE.md'), file('mcp-backup.json', 'renamed', '.mcp.json')]);
+  const r = runWorkflow(env);
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(r.state.prLabels, [LABEL]);
+  const body = botComments(r.state)[0].body;
+  assert.match(body, /antes `docs\/CLAUDE\.md`/);
+  assert.match(body, /antes `\.mcp\.json`/);
+});
+
+test('caracteres escapados en la carpeta no esconden un CLAUDE.md o AGENTS.md', () => {
+  const env = createEnv();
+  setFiles(env, [file('a&b/CLAUDE.md'), file('<x>/AGENTS.md'), file('q`t/claude.local.md')]);
+  const r = runWorkflow(env);
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(r.state.prLabels, [LABEL]);
+  const lines = botComments(r.state)[0].body.split('\n').filter((l) => l.startsWith('- '));
+  assert.equal(lines.length, 3, lines.join('\n'));
+});
+
+test('un archivo sensible en la última página de la lista de archivos sí se ve', () => {
+  const env = createEnv();
+  setFiles(env, [...Array.from({ length: 95 }, (_, i) => file(`src/f${i}.ts`)), file('lib/AGENTS.md', 'added')]);
+  const r = runWorkflow(env);
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(r.state.prLabels, [LABEL]);
+  assert.match(botComments(r.state)[0].body, /`lib\/AGENTS\.md`/);
+});
+
+test('sensible → ya no sensible → sensible otra vez reutiliza siempre el mismo comentario', () => {
+  const env = createEnv();
+  setFiles(env, [file('CLAUDE.md')]);
+  const id = botComments(runWorkflow(env).state)[0].id;
+  setFiles(env, [file('app/page.tsx')]);
+  const clean = runWorkflow(env);
+  assert.deepEqual(clean.state.prLabels, []);
+  assert.match(botComments(clean.state)[0].body, /ya no cambia archivos sensibles/);
+  setFiles(env, [file('app/page.tsx')]);
+  runWorkflow(env);
+  setFiles(env, [file('.mcp.json')]);
+  const again = runWorkflow(env);
+  assert.equal(again.status, 0, again.stderr);
+  assert.deepEqual(again.state.prLabels, [LABEL]);
+  const comments = botComments(again.state);
+  assert.equal(comments.length, 1);
+  assert.equal(comments[0].id, id);
+  assert.match(comments[0].body, /`\.mcp\.json`/);
+});
+
+test('si falla la API al listar archivos, el job falla y no quita la etiqueta ni toca el comentario', () => {
+  const env = createEnv();
+  setFiles(env, [file('.github/workflows/ci.yml')]);
+  const first = runWorkflow(env);
+  const before = botComments(first.state)[0].body;
+  failGhOn(env, '/files');
+  const r = runWorkflow(env);
+  assert.notEqual(r.status, 0, 'un fallo de la API se tomó como «no toca archivos sensibles»');
+  assert.deepEqual(r.state.prLabels, [LABEL]);
+  assert.equal(botComments(r.state)[0].body, before);
+});
+
+test('si falla la API al listar comentarios, el job falla y no crea un comentario duplicado', () => {
+  const env = createEnv();
+  setFiles(env, [file('.github/workflows/ci.yml')]);
+  runWorkflow(env);
+  failGhOn(env, '/comments');
+  const r = runWorkflow(env);
+  assert.notEqual(r.status, 0);
+  assert.equal(botComments(r.state).length, 1);
+});
