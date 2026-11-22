@@ -25,6 +25,7 @@ import type {
   Requirement,
   RequirementInput,
   Source,
+  TokenInspection,
 } from './types.ts'
 
 const ATTRIBUTE_LABELS: Record<AttributeKey, string> = {
@@ -176,17 +177,30 @@ export function addLead(store: DemoStore, input: LeadInput, now = new Date()): L
   return lead
 }
 
+// Revisa un token sin consumirlo: la pantalla explica qué pasa antes de pedir una respuesta.
+export function inspectToken(store: DemoStore, token: string, now = new Date()): TokenInspection {
+  const entry = store.tokens.find((t) => t.token === token)
+  if (!entry) return { status: 'INVALID' }
+  const listing = findListing(store, entry.listingId)
+  const asset = listing && store.assets.find((a) => a.id === listing.assetId)
+  if (!listing || !asset) return { status: 'INVALID' }
+  const target = { assetId: asset.id, assetTitle: asset.title, listing }
+  if (entry.used) return { status: 'ALREADY_USED', ...target }
+  const expiresAt = new Date(entry.expiresAt).getTime()
+  if (!Number.isFinite(expiresAt) || expiresAt <= now.getTime()) return { status: 'EXPIRED', ...target }
+  return { status: 'VALID', ...target }
+}
+
 export function applyConfirmation(store: DemoStore, input: ConfirmationInput, now = new Date()): ConfirmationResult {
   if (!OUTCOMES.includes(input.outcome)) return { result: 'INVALID' }
+  const inspection = inspectToken(store, input.token, now)
+  if (inspection.status !== 'VALID') return { result: inspection.status }
   const entry = store.tokens.find((t) => t.token === input.token)
+  const listing = inspection.listing
   if (!entry) return { result: 'INVALID' }
-  if (entry.used) return { result: 'ALREADY_USED' }
-  if (new Date(entry.expiresAt).getTime() <= now.getTime()) return { result: 'EXPIRED' }
-  const listing = findListing(store, entry.listingId)
-  if (!listing) return { result: 'INVALID' }
 
   entry.used = true
-  listing.status = input.outcome === 'AVAILABLE' ? 'AVAILABLE' : input.outcome === 'UNAVAILABLE' ? 'UNAVAILABLE' : 'PRICE_CHANGED'
+  listing.status = input.outcome
   listing.confirmedAt = now.toISOString()
   listing.updatedAt = listing.confirmedAt
   listing.confirmedBy = store.sources.find((s) => s.id === listing.sourceId)?.name ?? 'Responsable de la publicación'

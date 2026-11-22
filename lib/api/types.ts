@@ -135,6 +135,16 @@ export type ConfirmationResult =
   | { result: 'CONFIRMED'; listing: Listing }
   | { result: 'ALREADY_USED' | 'EXPIRED' | 'INVALID' }
 
+export interface ConfirmationTarget {
+  assetId: string
+  assetTitle: string
+  listing: Listing
+}
+
+export type TokenInspection =
+  | ({ status: 'VALID' | 'ALREADY_USED' | 'EXPIRED' } & ConfirmationTarget)
+  | { status: 'INVALID' }
+
 export type PanelRole = 'BROKER' | 'OWNER'
 
 // Perfil de ejemplo del panel demo; en producción sale del JWT.
