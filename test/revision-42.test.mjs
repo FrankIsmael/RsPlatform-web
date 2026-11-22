@@ -22,6 +22,8 @@ while (a.length) { const x = a.shift()
   else if (x === '-X') method = a.shift()
   else if (x === '--jq') jq = a.shift()
   else if (x === '-f') fields.push(a.shift())
+  else if (x === '--input') { const src = a.shift(); const j = JSON.parse(fs.readFileSync(src === '-' ? 0 : src, 'utf8'))
+    for (const [k, v] of Object.entries(j)) fields.push(k + '=' + v) }
   else path = x }
 if (!method) method = fields.length ? 'POST' : 'GET'
 st.calls.push({ method, path, fields })
@@ -38,7 +40,7 @@ else if ((m = p.match(/^issues\\/(\\d+)\\/labels\\/(.+)$/)) && method === 'DELET
   if (st.failLabels) fail(500)
   const idx = i.labels.indexOf(decodeURIComponent(m[2])); if (idx < 0) fail(404); i.labels.splice(idx, 1); out = [] }
 else if ((m = p.match(/^issues\\/(\\d+)\\/labels$/))) { const i = st.issues.find((i) => i.number === +m[1])
-  if (st.failLabels) fail(500)
+  if (st.failLabels || st.failAddLabel) fail(500)
   for (const f of fields) { const v = f.replace(/^labels\\[\\]=/, ''); if (!i.labels.includes(v)) i.labels.push(v) } out = i.labels }
 else if ((m = p.match(/^issues\\/(\\d+)\\/comments$/))) { st.comments.push({ issue: +m[1], body: field('body') }); out = {} }
 else fail(404)
@@ -169,4 +171,99 @@ test('workflow: cerrar varios issues seguidos no cancela corridas pendientes (co
   // y 3 cierres seguidos, la del medio se descarta y su bloqueo nunca se tacha.
   const m = workflow.match(/concurrency:\s*\n\s*group:\s*(.+)/)
   assert.ok(!m || /github\.event\.issue\.number/.test(m[1]), `grupo fijo: ${m && m[1]}`)
+})
+
+// ---------- Ronda 2: ataques a la reconciliación (commit 148b8b3) ----------
+
+test('reconciliación: un bloqueo cerrado antes (corrida perdida) se tacha junto con el actual', () => {
+  const t = setup([issue(10, '## Bloqueado por\n- #5\n- #42'), issue(5, '', [], 'closed'), issue(42, '', [], 'closed')])
+  const r = t.run(42); assert.equal(r.status, 0, r.stderr)
+  const i = byNum(t.state(), 10)
+  assert.equal(i.body, '## Bloqueado por\n- ~~#5~~ (cerrado)\n- ~~#42~~ (cerrado)')
+  assert.deepEqual(i.labels, ['ghosty-dev:por-hacer'])
+})
+
+test('renglón duplicado «- #42» dos veces: ambos se tachan y queda desbloqueado', () => {
+  const t = setup([issue(10, '## Bloqueado por\n- #42\n- #42'), issue(42, '', [], 'closed')])
+  t.run(42)
+  const i = byNum(t.state(), 10)
+  assert.equal(i.body, '## Bloqueado por\n- ~~#42~~ (cerrado)\n- ~~#42~~ (cerrado)')
+  assert.deepEqual(i.labels, ['ghosty-dev:por-hacer'])
+})
+
+test('bloqueo inexistente (404) cuenta como abierto, no tumba el proceso y sigue con los demás', () => {
+  const t = setup([issue(10, '## Bloqueado por\n- #42\n- #999'), issue(11, '## Bloqueado por\n- #42'), issue(42, '', [], 'closed')])
+  const r = t.run(42); assert.equal(r.status, 0, r.stderr)
+  const s = t.state()
+  assert.deepEqual(byNum(s, 10).labels, ['ghosty-dev:bloqueado'])
+  assert.equal(byNum(s, 10).body, '## Bloqueado por\n- ~~#42~~ (cerrado)\n- #999')
+  assert.deepEqual(byNum(s, 11).labels, ['ghosty-dev:por-hacer'])
+})
+
+test('bloqueo que apunta al propio pendiente (abierto) lo mantiene bloqueado sin ciclo', () => {
+  const t = setup([issue(10, '## Bloqueado por\n- #42\n- #10'), issue(42, '', [], 'closed')])
+  const r = t.run(42); assert.equal(r.status, 0, r.stderr)
+  assert.deepEqual(byNum(t.state(), 10).labels, ['ghosty-dev:bloqueado'])
+})
+
+test('texto extra tras un bloqueo cerrado se conserva y una segunda corrida no lo altera', () => {
+  const body = 'a\n## Bloqueado por\n- #42 — API lista\n\n### nota\n- #7\n## Fin\n- #42\n'
+  const t = setup([issue(10, body), issue(7, ''), issue(42, '', [], 'closed')])
+  t.run(42); const first = byNum(t.state(), 10).body
+  assert.equal(first, 'a\n## Bloqueado por\n- ~~#42~~ (cerrado) — API lista\n\n### nota\n- #7\n## Fin\n- #42\n')
+  t.run(42)
+  assert.equal(byNum(t.state(), 10).body, first)
+  assert.equal(t.state().calls.filter((c) => c.method === 'PATCH').length, 1)
+})
+
+test('saltos de línea finales y cuerpo sin salto final se conservan exactos', () => {
+  const t = setup([issue(10, '## Bloqueado por\n- #42\n\n\n'), issue(11, '## Bloqueado por\n- #42'), issue(42, '', [], 'closed')])
+  t.run(42)
+  const s = t.state()
+  assert.equal(byNum(s, 10).body, '## Bloqueado por\n- ~~#42~~ (cerrado)\n\n\n')
+  assert.equal(byNum(s, 11).body, '## Bloqueado por\n- ~~#42~~ (cerrado)')
+})
+
+test('cuerpo nulo o vacío con etiqueta bloqueado no se toca ni tumba el proceso', () => {
+  const t = setup([issue(10, null), issue(11, ''), issue(42, '', [], 'closed')])
+  const r = t.run(42); assert.equal(r.status, 0, r.stderr)
+  const s = t.state()
+  assert.deepEqual(byNum(s, 10).labels, ['ghosty-dev:bloqueado'])
+  assert.equal(s.calls.filter((c) => c.method !== 'GET').length, 0)
+})
+
+test('ya desbloqueado: cerrar otro issue después no vuelve a comentar ni a tocarlo', () => {
+  const t = setup([issue(10, '## Bloqueado por\n- #42'), issue(42, '', [], 'closed'), issue(43, '', [], 'closed')])
+  t.run(42); t.run(43)
+  const s = t.state()
+  assert.equal(s.comments.length, 1)
+  assert.deepEqual(byNum(s, 10).labels, ['ghosty-dev:por-hacer'])
+})
+
+test('sección con encabezado distinto («## Bloqueado por:») se ignora sin cambiar la etiqueta', () => {
+  const t = setup([issue(10, '## Bloqueado por:\n- #42'), issue(42, '', [], 'closed')])
+  const r = t.run(42); assert.equal(r.status, 0, r.stderr)
+  const s = t.state()
+  assert.equal(byNum(s, 10).body, '## Bloqueado por:\n- #42')
+  assert.deepEqual(byNum(s, 10).labels, ['ghosty-dev:bloqueado'])
+})
+
+test('número con caracteres no numéricos o negativo se rechaza antes de llamar a la API', () => {
+  for (const bad of ['42; rm -rf /', '-1', '', '4 2', '$(id)']) {
+    const t = setup([])
+    const r = t.run(bad)
+    assert.notEqual(r.status, 0, bad)
+    assert.equal(t.state().calls.length, 0, bad)
+  }
+})
+
+test('cuerpo válido pero grande (50 000 «€», bajo el límite de 65 536 caracteres de GitHub) no tumba el proceso ni frena a los demás', () => {
+  const big = '## Bloqueado por\n- #42\n' + '€'.repeat(50000)
+  const t = setup([issue(10, big), issue(11, '## Bloqueado por\n- #42'), issue(42, '', [], 'closed')])
+  const r = t.run(42)
+  assert.equal(r.status, 0, r.stderr)
+  const s = t.state()
+  assert.equal(byNum(s, 10).body, big.replace('- #42', '- ~~#42~~ (cerrado)'))
+  assert.deepEqual(byNum(s, 10).labels, ['ghosty-dev:por-hacer'])
+  assert.deepEqual(byNum(s, 11).labels, ['ghosty-dev:por-hacer'])
 })

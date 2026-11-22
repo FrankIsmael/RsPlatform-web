@@ -55,11 +55,13 @@ while read -r n; do
     new=$(printf '%s' "$body" | strike "$done_list"; printf x); new="${new%x}"
     # awk siempre termina en \n: respeta si el original no lo tenía.
     [[ "$body" == *$'\n' ]] || new="${new%$'\n'}"
-    [ "$new" = "$body" ] || gh api -X PATCH "repos/$repo/issues/$n" -f body="$new" >/dev/null
+    # El cuerpo va por stdin: como argumento, uno de >128 KB rebasa el límite de Linux («Argument list too long»).
+    [ "$new" = "$body" ] || printf '%s' "$new" | jq -Rs '{body: .}' | gh api -X PATCH "repos/$repo/issues/$n" --input - >/dev/null
   fi
   if [ -z "$still" ]; then
-    gh api -X DELETE "repos/$repo/issues/$n/labels/$label" >/dev/null 2>&1 || true
+    # Primero se agrega por-hacer y luego se quita bloqueado: si falla el alta, sigue bloqueado y otra corrida lo retoma.
     gh api "repos/$repo/issues/$n/labels" -f 'labels[]=ghosty-dev:por-hacer' >/dev/null
+    gh api -X DELETE "repos/$repo/issues/$n/labels/$label" >/dev/null 2>&1 || true
     gh api "repos/$repo/issues/$n/comments" -f body="Desbloqueado: se cerró #${closed}." >/dev/null
     echo "#$n desbloqueado"
   else
