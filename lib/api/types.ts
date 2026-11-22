@@ -18,10 +18,17 @@ export interface Attribute {
   value: string | number | boolean | null
 }
 
+export type SourceStatus = 'APPROVED' | 'IN_REVIEW' | 'PAUSED' | 'REJECTED'
+// Qué permite la fuente: republicar con fotos, solo enlazar, o nada aún declarado.
+export type SourcePermission = 'LICENSED' | 'LINK_ONLY' | 'UNDECLARED'
+
 export interface Source {
   id: string
   name: string
   url: string
+  status: SourceStatus
+  permission: SourcePermission
+  reviewedAt: string | null
 }
 
 export interface Listing {
@@ -190,4 +197,72 @@ export interface ImportPreview {
 export interface ImportResult {
   published: number
   assetIds: string[]
+}
+
+export type DuplicateVerdict = 'SAME_PROPERTY' | 'DIFFERENT'
+
+export interface DuplicateCase {
+  id: string
+  listingAId: string
+  listingBId: string
+  reason: string
+  verdict: DuplicateVerdict | null
+  decidedAt: string | null
+  decidedBy: string | null
+}
+
+export interface DuplicateSide {
+  asset: Pick<Asset, 'id' | 'title' | 'type' | 'zone' | 'corridor' | 'areaM2'>
+  listing: Listing
+  sourceName: string
+}
+
+export interface DuplicateCaseView extends DuplicateCase {
+  a: DuplicateSide
+  b: DuplicateSide
+}
+
+export type SourceAction = 'APPROVE' | 'REJECT' | 'PAUSE'
+
+export interface SourceQueueItem extends Source {
+  listingCount: number
+}
+
+export type OpsQueue = 'IMPORT_ERRORS' | 'CONFIRMATIONS' | 'LEADS' | 'REPORTS' | 'WITHDRAWALS'
+
+export type OpsCaseStatus =
+  | 'OPEN'
+  | 'FIXED'
+  | 'DISMISSED'
+  | 'PENDING'
+  | 'REMINDED'
+  | 'EXPIRED'
+  | 'QUALIFIED'
+  | 'SPAM'
+  | 'RESOLVED'
+  | 'WITHDRAWN'
+  | 'REJECTED'
+
+export type OpsAction =
+  | 'MARK_FIXED'
+  | 'DISMISS'
+  | 'SEND_REMINDER'
+  | 'MARK_EXPIRED'
+  | 'QUALIFY'
+  | 'MARK_SPAM'
+  | 'RESOLVE'
+  | 'WITHDRAW'
+  | 'REJECT'
+
+export interface OpsCase {
+  id: string
+  queue: OpsQueue
+  title: string
+  detail: string
+  listingId: string | null
+  leadId: string | null
+  status: OpsCaseStatus
+  createdAt: string
+  decidedAt: string | null
+  decidedBy: string | null
 }

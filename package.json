@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test test/demo-data-layer.test.mjs test/search-filters.test.mjs test/requirement-form.test.mjs test/availability-confirmation.test.mjs test/panel-demo.test.mjs"
+    "test": "node --test test/demo-data-layer.test.mjs test/search-filters.test.mjs test/requirement-form.test.mjs test/availability-confirmation.test.mjs test/panel-demo.test.mjs test/backoffice-demo.test.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.91.2",
