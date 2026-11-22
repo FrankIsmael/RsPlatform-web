@@ -1,0 +1,195 @@
+'use client'
+
+import { useEffect, useMemo, useRef } from 'react'
+import { useRouter } from 'next/navigation'
+import { useForm } from 'react-hook-form'
+import { useAssets, useCorridors, useSources } from '@/lib/hooks/assets'
+import { track } from '@/lib/analytics'
+import type { Asset } from '@/lib/api/types'
+import {
+  buildChips, removeFilter, toAssetFilters, toQueryString,
+  type FilterKey, type SearchState,
+} from '@/lib/utils/search-filters'
+import { filterSchema, type FilterValues } from '@/lib/utils/forms'
+import { zodResolver } from '@/lib/utils/zod-resolver'
+import PropertyCard from './property-card'
+
+const input = 'w-full rounded-md border border-ink/15 bg-paper px-3 py-2.5 text-base text-ink focus:border-forest focus:outline-none'
+
+function Skeleton() {
+  return (
+    <ul className="space-y-3" aria-label="Cargando propiedades" aria-busy="true">
+      {[0, 1, 2].map((i) => (
+        <li key={i} className="h-52 animate-pulse rounded-xl border border-ink/10 bg-paper" />
+      ))}
+    </ul>
+  )
+}
+
+function ZoneMap({ assets }: { assets: Asset[] }) {
+  const zones = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const a of assets) counts.set(a.zone, (counts.get(a.zone) ?? 0) + 1)
+    return [...counts.entries()]
+  }, [assets])
+  return (
+    <section aria-labelledby="mapa-titulo" className="rounded-xl border border-ink/15 bg-sand/30 p-4">
+      <h2 id="mapa-titulo" className="text-sm font-semibold text-ink">Mapa de zonas</h2>
+      <p className="mt-1 text-sm text-slate">Vista esquemática, no es un mapa interactivo.</p>
+      {zones.length === 0 ? (
+        <p className="mt-3 text-sm text-slate">Sin zonas para mostrar.</p>
+      ) : (
+        <ul className="mt-3 flex flex-wrap gap-2">
+          {zones.map(([zone, count]) => (
+            <li key={zone} className="rounded-full border border-forest/40 bg-paper px-3 py-1 text-sm text-ink">
+              {zone} · {count}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+export default function SearchView({ initial }: { initial: SearchState }) {
+  const router = useRouter()
+  const filters = useMemo(() => toAssetFilters(initial), [initial])
+  const { data: assets, isLoading, isError, refetch } = useAssets(filters)
+  const { data: sources = [] } = useSources()
+  const { data: corridors = [] } = useCorridors()
+  const chips = buildChips(initial)
+
+  const { register, handleSubmit, reset, formState: { errors } } = useForm<FilterValues>({
+    resolver: zodResolver(filterSchema),
+    defaultValues: formDefaults(initial),
+  })
+  useEffect(() => reset(formDefaults(initial)), [initial, reset])
+
+  const go = (state: SearchState) => {
+    const qs = toQueryString(state)
+    router.replace(qs ? `/buscar?${qs}` : '/buscar')
+  }
+
+  const lastTracked = useRef<string | null>(null)
+  const key = JSON.stringify(filters)
+  useEffect(() => {
+    if (!assets || lastTracked.current === key) return
+    lastTracked.current = key
+    track('search_submitted', {
+      type: initial.type ?? null,
+      operation: initial.operation ?? null,
+      zone: initial.zone ?? null,
+      corridor: initial.corridor ?? null,
+      minAreaM2: initial.minAreaM2 ?? null,
+      maxAreaM2: initial.maxAreaM2 ?? null,
+      resultCount: assets.length,
+    })
+  }, [assets, key, initial])
+
+  const onSubmit = handleSubmit((v) => {
+    const next: SearchState = { ...initial }
+    delete next.corridor
+    delete next.minAreaM2
+    delete next.maxAreaM2
+    if (v.corridor) next.corridor = v.corridor
+    if (v.minAreaM2 !== '') next.minAreaM2 = Number(v.minAreaM2)
+    if (v.maxAreaM2 !== '') next.maxAreaM2 = Number(v.maxAreaM2)
+    go(next)
+  })
+
+  const onOpen = (asset: Asset, position: number) =>
+    track('result_viewed', { assetId: asset.id, position, resultCount: assets?.length ?? 0 })
+
+  return (
+    <div className="mx-auto w-full max-w-6xl px-5 py-6">
+      <h1 className="font-wide text-2xl font-bold text-forest">Buscar propiedades</h1>
+
+      <form onSubmit={onSubmit} noValidate className="mt-4 grid gap-3 rounded-xl border border-ink/10 bg-paper p-4 sm:grid-cols-4">
+        <label className="block text-sm text-ink">
+          Corredor
+          <select {...register('corridor')} className={`${input} mt-1`}>
+            <option value="">Todos</option>
+            {corridors.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+        </label>
+        <label className="block text-sm text-ink">
+          m² mínimo
+          <input {...register('minAreaM2')} inputMode="numeric" aria-invalid={!!errors.minAreaM2} className={`${input} mt-1`} />
+          {errors.minAreaM2 && <span role="alert" className="mt-1 block text-sm text-red-800">{errors.minAreaM2.message}</span>}
+        </label>
+        <label className="block text-sm text-ink">
+          m² máximo
+          <input {...register('maxAreaM2')} inputMode="numeric" aria-invalid={!!errors.maxAreaM2} className={`${input} mt-1`} />
+          {errors.maxAreaM2 && <span role="alert" className="mt-1 block text-sm text-red-800">{errors.maxAreaM2.message}</span>}
+        </label>
+        <button type="submit" className="self-end rounded-md bg-forest px-4 py-2.5 font-semibold text-paper hover:bg-forest-deep">
+          Filtrar
+        </button>
+      </form>
+
+      {chips.length > 0 && (
+        <ul className="mt-4 flex flex-wrap gap-2" aria-label="Filtros activos">
+          {chips.map((chip) => (
+            <li key={chip.key}>
+              <button
+                type="button"
+                onClick={() => go(removeFilter(initial, chip.key as FilterKey))}
+                aria-label={`Quitar filtro: ${chip.label}`}
+                className="rounded-full border border-forest bg-paper px-3 py-1.5 text-sm text-forest hover:bg-forest hover:text-paper"
+              >
+                {chip.label} <span aria-hidden="true">×</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_20rem]">
+        <section aria-label="Resultados">
+          {isLoading && <Skeleton />}
+          {isError && (
+            <div role="alert" className="rounded-xl border border-red-800/40 bg-paper p-4 text-ink">
+              <p>No pudimos cargar las propiedades.</p>
+              <button type="button" onClick={() => refetch()} className="mt-2 font-semibold text-forest underline">
+                Reintentar
+              </button>
+            </div>
+          )}
+          {assets && assets.length === 0 && (
+            <div className="rounded-xl border border-ink/15 bg-paper p-4 text-ink">
+              <p>Ninguna propiedad cumple estos filtros.</p>
+              {chips.length > 0 && (
+                <button type="button" onClick={() => go({})} className="mt-2 font-semibold text-forest underline">
+                  Quitar todos los filtros
+                </button>
+              )}
+            </div>
+          )}
+          {assets && assets.length > 0 && (
+            <>
+              <p className="mb-3 text-sm text-slate" aria-live="polite">
+                {assets.length} {assets.length === 1 ? 'propiedad' : 'propiedades'}
+              </p>
+              <ul className="space-y-3">
+                {assets.map((a, i) => (
+                  <PropertyCard key={a.id} asset={a} sources={sources} position={i + 1} onOpen={onOpen} />
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+        <aside>
+          <ZoneMap assets={assets ?? []} />
+        </aside>
+      </div>
+    </div>
+  )
+}
+
+function formDefaults(s: SearchState): FilterValues {
+  return {
+    corridor: s.corridor ?? '',
+    minAreaM2: s.minAreaM2 === undefined ? '' : String(s.minAreaM2),
+    maxAreaM2: s.maxAreaM2 === undefined ? '' : String(s.maxAreaM2),
+  }
+}

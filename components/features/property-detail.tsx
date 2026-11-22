@@ -1,0 +1,151 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import Link from 'next/link'
+import { useAsset, useSources } from '@/lib/hooks/assets'
+import { track } from '@/lib/analytics'
+import { OPERATION_LABELS, TYPE_LABELS } from '@/lib/utils/search-filters'
+import {
+  availabilityText, compareListings, formatArea, formatAttributeValue, formatDate,
+  formatPrice, groupAttributes, sortListings,
+} from '@/lib/utils/listing-format'
+import ContactForm from './contact-form'
+
+export default function PropertyDetail({ id }: { id: string }) {
+  const { data: asset, isLoading, isError, refetch } = useAsset(id)
+  const { data: sources = [] } = useSources()
+  const [contactOpen, setContactOpen] = useState(false)
+
+  useEffect(() => {
+    if (asset) track('property_viewed', { assetId: asset.id })
+  }, [asset])
+
+  if (isLoading) {
+    return <div className="mx-auto max-w-3xl animate-pulse space-y-4 px-5 py-6" aria-busy="true" aria-label="Cargando propiedad">
+      <div className="h-8 w-2/3 rounded bg-ink/10" /><div className="h-12 w-1/2 rounded bg-ink/10" /><div className="h-48 rounded bg-ink/10" />
+    </div>
+  }
+  if (isError) {
+    return (
+      <div role="alert" className="mx-auto max-w-3xl px-5 py-6 text-ink">
+        <p>No pudimos cargar la propiedad.</p>
+        <button type="button" onClick={() => refetch()} className="mt-2 font-semibold text-forest underline">Reintentar</button>
+      </div>
+    )
+  }
+  if (!asset) {
+    return (
+      <div className="mx-auto max-w-3xl px-5 py-6 text-ink">
+        <p>No encontramos esta propiedad.</p>
+        <Link href="/buscar" className="mt-2 inline-block font-semibold text-forest underline">Volver a la búsqueda</Link>
+      </div>
+    )
+  }
+
+  const listings = sortListings(asset.listings)
+  const main = listings[0]
+  const sourceOf = (sourceId: string) => sources.find((s) => s.id === sourceId)
+  const diff = listings.length >= 2 ? compareListings(listings[0], listings[1]) : null
+
+  return (
+    <article className="mx-auto max-w-3xl px-5 py-6">
+      <Link href="/buscar" className="text-sm font-medium text-forest underline">Volver a resultados</Link>
+      <p className="mt-4 text-sm text-slate">
+        {TYPE_LABELS[asset.type]}{main ? ` · ${OPERATION_LABELS[main.operation]}` : ''}
+      </p>
+      <h1 className="mt-1 text-2xl font-semibold leading-snug text-ink">{asset.title}</h1>
+      {main ? (
+        <p className="mt-3 font-wide text-3xl font-bold tracking-tight text-forest">{formatPrice(main)}</p>
+      ) : (
+        <p className="mt-3 italic text-slate">Sin publicaciones</p>
+      )}
+      <p className="mt-2 text-ink">{asset.zone} · {asset.corridor}</p>
+      {main && <p className="mt-1 text-sm text-slate">{availabilityText(main)}</p>}
+
+      <section className="mt-6 rounded-xl border border-ink/15 bg-paper p-4" aria-label="Foto">
+        {asset.photoUrl ? (
+          // Solo llega aquí una foto con licencia.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={asset.photoUrl} alt={asset.title} className="w-full rounded-lg" />
+        ) : (
+          <p className="text-sm text-slate">
+            No tenemos una foto con licencia de esta propiedad.{' '}
+            {main && sourceOf(main.sourceId) && (
+              <a href={sourceOf(main.sourceId)!.url} target="_blank" rel="noopener noreferrer" className="font-medium text-forest underline">
+                Ver fotos en {sourceOf(main.sourceId)!.name}
+              </a>
+            )}
+          </p>
+        )}
+      </section>
+
+      <section className="mt-6" aria-labelledby="atributos">
+        <h2 id="atributos" className="text-lg font-semibold text-ink">Características</h2>
+        <dl className="mt-2 divide-y divide-ink/10 rounded-xl border border-ink/15 bg-paper px-4">
+          <div className="flex justify-between gap-4 py-2.5">
+            <dt className="text-sm text-slate">Superficie</dt>
+            <dd className={`text-sm ${asset.areaM2 === null ? 'italic text-slate' : 'font-semibold text-ink'}`}>{formatArea(asset.areaM2)}</dd>
+          </div>
+        </dl>
+        {groupAttributes(asset.attributes).map((group) => (
+          <div key={group.title} className="mt-4">
+            <h3 className="text-sm font-semibold text-forest">{group.title}</h3>
+            <dl className="mt-1 divide-y divide-ink/10 rounded-xl border border-ink/15 bg-paper px-4">
+              {group.items.map((a) => (
+                <div key={a.key} className="flex justify-between gap-4 py-2.5">
+                  <dt className="text-sm text-slate">{a.label}</dt>
+                  <dd className={`text-sm ${a.state === 'PROVIDED' ? 'font-semibold text-ink' : 'italic text-slate'}`}>
+                    {formatAttributeValue(a.state, a.value)}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        ))}
+      </section>
+
+      <section className="mt-6" aria-labelledby="publicaciones">
+        <h2 id="publicaciones" className="text-lg font-semibold text-ink">Publicaciones de esta propiedad</h2>
+        {listings.length === 0 ? (
+          <p className="mt-2 text-sm text-slate">Esta propiedad todavía no tiene publicaciones.</p>
+        ) : (
+          <ul className="mt-2 space-y-3">
+            {listings.map((l) => (
+              <li key={l.id} className="rounded-xl border border-ink/15 bg-paper p-4">
+                <p className="font-semibold text-ink">{formatPrice(l)}</p>
+                <p className="text-sm text-ink">Fuente: {sourceOf(l.sourceId)?.name ?? 'Por confirmar'}</p>
+                <p className="text-sm text-slate">Actualizada el {formatDate(l.updatedAt)}. {availabilityText(l)}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+        {diff && (
+          <p className="mt-3 rounded-lg bg-ivory p-3 text-sm text-ink">
+            {diff.priceDelta === null
+              ? 'No podemos comparar el precio: una de las publicaciones no lo indica.'
+              : diff.priceDelta === 0
+                ? 'Las dos publicaciones tienen el mismo precio.'
+                : `La publicación más reciente es ${Math.abs(diff.priceDelta).toLocaleString('es-MX')} ${main.currency} ${diff.priceDelta > 0 ? 'más cara' : 'más barata'} que la anterior.`}
+            {diff.sameSource ? ' Ambas vienen de la misma fuente.' : ' Vienen de fuentes distintas.'}
+          </p>
+        )}
+      </section>
+
+      {main && (
+        <section className="mt-8" aria-label="Contacto">
+          {contactOpen ? (
+            <ContactForm assetId={asset.id} listingId={main.id} />
+          ) : (
+            <button
+              type="button"
+              onClick={() => setContactOpen(true)}
+              className="w-full rounded-md bg-forest px-6 py-3 text-base font-semibold text-paper hover:bg-forest-deep"
+            >
+              Solicitar contacto
+            </button>
+          )}
+        </section>
+      )}
+    </article>
+  )
+}

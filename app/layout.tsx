@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { Archivo } from 'next/font/google'
 import './globals.css'
+import Providers from './providers'
 
 const archivo = Archivo({
   variable: '--font-archivo',
@@ -21,7 +22,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="es" className={`${archivo.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col bg-ivory text-ink font-sans">{children}</body>
+      <body className="min-h-full flex flex-col bg-ivory text-ink font-sans">
+        <Providers>{children}</Providers>
+      </body>
     </html>
   )
 }

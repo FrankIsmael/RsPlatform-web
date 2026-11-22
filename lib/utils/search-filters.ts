@@ -1,0 +1,109 @@
+import type { AssetFilters, AssetType, Operation } from '../api/types.ts'
+
+export interface SearchState {
+  type?: AssetType
+  operation?: Operation
+  zone?: string
+  corridor?: string
+  minAreaM2?: number
+  maxAreaM2?: number
+}
+
+export type FilterKey = keyof SearchState
+
+export interface FilterChip {
+  key: FilterKey
+  label: string
+}
+
+// Los valores de la URL coinciden con los del formulario del inicio.
+export const TYPE_PARAMS: Record<string, AssetType> = {
+  industrial: 'INDUSTRIAL_WAREHOUSE',
+  comercial: 'RETAIL',
+  terreno: 'LAND',
+  oficina: 'OFFICE',
+}
+
+export const OPERATION_PARAMS: Record<string, Operation> = {
+  renta: 'RENT',
+  compra: 'SALE',
+}
+
+export const TYPE_LABELS: Record<AssetType, string> = {
+  INDUSTRIAL_WAREHOUSE: 'Nave o bodega',
+  RETAIL: 'Local comercial',
+  LAND: 'Terreno',
+  OFFICE: 'Oficina',
+}
+
+export const OPERATION_LABELS: Record<Operation, string> = { RENT: 'Renta', SALE: 'Compra' }
+
+type RawParams = Record<string, string | string[] | undefined>
+
+const first = (v: string | string[] | undefined): string | undefined => {
+  const s = Array.isArray(v) ? v[0] : v
+  const t = s?.trim()
+  return t ? t : undefined
+}
+
+const positiveNumber = (v: string | undefined): number | undefined => {
+  if (v === undefined) return undefined
+  const n = Number(v)
+  return Number.isFinite(n) && n >= 0 ? n : undefined
+}
+
+const keyOf = <T extends string>(map: Record<string, T>, value: T | undefined) =>
+  Object.keys(map).find((k) => map[k] === value)
+
+export function parseSearchParams(params: RawParams): SearchState {
+  const state: SearchState = {}
+  const type = TYPE_PARAMS[first(params.tipo)?.toLowerCase() ?? '']
+  const operation = OPERATION_PARAMS[first(params.operacion)?.toLowerCase() ?? '']
+  const zone = first(params.ubicacion)
+  const corridor = first(params.corredor)
+  const min = positiveNumber(first(params.m2))
+  const max = positiveNumber(first(params.m2max))
+  if (type) state.type = type
+  if (operation) state.operation = operation
+  if (zone) state.zone = zone
+  if (corridor) state.corridor = corridor
+  if (min !== undefined) state.minAreaM2 = min
+  if (max !== undefined) state.maxAreaM2 = max
+  return state
+}
+
+export function toQueryString(state: SearchState): string {
+  const p = new URLSearchParams()
+  const type = keyOf(TYPE_PARAMS, state.type)
+  const operation = keyOf(OPERATION_PARAMS, state.operation)
+  if (type) p.set('tipo', type)
+  if (operation) p.set('operacion', operation)
+  if (state.zone) p.set('ubicacion', state.zone)
+  if (state.corridor) p.set('corredor', state.corridor)
+  if (state.minAreaM2 !== undefined) p.set('m2', String(state.minAreaM2))
+  if (state.maxAreaM2 !== undefined) p.set('m2max', String(state.maxAreaM2))
+  return p.toString()
+}
+
+export function toAssetFilters(state: SearchState): AssetFilters {
+  return { ...state }
+}
+
+const m2 = (n: number) => `${n.toLocaleString('es-MX')} m²`
+
+export function buildChips(state: SearchState): FilterChip[] {
+  const chips: FilterChip[] = []
+  if (state.type) chips.push({ key: 'type', label: TYPE_LABELS[state.type] })
+  if (state.operation) chips.push({ key: 'operation', label: OPERATION_LABELS[state.operation] })
+  if (state.zone) chips.push({ key: 'zone', label: `Zona: ${state.zone}` })
+  if (state.corridor) chips.push({ key: 'corridor', label: state.corridor })
+  if (state.minAreaM2 !== undefined) chips.push({ key: 'minAreaM2', label: `Desde ${m2(state.minAreaM2)}` })
+  if (state.maxAreaM2 !== undefined) chips.push({ key: 'maxAreaM2', label: `Hasta ${m2(state.maxAreaM2)}` })
+  return chips
+}
+
+export function removeFilter(state: SearchState, key: FilterKey): SearchState {
+  const next = { ...state }
+  delete next[key]
+  return next
+}
