@@ -1,9 +1,23 @@
-import type { Asset, Lead, Listing, PanelProfile, Source } from './types.ts'
+import type { Asset, DuplicateCase, Lead, Listing, OpsCase, PanelProfile, Source } from './types.ts'
 
 export const DEMO_SOURCES: Source[] = [
-  { id: 'src-broker-norte', name: 'Corredor Inmobiliario Norte', url: 'https://example.com/norte' },
-  { id: 'src-portal', name: 'Portal Industrial MX', url: 'https://example.com/portal' },
-  { id: 'src-owner', name: 'Propietario directo', url: 'https://example.com/propietario' },
+  {
+    id: 'src-broker-norte', name: 'Corredor Inmobiliario Norte', url: 'https://example.com/norte',
+    status: 'APPROVED', permission: 'LICENSED', reviewedAt: '2026-10-01T12:00:00.000Z',
+  },
+  {
+    id: 'src-portal', name: 'Portal Industrial MX', url: 'https://example.com/portal',
+    status: 'APPROVED', permission: 'LINK_ONLY', reviewedAt: '2026-09-15T12:00:00.000Z',
+  },
+  {
+    id: 'src-owner', name: 'Propietario directo', url: 'https://example.com/propietario',
+    status: 'APPROVED', permission: 'LICENSED', reviewedAt: '2026-10-20T12:00:00.000Z',
+  },
+  // En revisión: sus publicaciones no salen en el listado público hasta que un operador la apruebe.
+  {
+    id: 'src-bajio-nuevo', name: 'Bienes Raíces Bajío (nueva)', url: 'https://example.com/bajio',
+    status: 'IN_REVIEW', permission: 'UNDECLARED', reviewedAt: null,
+  },
 ]
 
 function listing(l: Omit<Listing, 'confirmedAt' | 'confirmedBy'> & Partial<Listing>): Listing {
@@ -144,6 +158,108 @@ export function buildDemoAssets(): Asset[] {
           status: 'UNCONFIRMED', updatedAt: '2026-10-05T12:00:00.000Z',
         }),
       ],
+    },
+  ]
+}
+
+// Propiedades extra para el backoffice demo (#31): una de fuente en revisión y un posible duplicado.
+export function buildBackofficeAssets(): Asset[] {
+  return [
+    {
+      id: 'a-local-leon',
+      type: 'RETAIL',
+      title: 'Local comercial en León',
+      zone: 'León',
+      corridor: 'Corredor Bajío',
+      areaM2: 240,
+      photoUrl: null,
+      attributes: [{ key: 'PARKING_SPACES', label: 'Estacionamientos', state: 'TO_CONFIRM', value: null }],
+      listings: [
+        listing({
+          id: 'l-local-leon-1', assetId: 'a-local-leon', sourceId: 'src-bajio-nuevo',
+          operation: 'RENT', price: 60000, currency: 'MXN', version: 1,
+          status: 'UNCONFIRMED', updatedAt: '2026-11-19T12:00:00.000Z',
+        }),
+      ],
+    },
+    {
+      id: 'a-oficina-santa-fe-b',
+      type: 'OFFICE',
+      title: 'Oficina corporativa Santa Fe',
+      zone: 'Santa Fe',
+      corridor: 'Corredor Poniente',
+      areaM2: 315,
+      photoUrl: null,
+      attributes: [{ key: 'PARKING_SPACES', label: 'Estacionamientos', state: 'PROVIDED', value: 8 }],
+      listings: [
+        listing({
+          id: 'l-oficina-santa-fe-b-1', assetId: 'a-oficina-santa-fe-b', sourceId: 'src-broker-norte',
+          operation: 'RENT', price: 125000, currency: 'MXN', version: 1,
+          status: 'AVAILABLE', updatedAt: '2026-11-16T12:00:00.000Z',
+          confirmedAt: '2026-11-16T12:00:00.000Z', confirmedBy: 'Corredor Inmobiliario Norte',
+        }),
+      ],
+    },
+  ]
+}
+
+export function buildDemoDuplicates(): DuplicateCase[] {
+  return [
+    {
+      id: 'dup-1', listingAId: 'l-oficina-santa-fe-1', listingBId: 'l-oficina-santa-fe-b-1',
+      reason: 'Misma zona, superficie parecida (320 vs 315 m²) y mismos estacionamientos.',
+      verdict: null, decidedAt: null, decidedBy: null,
+    },
+    {
+      id: 'dup-2', listingAId: 'l-nave-tepotzotlan-1', listingBId: 'l-nave-cuautitlan-1',
+      reason: 'Mismo corredor y tipo; títulos parecidos.',
+      verdict: null, decidedAt: null, decidedBy: null,
+    },
+  ]
+}
+
+export function buildDemoOpsCases(): OpsCase[] {
+  const base = { decidedAt: null, decidedBy: null, listingId: null, leadId: null }
+  return [
+    {
+      ...base, id: 'ops-import-1', queue: 'IMPORT_ERRORS', status: 'OPEN', createdAt: '2026-11-20T09:00:00.000Z',
+      title: 'Fila 5 del CSV de Corredor Inmobiliario Norte',
+      detail: 'Precio no es un número: «precio a tratar».',
+    },
+    {
+      ...base, id: 'ops-import-2', queue: 'IMPORT_ERRORS', status: 'OPEN', createdAt: '2026-11-20T09:00:00.000Z',
+      title: 'Fila 8 del CSV de Corredor Inmobiliario Norte',
+      detail: 'Operación desconocida «arrendamiento» y moneda «EUR».',
+    },
+    {
+      ...base, id: 'ops-confirm-1', queue: 'CONFIRMATIONS', status: 'PENDING', createdAt: '2026-11-05T12:00:00.000Z',
+      listingId: 'l-oficina-santa-fe-1',
+      title: 'Oficina en Santa Fe — Portal Industrial MX',
+      detail: 'Se pidió confirmar disponibilidad hace más de 14 días y no hay respuesta.',
+    },
+    {
+      ...base, id: 'ops-confirm-2', queue: 'CONFIRMATIONS', status: 'PENDING', createdAt: '2026-11-10T12:00:00.000Z',
+      listingId: 'l-nave-toluca-1',
+      title: 'Nave industrial en Lerma — Propietario directo',
+      detail: 'Sin confirmación desde agosto.',
+    },
+    {
+      ...base, id: 'ops-lead-1', queue: 'LEADS', status: 'PENDING', createdAt: '2026-11-14T11:00:00.000Z',
+      leadId: 'lead-4', listingId: 'l-terreno-queretaro-1',
+      title: 'Grupo Bajío — Terreno industrial en Pedro Escobedo',
+      detail: 'Contacto por formulario; falta validar que el canal es real antes de asignarlo.',
+    },
+    {
+      ...base, id: 'ops-report-1', queue: 'REPORTS', status: 'OPEN', createdAt: '2026-11-18T15:00:00.000Z',
+      listingId: 'l-nave-cuautitlan-2',
+      title: 'Reporte: precio desactualizado',
+      detail: 'Una persona reporta que la nave en Cuautitlán ya no se renta a ese precio.',
+    },
+    {
+      ...base, id: 'ops-withdraw-1', queue: 'WITHDRAWALS', status: 'PENDING', createdAt: '2026-11-21T10:00:00.000Z',
+      listingId: 'l-terreno-queretaro-1',
+      title: 'Retiro pedido por Propietario directo',
+      detail: 'El propietario pide retirar el terreno porque ya está en negociación exclusiva.',
     },
   ]
 }

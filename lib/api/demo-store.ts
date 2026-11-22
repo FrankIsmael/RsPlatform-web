@@ -1,4 +1,13 @@
-import { buildDemoAssets, buildDemoLeads, buildDemoTokens, DEMO_SOURCES, type ConfirmationToken } from './demo-data.ts'
+import {
+  buildBackofficeAssets,
+  buildDemoAssets,
+  buildDemoDuplicates,
+  buildDemoLeads,
+  buildDemoOpsCases,
+  buildDemoTokens,
+  DEMO_SOURCES,
+  type ConfirmationToken,
+} from './demo-data.ts'
 import type {
   Asset,
   AssetFilters,
@@ -7,10 +16,12 @@ import type {
   ConfirmationInput,
   ConfirmationResult,
   Criterion,
+  DuplicateCase,
   Lead,
   LeadInput,
   Listing,
   Match,
+  OpsCase,
   Requirement,
   RequirementInput,
   Source,
@@ -106,16 +117,29 @@ export interface DemoStore {
   requirements: Requirement[]
   leads: Lead[]
   tokens: ConfirmationToken[]
+  duplicates: DuplicateCase[]
+  opsCases: OpsCase[]
 }
 
 export function createDemoStore(): DemoStore {
   return {
-    assets: buildDemoAssets(),
+    assets: [...buildDemoAssets(), ...buildBackofficeAssets()],
     sources: structuredClone(DEMO_SOURCES),
     requirements: [],
     leads: buildDemoLeads(),
     tokens: buildDemoTokens(),
+    duplicates: buildDemoDuplicates(),
+    opsCases: buildDemoOpsCases(),
   }
+}
+
+// Lo público solo ve publicaciones de fuentes aprobadas; una propiedad sin ninguna así no aparece.
+export function visibleAssets(store: DemoStore): Asset[] {
+  const approved = new Set(store.sources.filter((s) => s.status === 'APPROVED').map((s) => s.id))
+  return store.assets.flatMap((asset) => {
+    const listings = asset.listings.filter((l) => approved.has(l.sourceId))
+    return listings.length > 0 ? [{ ...asset, listings }] : []
+  })
 }
 
 export function findListing(store: DemoStore, listingId: string): Listing | undefined {

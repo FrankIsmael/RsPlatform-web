@@ -4,6 +4,7 @@ import {
   applyConfirmation,
   filterAssets,
   matchRequirement,
+  visibleAssets,
 } from './demo-store.ts'
 import { assertMockSource, demoStore } from './demo-instance.ts'
 import type {
@@ -24,13 +25,13 @@ export { resetDemoStore } from './demo-instance.ts'
 export async function getAssets(filters: AssetFilters = {}): Promise<Asset[]> {
   assertMockSource()
   const store = demoStore()
-  return structuredClone(filterAssets(store.assets, filters))
+  return structuredClone(filterAssets(visibleAssets(store), filters))
 }
 
 export async function getAsset(id: string): Promise<Asset | null> {
   assertMockSource()
   const store = demoStore()
-  const asset = store.assets.find((a) => a.id === id)
+  const asset = visibleAssets(store).find((a) => a.id === id)
   return asset ? structuredClone(asset) : null
 }
 
@@ -51,7 +52,7 @@ export async function getMatches(requirementId: string): Promise<Match[]> {
   const store = demoStore()
   const req = store.requirements.find((r) => r.id === requirementId)
   if (!req) throw new Error('Requerimiento no encontrado')
-  return structuredClone(matchRequirement(req, store.assets))
+  return structuredClone(matchRequirement(req, visibleAssets(store)))
 }
 
 export async function createLead(input: LeadInput): Promise<Lead> {
