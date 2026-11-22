@@ -1,4 +1,4 @@
-import type { Asset, Listing, Source } from './types.ts'
+import type { Asset, Lead, Listing, PanelProfile, Source } from './types.ts'
 
 export const DEMO_SOURCES: Source[] = [
   { id: 'src-broker-norte', name: 'Corredor Inmobiliario Norte', url: 'https://example.com/norte' },
@@ -162,3 +162,49 @@ export function buildDemoTokens(): ConfirmationToken[] {
     { token: 'demo-vencido', listingId: 'l-oficina-santa-fe-1', expiresAt: '2026-01-01T00:00:00.000Z', used: false },
   ]
 }
+
+// Perfil de ejemplo del panel demo (#30): un broker con publicaciones y leads propios.
+export const DEMO_PANEL_PROFILE: PanelProfile = {
+  id: 'u-broker-norte',
+  name: 'Corredor Inmobiliario Norte',
+  role: 'BROKER',
+  sourceId: 'src-broker-norte',
+}
+
+export function buildDemoLeads(): Lead[] {
+  return [
+    {
+      id: 'lead-1', name: 'Laura Méndez', channel: 'laura@example.com',
+      assetId: 'a-nave-cuautitlan', listingId: 'l-nave-cuautitlan-1', origin: 'CONTACT', stage: 'NEW',
+      listingVersion: 1, createdAt: '2026-11-15T16:00:00.000Z', stageUpdatedAt: '2026-11-15T16:00:00.000Z',
+    },
+    {
+      id: 'lead-2', name: 'Logística Tula SA', channel: '+52 55 0000 0000',
+      assetId: 'a-local-polanco', listingId: 'l-local-polanco-1', origin: 'REQUIREMENT_MATCH', stage: 'CONTACTED',
+      listingVersion: 1, createdAt: '2026-11-12T10:30:00.000Z', stageUpdatedAt: '2026-11-13T09:00:00.000Z',
+    },
+    {
+      id: 'lead-3', name: 'Andrés Ruiz', channel: '+52 55 1111 1111',
+      assetId: 'a-nave-cuautitlan', listingId: 'l-nave-cuautitlan-1', origin: 'WHATSAPP', stage: 'VISIT_SCHEDULED',
+      listingVersion: 1, createdAt: '2026-11-08T18:00:00.000Z', stageUpdatedAt: '2026-11-10T12:00:00.000Z',
+    },
+    // De otra fuente: no debe salir en el panel del broker de ejemplo.
+    {
+      id: 'lead-4', name: 'Grupo Bajío', channel: 'contacto@example.com',
+      assetId: 'a-terreno-queretaro', listingId: 'l-terreno-queretaro-1', origin: 'CONTACT', stage: 'NEW',
+      listingVersion: 1, createdAt: '2026-11-14T11:00:00.000Z', stageUpdatedAt: '2026-11-14T11:00:00.000Z',
+    },
+  ]
+}
+
+// CSV de ejemplo para probar la importación: filas válidas, con errores y una residencial que se descarta.
+export const DEMO_IMPORT_CSV = [
+  'titulo,tipo,operacion,zona,corredor,m2,precio,moneda',
+  'Nave en Huehuetoca,nave,renta,Huehuetoca,Corredor Norte,3800,180000,MXN',
+  'Bodega en Tultitlán,nave,venta,Tultitlán,Corredor Norte,,52000000,MXN',
+  'Casa en Satélite,residencial,venta,Ciudad Satélite,Corredor Norte,240,7800000,MXN',
+  'Local en Lindavista,local,renta,Lindavista,Corredor Centro,120,precio a tratar,MXN',
+  ',terreno,venta,Zumpango,Corredor Norte,12000,,MXN',
+  '"Oficina en Insurgentes, piso 4",oficina,renta,Del Valle,Corredor Centro,210,85000,USD',
+  'Nave en Tlalnepantla,nave,arrendamiento,Tlalnepantla,Corredor Norte,-50,,EUR',
+].join('\n')

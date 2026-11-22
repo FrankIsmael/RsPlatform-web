@@ -97,7 +97,9 @@ export interface Match {
   unmet: Criterion[]
 }
 
-export type LeadOrigin = 'CONTACT'
+export type LeadOrigin = 'CONTACT' | 'REQUIREMENT_MATCH' | 'WHATSAPP'
+
+export type LeadStage = 'NEW' | 'CONTACTED' | 'VISIT_SCHEDULED' | 'NEGOTIATING' | 'WON' | 'LOST'
 
 export interface LeadInput {
   name: string
@@ -109,8 +111,10 @@ export interface LeadInput {
 export interface Lead extends LeadInput {
   id: string
   origin: LeadOrigin
+  stage: LeadStage
   listingVersion: number
   createdAt: string
+  stageUpdatedAt: string
 }
 
 export type AvailabilityOutcome = 'AVAILABLE' | 'UNAVAILABLE' | 'PRICE_CHANGED'
@@ -123,3 +127,57 @@ export interface ConfirmationInput {
 export type ConfirmationResult =
   | { result: 'CONFIRMED'; listing: Listing }
   | { result: 'ALREADY_USED' | 'EXPIRED' | 'INVALID' }
+
+export type PanelRole = 'BROKER' | 'OWNER'
+
+// Perfil de ejemplo del panel demo; en producción sale del JWT.
+export interface PanelProfile {
+  id: string
+  name: string
+  role: PanelRole
+  sourceId: string
+}
+
+export interface PanelListing {
+  asset: Pick<Asset, 'id' | 'title' | 'type' | 'zone' | 'areaM2'>
+  listing: Listing
+  sourceName: string
+}
+
+export interface AssignedLead extends Lead {
+  assetTitle: string
+}
+
+export type ImportRowStatus = 'VALID' | 'ERROR' | 'DISCARDED'
+
+export interface ImportRowData {
+  title: string
+  type: AssetType
+  operation: Operation
+  zone: string
+  corridor: string
+  areaM2: number | null
+  price: number | null
+  currency: 'MXN' | 'USD'
+}
+
+export interface ImportRow {
+  // Renglón del archivo, contando el encabezado como 1.
+  line: number
+  status: ImportRowStatus
+  errors: string[]
+  data: ImportRowData | null
+  raw: string
+}
+
+export interface ImportPreview {
+  rows: ImportRow[]
+  validCount: number
+  errorCount: number
+  discardedCount: number
+}
+
+export interface ImportResult {
+  published: number
+  assetIds: string[]
+}
