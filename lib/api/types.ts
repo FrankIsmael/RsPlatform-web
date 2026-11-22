@@ -1,0 +1,125 @@
+export type AssetType = 'INDUSTRIAL_WAREHOUSE' | 'RETAIL' | 'LAND' | 'OFFICE'
+export type Operation = 'SALE' | 'RENT'
+export type AvailabilityStatus = 'AVAILABLE' | 'UNAVAILABLE' | 'PRICE_CHANGED' | 'UNCONFIRMED'
+export type AttributeState = 'PROVIDED' | 'NOT_PROVIDED' | 'TO_CONFIRM'
+export type AttributeKey =
+  | 'CLEAR_HEIGHT_M'
+  | 'LOADING_DOCKS'
+  | 'POWER_KVA'
+  | 'PARKING_SPACES'
+  | 'ZONING'
+  | 'RAIL_ACCESS'
+
+export interface Attribute {
+  key: AttributeKey
+  label: string
+  state: AttributeState
+  // Solo tiene valor cuando state es PROVIDED; nunca se rellena por inferencia.
+  value: string | number | boolean | null
+}
+
+export interface Source {
+  id: string
+  name: string
+  url: string
+}
+
+export interface Listing {
+  id: string
+  assetId: string
+  sourceId: string
+  operation: Operation
+  price: number | null
+  currency: 'MXN' | 'USD'
+  version: number
+  status: AvailabilityStatus
+  updatedAt: string
+  confirmedAt: string | null
+  confirmedBy: string | null
+}
+
+export interface Asset {
+  id: string
+  type: AssetType
+  title: string
+  zone: string
+  corridor: string
+  areaM2: number | null
+  attributes: Attribute[]
+  listings: Listing[]
+  // Sin foto con licencia el ejemplo enlaza a la fuente.
+  photoUrl: string | null
+}
+
+export interface AssetFilters {
+  type?: AssetType
+  operation?: Operation
+  zone?: string
+  corridor?: string
+  minAreaM2?: number
+  maxAreaM2?: number
+}
+
+// null en un campo significa «todavía no lo sé».
+export interface Requirement {
+  id: string
+  type: AssetType | null
+  operation: Operation | null
+  zone: string | null
+  minAreaM2: number | null
+  maxAreaM2: number | null
+  budget: number | null
+  essentials: AttributeKey[]
+  desirables: AttributeKey[]
+  timeline: string | null
+  contactName: string
+  contactChannel: string
+  confidential: boolean
+  createdAt: string
+}
+
+export type RequirementInput = Omit<Requirement, 'id' | 'createdAt'>
+
+export type CriterionKey = 'TYPE' | 'OPERATION' | 'ZONE' | 'AREA' | 'BUDGET' | AttributeKey
+
+export interface Criterion {
+  key: CriterionKey
+  label: string
+}
+
+export interface Match {
+  requirementId: string
+  assetId: string
+  listingId: string | null
+  totalRequired: number
+  confirmed: Criterion[]
+  unknown: Criterion[]
+  unmet: Criterion[]
+}
+
+export type LeadOrigin = 'CONTACT'
+
+export interface LeadInput {
+  name: string
+  channel: string
+  assetId: string
+  listingId: string
+}
+
+export interface Lead extends LeadInput {
+  id: string
+  origin: LeadOrigin
+  listingVersion: number
+  createdAt: string
+}
+
+export type AvailabilityOutcome = 'AVAILABLE' | 'UNAVAILABLE' | 'PRICE_CHANGED'
+
+export interface ConfirmationInput {
+  token: string
+  outcome: AvailabilityOutcome
+}
+
+export type ConfirmationResult =
+  | { result: 'CONFIRMED'; listing: Listing }
+  | { result: 'ALREADY_USED' | 'EXPIRED' | 'INVALID' }
