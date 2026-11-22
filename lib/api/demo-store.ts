@@ -25,6 +25,8 @@ const ATTRIBUTE_LABELS: Record<AttributeKey, string> = {
   RAIL_ACCESS: 'Acceso a ferrocarril',
 }
 
+const OUTCOMES: readonly string[] = ['AVAILABLE', 'UNAVAILABLE', 'PRICE_CHANGED']
+
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
 export function filterAssets(assets: Asset[], f: AssetFilters): Asset[] {
@@ -115,7 +117,11 @@ export function findListing(store: DemoStore, listingId: string): Listing | unde
 }
 
 export function addRequirement(store: DemoStore, input: RequirementInput, now = new Date()): Requirement {
-  const req: Requirement = { ...input, id: `r-${store.requirements.length + 1}`, createdAt: now.toISOString() }
+  const req: Requirement = {
+    ...input,
+    essentials: [...input.essentials],
+    desirables: [...input.desirables],
+    id: `r-${store.requirements.length + 1}`, createdAt: now.toISOString() }
   store.requirements.push(req)
   return req
 }
@@ -123,8 +129,12 @@ export function addRequirement(store: DemoStore, input: RequirementInput, now = 
 export function addLead(store: DemoStore, input: LeadInput, now = new Date()): Lead {
   const listing = findListing(store, input.listingId)
   if (!listing || listing.assetId !== input.assetId) throw new Error('Publicación no encontrada')
+  if (!input.name.trim() || !input.channel.trim()) throw new Error('Nombre y canal son obligatorios')
   const lead: Lead = {
-    ...input,
+    name: input.name,
+    channel: input.channel,
+    assetId: input.assetId,
+    listingId: input.listingId,
     id: `lead-${store.leads.length + 1}`,
     origin: 'CONTACT',
     listingVersion: listing.version,
@@ -135,6 +145,7 @@ export function addLead(store: DemoStore, input: LeadInput, now = new Date()): L
 }
 
 export function applyConfirmation(store: DemoStore, input: ConfirmationInput, now = new Date()): ConfirmationResult {
+  if (!OUTCOMES.includes(input.outcome)) return { result: 'INVALID' }
   const entry = store.tokens.find((t) => t.token === input.token)
   if (!entry) return { result: 'INVALID' }
   if (entry.used) return { result: 'ALREADY_USED' }

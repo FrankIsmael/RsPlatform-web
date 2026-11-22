@@ -22,7 +22,7 @@ import type {
 
 // El origen de datos se decide solo aquí: al integrar el API se reemplaza la rama no-mock.
 function assertMockSource(): void {
-  const source = process.env.NEXT_PUBLIC_DATA_SOURCE ?? 'mock'
+  const source = process.env.NEXT_PUBLIC_DATA_SOURCE || 'mock'
   if (source !== 'mock') throw new Error(`NEXT_PUBLIC_DATA_SOURCE=${source} aún no está integrado`)
 }
 
