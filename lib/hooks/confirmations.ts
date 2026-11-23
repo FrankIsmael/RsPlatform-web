@@ -27,6 +27,7 @@ export const useConfirmAvailability = (token: string) => {
         queryClient.invalidateQueries({ queryKey: ['asset', listing.assetId] }),
         queryClient.invalidateQueries({ queryKey: ['assets'] }),
         queryClient.invalidateQueries({ queryKey: ['confirmation', token] }),
+        queryClient.invalidateQueries({ queryKey: ['panel', 'listings'] }),
       ])
     },
   })

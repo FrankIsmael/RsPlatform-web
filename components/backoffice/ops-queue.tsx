@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { QUEUE_ACTIONS } from '@/lib/api/backoffice-store'
 import type { OpsQueue } from '@/lib/api/types'
 import { useApplyOpsAction, useOpsQueue } from '@/lib/hooks/backoffice'
@@ -31,6 +32,14 @@ export default function OpsQueueSection({ queue }: { queue: OpsQueue }) {
                     <strong className="text-ink">{CASE_STATUS_LABELS[c.status]}</strong>
                     {c.decidedAt && <span className="text-slate"> · {c.decidedBy}, {formatDate(c.decidedAt)}</span>}
                   </p>
+                  {queue === 'CONFIRMATIONS' && c.confirmationToken && (
+                    <Link
+                      href={`/confirmar/${encodeURIComponent(c.confirmationToken)}`}
+                      className="mt-3 inline-block text-sm font-semibold text-forest underline underline-offset-4"
+                    >
+                      Abrir enlace de confirmación
+                    </Link>
+                  )}
                   {actions.length > 0 && (
                     <div className="mt-2 flex flex-wrap gap-2">
                       {actions.map((r) => (

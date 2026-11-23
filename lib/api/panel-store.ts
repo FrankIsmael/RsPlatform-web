@@ -1,5 +1,5 @@
 import { parseCsv } from '../utils/csv.ts'
-import type { DemoStore } from './demo-store.ts'
+import { openConfirmationToken, type DemoStore } from './demo-store.ts'
 import type {
   AssetType,
   AssignedLead,
@@ -53,6 +53,7 @@ export function listMyListings(store: DemoStore, profile: PanelProfile): PanelLi
         asset: { id: asset.id, title: asset.title, type: asset.type, zone: asset.zone, areaM2: asset.areaM2 },
         listing,
         sourceName,
+        confirmationToken: openConfirmationToken(store, listing.id),
       })),
   )
 }
