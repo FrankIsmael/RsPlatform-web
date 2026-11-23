@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useConfirmMyListing, useMyListings } from '@/lib/hooks/panel'
 import { OUTCOME_ACTIONS } from '@/lib/utils/panel-labels'
 import { availabilityText, formatArea, formatDate, formatPrice } from '@/lib/utils/listing-format'
@@ -30,7 +31,7 @@ export default function MyListings() {
         )}
         {rows && rows.length > 0 && (
           <ul className="space-y-3">
-            {rows.map(({ asset, listing, sourceName }) => {
+            {rows.map(({ asset, listing, sourceName, confirmationToken }) => {
               const pending = confirm.isPending && confirm.variables?.listingId === listing.id
               const failed = confirm.isError && confirm.variables?.listingId === listing.id
               return (
@@ -60,6 +61,14 @@ export default function MyListings() {
                       </button>
                     ))}
                   </div>
+                  {confirmationToken && (
+                    <Link
+                      href={`/confirmar/${encodeURIComponent(confirmationToken)}`}
+                      className="mt-3 inline-block text-sm font-semibold text-forest underline underline-offset-4"
+                    >
+                      Abrir enlace de confirmación
+                    </Link>
+                  )}
                   {pending && <p className="mt-2 text-sm text-slate" aria-live="polite">Guardando…</p>}
                   {failed && <p role="alert" className="mt-2 text-sm text-red-800">{confirm.error.message}</p>}
                 </li>

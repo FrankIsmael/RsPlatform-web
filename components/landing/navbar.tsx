@@ -6,7 +6,8 @@ import Link from 'next/link'
 const NAV_LINKS = [
   { label: 'Buscar propiedades', href: '#buscar' },
   { label: 'Describir un requerimiento', href: '#requerimiento' },
-  { label: 'Para brokers y propietarios', href: '#brokers' },
+  { label: 'Para brokers y propietarios', href: '/panel' },
+  { label: 'Backoffice', href: '/backoffice' },
 ]
 
 export default function Navbar() {

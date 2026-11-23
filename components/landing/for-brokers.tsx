@@ -23,12 +23,17 @@ export default function ForBrokers() {
           <h2 className="font-wide text-3xl md:text-4xl font-bold leading-[1.1] tracking-[-0.015em] text-forest max-w-[24ch]">
             Para brokers y propietarios: menos duplicados, más operaciones
           </h2>
-          <Link
-            href="/register"
-            className="self-start md:self-auto rounded-md border-2 border-forest px-5 py-2.5 text-base font-semibold text-forest hover:bg-forest hover:text-paper transition-colors"
-          >
-            Publicar inventario
-          </Link>
+          <div className="flex flex-col items-start gap-3 md:items-end">
+            <Link
+              href="/panel"
+              className="rounded-md border-2 border-forest px-5 py-2.5 text-base font-semibold text-forest hover:bg-forest hover:text-paper transition-colors"
+            >
+              Publicar inventario
+            </Link>
+            <Link href="/backoffice" className="text-base font-semibold text-forest underline underline-offset-4">
+              Backoffice del operador
+            </Link>
+          </div>
         </div>
 
         <div className="mt-12 grid gap-10 md:grid-cols-3 md:gap-12">

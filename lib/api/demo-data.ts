@@ -244,6 +244,18 @@ export function buildDemoOpsCases(): OpsCase[] {
       detail: 'Sin confirmación desde agosto.',
     },
     {
+      ...base, id: 'ops-confirm-3', queue: 'CONFIRMATIONS', status: 'PENDING', createdAt: '2026-11-12T12:00:00.000Z',
+      listingId: 'l-nave-cuautitlan-1',
+      title: 'Nave industrial en Cuautitlán — Corredor Inmobiliario Norte',
+      detail: 'Enlace vigente. Es el mismo que aparece en Mis publicaciones del panel.',
+    },
+    {
+      ...base, id: 'ops-confirm-4', queue: 'CONFIRMATIONS', status: 'PENDING', createdAt: '2026-11-18T12:00:00.000Z',
+      listingId: 'l-local-polanco-1',
+      title: 'Local comercial en Polanco — enlace ya usado',
+      detail: 'Ejemplo de token que ya se usó. Abrirlo no cambia la publicación.',
+    },
+    {
       ...base, id: 'ops-lead-1', queue: 'LEADS', status: 'PENDING', createdAt: '2026-11-14T11:00:00.000Z',
       leadId: 'lead-4', listingId: 'l-terreno-queretaro-1',
       title: 'Grupo Bajío — Terreno industrial en Pedro Escobedo',
@@ -274,6 +286,7 @@ export interface ConfirmationToken {
 export function buildDemoTokens(): ConfirmationToken[] {
   return [
     { token: 'demo-valido', listingId: 'l-nave-cuautitlan-2', expiresAt: '2099-01-01T00:00:00.000Z', used: false },
+    { token: 'demo-panel', listingId: 'l-nave-cuautitlan-1', expiresAt: '2099-01-01T00:00:00.000Z', used: false },
     { token: 'demo-usado', listingId: 'l-local-polanco-1', expiresAt: '2099-01-01T00:00:00.000Z', used: true },
     { token: 'demo-vencido', listingId: 'l-oficina-santa-fe-1', expiresAt: '2026-01-01T00:00:00.000Z', used: false },
   ]

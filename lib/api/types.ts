@@ -159,6 +159,8 @@ export interface PanelListing {
   asset: Pick<Asset, 'id' | 'title' | 'type' | 'zone' | 'areaM2'>
   listing: Listing
   sourceName: string
+  // Token vigente para /confirmar. Null si no hay enlace que todavía confirme.
+  confirmationToken: string | null
 }
 
 export interface AssignedLead extends Lead {
@@ -265,4 +267,8 @@ export interface OpsCase {
   createdAt: string
   decidedAt: string | null
   decidedBy: string | null
+}
+
+export interface OpsCaseView extends OpsCase {
+  confirmationToken: string | null
 }

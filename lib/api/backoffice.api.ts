@@ -13,6 +13,7 @@ import type {
   DuplicateVerdict,
   OpsAction,
   OpsCase,
+  OpsCaseView,
   OpsQueue,
   SourceAction,
   SourceQueueItem,
@@ -44,7 +45,7 @@ export async function decideDuplicate(caseId: string, verdict: DuplicateVerdict)
   return structuredClone(decideDuplicateCase(demoStore(), caseId, verdict))
 }
 
-export async function getOpsQueue(queue: OpsQueue): Promise<OpsCase[]> {
+export async function getOpsQueue(queue: OpsQueue): Promise<OpsCaseView[]> {
   assertMockSource()
   return structuredClone(listOpsQueue(demoStore(), queue))
 }

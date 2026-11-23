@@ -1,4 +1,4 @@
-import { findListing, type DemoStore } from './demo-store.ts'
+import { confirmationTokenFor, findListing, type DemoStore } from './demo-store.ts'
 import type {
   DuplicateCaseView,
   DuplicateSide,
@@ -6,6 +6,7 @@ import type {
   OpsAction,
   OpsCase,
   OpsCaseStatus,
+  OpsCaseView,
   OpsQueue,
   SourceAction,
   SourceQueueItem,
@@ -106,9 +107,11 @@ export function decideDuplicateCase(store: DemoStore, caseId: string, verdict: D
   return { ...dup, a: side(store, dup.listingAId), b: side(store, dup.listingBId) }
 }
 
-export function listOpsQueue(store: DemoStore, queue: OpsQueue): OpsCase[] {
+export function listOpsQueue(store: DemoStore, queue: OpsQueue): OpsCaseView[] {
   if (!OPS_QUEUES.includes(queue)) throw new Error('Cola no válida')
-  return store.opsCases.filter((c) => c.queue === queue)
+  return store.opsCases
+    .filter((c) => c.queue === queue)
+    .map((c) => ({ ...c, confirmationToken: confirmationTokenFor(store, c.listingId) }))
 }
 
 export function applyOpsCaseAction(store: DemoStore, caseId: string, action: OpsAction, now = new Date()): OpsCase {

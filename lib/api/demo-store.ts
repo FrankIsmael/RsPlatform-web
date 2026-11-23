@@ -177,6 +177,19 @@ export function addLead(store: DemoStore, input: LeadInput, now = new Date()): L
   return lead
 }
 
+// El token de una publicación, aunque ya no sirva: la cola lo muestra para abrir el ejemplo.
+export function confirmationTokenFor(store: DemoStore, listingId: string | null): string | null {
+  if (!listingId) return null
+  return store.tokens.find((t) => t.listingId === listingId)?.token ?? null
+}
+
+// Solo un token vigente: es el que el panel puede ofrecer para confirmar.
+export function openConfirmationToken(store: DemoStore, listingId: string, now = new Date()): string | null {
+  const token = confirmationTokenFor(store, listingId)
+  if (!token) return null
+  return inspectToken(store, token, now).status === 'VALID' ? token : null
+}
+
 // Revisa un token sin consumirlo: la pantalla explica qué pasa antes de pedir una respuesta.
 export function inspectToken(store: DemoStore, token: string, now = new Date()): TokenInspection {
   const entry = store.tokens.find((t) => t.token === token)
