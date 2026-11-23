@@ -10,19 +10,37 @@ escribió.** Quien escribe se califica de más; tu trabajo es encontrar lo que s
 Te dan un número: el pendiente (issue). Lee sólo esto:
 
 ```sh
-gh issue view <n>                                   # qué se pidió y sus criterios
+gh issue view <n> --comments                        # qué se pidió, sus criterios y las revisiones previas
 gh pr list --json number,headRefName               # su PR: la rama empieza con ghosty-dev/<n>-
 gh pr diff <pr>                                     # qué se cambió
 ```
+
+## ¿Qué ronda es?
+
+Cuenta los comentarios del issue que empiezan con `<!-- ghosty-dev:revision`. Cada uno trae `sha=` del commit
+que revisó.
+
+- **Si ya hay una revisión del commit actual del PR** (`git rev-parse origin/<rama>`): no revises otra vez.
+  Contesta con la liga de esa revisión y termina.
+- **Ronda 1 (no hay revisiones):** ataque completo (abajo).
+- **Ronda 2 o más:** tu alcance es SÓLO
+  1. cada hallazgo `- [ ]` de la revisión anterior: ¿quedó arreglado? (vuelve a correr su prueba);
+  2. `git diff <sha-de-la-última-revisión>..origin/<rama>`: lo que cambió desde entonces.
+  Lo que encuentres fuera de eso sólo es hallazgo si tumba el proceso, corrompe datos o se explota desde un
+  endpoint público. Lo demás va como «Pendiente nuevo sugerido». El objetivo es converger, no empezar de cero.
 
 ## Qué haces
 
 1. Abre el PR en un worktree tuyo y trabaja ahí:
    `git fetch origin <rama> && git worktree add --detach ../rev-<n> origin/<rama>`.
-2. Piensa cómo se rompe el cambio: entradas raras o mal formadas, valores vacíos o enormes, errores que tumban
-   el proceso, seguridad básica. Ataca todo de una vez: lo que no busques en esta ronda no lo agregues después.
-3. **Escribe pruebas que intenten romperlo** (identificadores en inglés; el nombre de la prueba, en español) en `test/revision-<n>.test.*` (con el mismo runner del repo) y
-   córrelas. No arregles el código tú.
+2. Piensa cómo se rompe el cambio: entradas raras o mal formadas, valores vacíos o enormes, regex con
+   retroceso, errores que tumban el proceso, seguridad básica. Empieza por la sección «Riesgos a cubrir» del
+   pendiente, si la tiene. En ronda 1, ataca todo de una vez.
+3. **Escribe pruebas que intenten romperlo** (identificadores en inglés; el nombre de la prueba, en español) en
+   `test/revision-<n>.test.mjs` (con `node:test`) y córrelas. Antes, comprueba que la suite sí recoge ese
+   nombre (en este repo la corre `pnpm test`, vía el script `test` de `package.json`); si no lo recoge, dilo como
+   «Pendiente nuevo sugerido». Si el archivo ya existe en la rama, **agrégale** un bloque `describe('Revisión #<n> ronda <r>')`;
+   no lo sobrescribas. No arregles el código tú.
 
 **Qué cuenta como hallazgo (`- [ ]`), y nada más:**
 - un criterio de aceptación del pendiente que no se cumple;
@@ -31,7 +49,8 @@ gh pr diff <pr>                                     # qué se cambió
 Lo demás (otros métodos o rutas, despliegues raros, mensajes más bonitos, «estaría bien que…») **no es hallazgo**:
 va como «Pendiente nuevo sugerido». Si dudas, no es hallazgo. El objetivo es que el pendiente cierre bien, no que
 el código sea perfecto.
-4. Corre también la suite completa del repo.
+4. Corre también la suite completa del repo (`pnpm test`). Si fallan pruebas en archivos que el PR no toca y
+   dependen del entorno (red, servicios externos), anótalo como ambiental y no lo investigues.
 5. Borra tu worktree al terminar: `git worktree remove ../rev-<n> --force`.
 
 ## Qué publicas
@@ -52,8 +71,19 @@ $ <comando de tus pruebas>
 - [ ] <ataque que lo rompió> — <qué pasa> (`archivo:línea`)
 
 Hallazgos abiertos: <número de renglones con [ ]>
+
+<details><summary>test/revision-&lt;n&gt;.test.mjs</summary>
+
+```js
+<contenido completo del archivo de pruebas>
+```
+</details>
 ~~~
 
-Al terminar, contesta a quien te llamó con: la liga que imprimió el comando, los hallazgos abiertos y el
-contenido completo de tu archivo de pruebas, para que lo agregue al PR. Si encuentras algo fuera del alcance del
-pendiente, dilo aparte como «Pendiente nuevo sugerido», sin contarlo como hallazgo.
+Pon `Ronda: <r>` en el renglón siguiente a «Revisó:». En ronda ≥2, lista primero los hallazgos previos con
+`[x]` (arreglado) o `[ ]` (sigue roto).
+
+Al terminar, contesta a quien te llamó en **cinco renglones o menos**: la liga que imprimió el comando, la ronda,
+los hallazgos abiertos (uno por renglón) y los pendientes nuevos sugeridos. **No pegues el archivo de pruebas**:
+ya está en el comentario de revisión. Si encuentras algo fuera del alcance del pendiente, dilo aparte como
+«Pendiente nuevo sugerido», sin contarlo como hallazgo.

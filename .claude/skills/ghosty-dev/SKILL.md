@@ -45,6 +45,9 @@ Si no hubo PR (tarea sin código), `ghosty-dev close <n>`, que también exige ev
 
 ## La revisión: tú no te calificas
 
+**Antes de pedirla, autorrevísate** contra la sección «Riesgos a cubrir» del pendiente (si la tiene): cada riesgo
+con su prueba en el PR. Lo que tú atrapes no cuesta una ronda.
+
 Quien escribe se califica de más. Antes de la evidencia, **otro agente con contexto limpio** revisa tu PR:
 
 - **En Claude Code:** lanza el subagente `ghosty-dev-revisor` y pásale **sólo** «Revisa el pendiente #<n>». Nada
@@ -55,9 +58,15 @@ Quien escribe se califica de más. Antes de la evidencia, **otro agente con cont
 El revisor publica su revisión en el issue, atada al commit exacto del PR. La puerta exige una revisión **del
 commit actual** con `Hallazgos abiertos: 0`.
 
-- **Con hallazgos:** agrega al PR el archivo de pruebas que te pasó el revisor, arregla el código hasta que pase,
-  sube, `ghosty-dev wait <n> --watch` y vuelve a pedir la revisión (cada push necesita revisión nueva).
-- **Tope: 3 rondas.** Si a la tercera sigue con hallazgos, detente y explícale a la persona qué falta.
+- **Con hallazgos:** agrega al PR el archivo de pruebas del revisor (`test/revision-<n>.test.mjs`, viene en su
+  comentario de revisión), arregla el código hasta que pase, sube, `ghosty-dev wait <n> --watch` y vuelve a pedir
+  la revisión (cada push necesita revisión nueva).
+- **Sin hallazgos en el commit actual:** NO pidas otra revisión. Si la puerta falla, lee qué renglón falla: una
+  revisión del commit actual con 0 hallazgos ya cumple; casi siempre lo que falta es la evidencia. Antes de
+  revisar otra vez, confirma con `gh issue view <n> --comments` que no hay ya una revisión de `git rev-parse HEAD`.
+- **Tope: 3 rondas** (cuenta los comentarios `ghosty-dev:revision` del issue). Si a la tercera sigue con
+  hallazgos, no lances una cuarta: detente, abre pendientes para lo que falte si no es del alcance, y explícale
+  a la persona qué falta.
 
 ## El archivo de evidencia
 
@@ -91,9 +100,18 @@ objetivo (qué debe quedar cierto) y criterios que se puedan comprobar. Si son v
 los bloqueos. Enséñale a la persona la lista antes de crearlos. Al crearlos, `add` le abre a la persona sus
 pendientes en el navegador (una vez por tanda); si quiere verlos otra vez, `ghosty-dev board`.
 
+Tamaño y forma de un pendiente:
+- **Chico:** hasta ~3 criterios y un PR revisable (~800 líneas). Si es más, pártelo en varios con bloqueos.
+  Un pendiente grande no converge: cada ronda de revisión encuentra algo nuevo.
+- **Cada criterio se comprueba con un comando** (test, curl, script). Lo que sólo puede comprobar una persona
+  («importar un archivo real del piloto») va en su propio pendiente desde el inicio, no como criterio de éste.
+- **«Riesgos a cubrir»** en `--context`: la superficie de ataque conocida (entradas enormes, regex, `__proto__`,
+  codificación, límites de tamaño, permisos). Quien construye la cubre antes de la primera revisión.
+
 ```sh
 ghosty-dev add "Paginar /pedidos" --goal "GET /pedidos responde por páginas de 20" \
-  --criteria "acepta ?page=N" --criteria "hay un test por página"
+  --criteria "acepta ?page=N" --criteria "hay un test por página" \
+  --context "Riesgos a cubrir: page negativo, no numérico o enorme; page más allá del total"
 ghosty-dev add "Exportar CSV" --goal "…" --criteria "…" --by 12   # bloqueado por #12
 ```
 
