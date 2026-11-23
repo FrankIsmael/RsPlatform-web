@@ -1,0 +1,23 @@
+name: ghosty-dev-desbloquear
+# Al cerrarse un issue (p. ej. por «Closes #n» al mergear), desbloquea los pendientes que dependían de él.
+# issues: closed corre la versión de la rama por defecto; no hace checkout de código de PRs.
+on:
+  issues:
+    types: [closed]
+permissions:
+  contents: read # checkout de .github/ghosty-dev en un repo privado
+  issues: write
+# Sin grupo de concurrencia: uno fijo descartaría corridas en espera al cerrar varios issues seguidos.
+# unblock.sh reconcilia todos los bloqueos cerrados, así que corridas simultáneas convergen al mismo cuerpo.
+jobs:
+  desbloquear:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/ghosty-dev
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          CLOSED: ${{ github.event.issue.number }}
+        run: bash .github/ghosty-dev/unblock.sh "$CLOSED"
