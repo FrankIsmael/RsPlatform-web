@@ -56,7 +56,8 @@ while read -r n; do
     # awk siempre termina en \n: respeta si el original no lo tenía.
     [[ "$body" == *$'\n' ]] || new="${new%$'\n'}"
     # El cuerpo va por stdin: como argumento, uno de >128 KB rebasa el límite de Linux («Argument list too long»).
-    [ "$new" = "$body" ] || printf '%s' "$new" | jq -Rs '{body: .}' | gh api -X PATCH "repos/$repo/issues/$n" --input - >/dev/null
+    # --rawfile lee todo de una vez; jq -R parte la entrada en bloques y corrompe caracteres multibyte en la frontera.
+    [ "$new" = "$body" ] || printf '%s' "$new" | jq -n --rawfile body /dev/stdin '{body: $body}' | gh api -X PATCH "repos/$repo/issues/$n" --input - >/dev/null
   fi
   if [ -z "$still" ]; then
     # Primero se agrega por-hacer y luego se quita bloqueado: si falla el alta, sigue bloqueado y otra corrida lo retoma.

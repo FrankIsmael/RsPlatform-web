@@ -35,9 +35,9 @@ let out
 let m
 if (method === 'GET' && p.startsWith('issues?')) out = st.issues.filter((i) => i.state === 'open')
 else if ((m = p.match(/^issues\\/(\\d+)$/))) { const i = st.issues.find((i) => i.number === +m[1]); if (!i) fail(404)
-  if (method === 'PATCH') i.body = field('body'); out = i }
+  if (method === 'PATCH') { if (st.failPatch) fail(422); i.body = field('body') } out = i }
 else if ((m = p.match(/^issues\\/(\\d+)\\/labels\\/(.+)$/)) && method === 'DELETE') { const i = st.issues.find((i) => i.number === +m[1])
-  if (st.failLabels) fail(500)
+  if (st.failLabels || st.failDelete) fail(500)
   const idx = i.labels.indexOf(decodeURIComponent(m[2])); if (idx < 0) fail(404); i.labels.splice(idx, 1); out = [] }
 else if ((m = p.match(/^issues\\/(\\d+)\\/labels$/))) { const i = st.issues.find((i) => i.number === +m[1])
   if (st.failLabels || st.failAddLabel) fail(500)
@@ -266,4 +266,91 @@ test('cuerpo válido pero grande (50 000 «€», bajo el límite de 65 536 cara
   assert.equal(byNum(s, 10).body, big.replace('- #42', '- ~~#42~~ (cerrado)'))
   assert.deepEqual(byNum(s, 10).labels, ['ghosty-dev:por-hacer'])
   assert.deepEqual(byNum(s, 11).labels, ['ghosty-dev:por-hacer'])
+})
+
+// ---------- Ronda 3: workflow en repo privado, fallas parciales de la API y cuerpos por stdin (commit 69dccff) ----------
+
+test('workflow: con «permissions» explícito, el checkout tiene «contents: read» (el repo es privado)', () => {
+  // Al declarar permissions, todo lo no listado queda en none; actions/checkout en un repo privado
+  // necesita contents: read o falla antes de llegar a unblock.sh.
+  if (/^permissions:/m.test(workflow) && /actions\/checkout/.test(workflow)) {
+    assert.match(workflow, /^permissions:(\n[ \t]+.*)*\n[ \t]+contents:\s*read/m)
+  }
+})
+
+test('si falla agregar por-hacer: sigue bloqueado, sin comentario, y la siguiente corrida lo desbloquea una sola vez', () => {
+  const t = setup([issue(10, '## Bloqueado por\n- #42'), issue(42, '', [], 'closed')], { failAddLabel: true })
+  const r = t.run(42); assert.notEqual(r.status, 0)
+  let s = t.state()
+  assert.deepEqual(byNum(s, 10).labels, ['ghosty-dev:bloqueado'])
+  assert.equal(s.comments.length, 0)
+  s.failAddLabel = false; writeFileSync(join(t.dir, 'state.json'), JSON.stringify(s))
+  const r2 = t.run(42); assert.equal(r2.status, 0, r2.stderr)
+  s = t.state()
+  assert.deepEqual(byNum(s, 10).labels, ['ghosty-dev:por-hacer'])
+  assert.equal(s.comments.length, 1)
+  assert.equal(byNum(s, 10).body, '## Bloqueado por\n- ~~#42~~ (cerrado)')
+})
+
+test('si falla el PATCH del cuerpo: no cambia la etiqueta ni comenta (no queda a medias)', () => {
+  const t = setup([issue(10, '## Bloqueado por\n- #42'), issue(42, '', [], 'closed')], { failPatch: true })
+  const r = t.run(42); assert.notEqual(r.status, 0)
+  const s = t.state()
+  assert.equal(byNum(s, 10).body, '## Bloqueado por\n- #42')
+  assert.deepEqual(byNum(s, 10).labels, ['ghosty-dev:bloqueado'])
+  assert.equal(s.comments.length, 0)
+})
+
+test('si falla quitar bloqueado: el pendiente al menos queda con por-hacer y el proceso no se cae', () => {
+  const t = setup([issue(10, '## Bloqueado por\n- #42'), issue(11, '## Bloqueado por\n- #42'), issue(42, '', [], 'closed')], { failDelete: true })
+  const r = t.run(42); assert.equal(r.status, 0, r.stderr)
+  const s = t.state()
+  assert.ok(byNum(s, 10).labels.includes('ghosty-dev:por-hacer'))
+  assert.ok(byNum(s, 11).labels.includes('ghosty-dev:por-hacer'))
+})
+
+test('cuerpo con comillas, barras invertidas, «\\u0000» literal, tabs y emoji pasa por jq -Rs sin alterarse', () => {
+  const body = '## Bloqueado por\n- #42\n\n"citas" \'simples\' \\ \\n \\u0000 \\"x\\" {"body":"no"}\t\u{1F680} ñ\n-f body=otro\n--input -\n'
+  const t = setup([issue(10, body), issue(42, '', [], 'closed')])
+  const r = t.run(42); assert.equal(r.status, 0, r.stderr)
+  assert.equal(byNum(t.state(), 10).body, body.replace('- #42', '- ~~#42~~ (cerrado)'))
+})
+
+test('cuerpo de 32 000 emoji de 4 bytes (~128 KB, bajo el límite de GitHub) se guarda completo y sin «�»', () => {
+  const big = '## Bloqueado por\n- #42\n' + '\u{1F680}'.repeat(32000)
+  const t = setup([issue(10, big), issue(42, '', [], 'closed')])
+  const r = t.run(42); assert.equal(r.status, 0, r.stderr)
+  const i = byNum(t.state(), 10)
+  assert.equal(i.body, big.replace('- #42', '- ~~#42~~ (cerrado)'))
+  assert.deepEqual(i.labels, ['ghosty-dev:por-hacer'])
+})
+
+test('un PR abierto con la etiqueta bloqueado y la sección no se toca', () => {
+  const pr = { ...issue(10, '## Bloqueado por\n- #42'), pull_request: { url: 'x' } }
+  const t = setup([pr, issue(42, '', [], 'closed')])
+  const r = t.run(42); assert.equal(r.status, 0, r.stderr)
+  const s = t.state()
+  assert.equal(byNum(s, 10).body, '## Bloqueado por\n- #42')
+  assert.equal(s.calls.filter((c) => c.method !== 'GET').length, 0)
+})
+
+test('cuerpo que termina en «x» o es sólo «x» no pierde caracteres por el centinela', () => {
+  const t = setup([issue(10, '## Bloqueado por\n- #42\nx'), issue(11, 'x'), issue(42, '', [], 'closed')])
+  const r = t.run(42); assert.equal(r.status, 0, r.stderr)
+  const s = t.state()
+  assert.equal(byNum(s, 10).body, '## Bloqueado por\n- ~~#42~~ (cerrado)\nx')
+  assert.equal(byNum(s, 11).body, 'x')
+})
+
+test('descripción en español de ~36 KB (ñ, «», acentos) se guarda byte a byte, sin «�», con cualquier alineación', () => {
+  // jq -R (1.7.1 de Ubuntu 24.04) lee en bloques de ~4 KB; un carácter multibyte partido entre bloques se vuelve U+FFFD.
+  for (let k = 0; k <= 6; k++) {
+    const pad = 'a'.repeat(k)
+    const body = '## Bloqueado por\n- #42\n\n' + pad + 'Descripción «larga» con eñes y acentos: año, niño, señal. '.repeat(600)
+    const t = setup([issue(10, body), issue(42, '', [], 'closed')])
+    const r = t.run(42); assert.equal(r.status, 0, r.stderr)
+    const got = byNum(t.state(), 10).body
+    assert.ok(!got.includes('\uFFFD'), `pad=${JSON.stringify(pad)}: el cuerpo guardado tiene ${got.split('\uFFFD').length - 1} «�»`)
+    assert.equal(got, body.replace('- #42', '- ~~#42~~ (cerrado)'), `pad=${JSON.stringify(pad)}`)
+  }
 })

@@ -5,6 +5,7 @@ on:
   issues:
     types: [closed]
 permissions:
+  contents: read # checkout de .github/ghosty-dev en un repo privado
   issues: write
 # Sin grupo de concurrencia: uno fijo descartaría corridas en espera al cerrar varios issues seguidos.
 # unblock.sh reconcilia todos los bloqueos cerrados, así que corridas simultáneas convergen al mismo cuerpo.
