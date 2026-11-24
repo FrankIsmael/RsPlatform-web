@@ -140,3 +140,11 @@ test('con NEXT_PUBLIC_DATA_SOURCE=api las funciones públicas usan el API, no la
     else process.env.NEXT_PUBLIC_API_URL = prevUrl
   }
 })
+
+test('sin fechas ni precio válido la ficha no se rompe', async () => {
+  const { formatDate } = await import('../lib/utils/listing-format.ts')
+  const { client } = fakeApi(() => ({ data: { id: ASSET, listings: [{ id: LISTING, price: '-5' }] } }))
+  const asset = await getRemoteAsset(ASSET, client)
+  assert.equal(asset.listings[0].price, null)
+  assert.equal(formatDate(asset.listings[0].updatedAt), 'Por confirmar')
+})

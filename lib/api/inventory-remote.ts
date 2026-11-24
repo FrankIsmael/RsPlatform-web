@@ -39,6 +39,7 @@ function numberOrNull(v: unknown): number | null {
   return typeof n === 'number' && Number.isFinite(n) ? n : null
 }
 
+const nonNegative = (n: number | null): number | null => (n !== null && n >= 0 ? n : null)
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
 // Postgres rechaza caracteres de control; el API respondería 400 y la búsqueda se rompería.
 const hasControlChars = (s: string) => /\p{Cc}/u.test(s)
@@ -76,7 +77,7 @@ function toListing(row: Record<string, unknown>, assetId: string, assetFields: P
     sourceId: text(row.source_id) || text(source?.id),
     sourceName: text(source?.name) || undefined,
     operation: row.operation === 'RENT' ? 'RENT' : 'SALE',
-    price: numberOrNull(row.price),
+    price: nonNegative(numberOrNull(row.price)),
     currency: row.currency === 'USD' ? 'USD' : 'MXN',
     // El catálogo aún no expone la versión: 0 significa «desconocida» y el API la fija al registrar un lead.
     version: version !== null && version >= 1 ? version : 0,

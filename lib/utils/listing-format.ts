@@ -4,7 +4,10 @@ const dateFormat = new Intl.DateTimeFormat('es-MX', {
   day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
 })
 
-export const formatDate = (iso: string): string => dateFormat.format(new Date(iso)).replace(/\./g, '')
+export function formatDate(iso: string): string {
+  const date = new Date(iso)
+  return Number.isNaN(date.getTime()) ? 'Por confirmar' : dateFormat.format(date).replace(/\./g, '')
+}
 
 export function formatPrice(listing: Pick<Listing, 'price' | 'currency' | 'operation'>): string {
   if (listing.price === null) return 'Por confirmar'
