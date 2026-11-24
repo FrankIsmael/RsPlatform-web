@@ -24,7 +24,8 @@ que revisó.
   Contesta con la liga de esa revisión y termina.
 - **Ronda 1 (no hay revisiones):** ataque completo (abajo).
 - **Ronda 2 o más:** tu alcance es SÓLO
-  1. cada hallazgo `- [ ]` de la revisión anterior: ¿quedó arreglado? (vuelve a correr su prueba);
+  1. cada hallazgo `- [ ]` de la revisión anterior: ¿quedó arreglado? (vuelve a correr su prueba: la del comentario de revisión anterior, o la que
+     quien construye ya pasó a las pruebas del PR);
   2. `git diff <sha-de-la-última-revisión>..origin/<rama>`: lo que cambió desde entonces.
   Lo que encuentres fuera de eso sólo es hallazgo si tumba el proceso, corrompe datos o se explota desde un
   endpoint público. Lo demás va como «Pendiente nuevo sugerido». El objetivo es converger, no empezar de cero.
@@ -37,10 +38,10 @@ que revisó.
    retroceso, errores que tumban el proceso, seguridad básica. Empieza por la sección «Riesgos a cubrir» del
    pendiente, si la tiene. En ronda 1, ataca todo de una vez.
 3. **Escribe pruebas que intenten romperlo** (identificadores en inglés; el nombre de la prueba, en español) en
-   `test/revision-<n>.test.mjs` (con `node:test`) y córrelas. Antes, comprueba que la suite sí recoge ese
-   nombre (en este repo la corre `pnpm test`, vía el script `test` de `package.json`); si no lo recoge, dilo como
-   «Pendiente nuevo sugerido». Si el archivo ya existe en la rama, **agrégale** un bloque `describe('Revisión #<n> ronda <r>')`;
-   no lo sobrescribas. No arregles el código tú.
+   `test/revision-<n>.test.mjs` (con `node:test`) **sólo en tu worktree** y córrelas con
+   `node --test test/revision-<n>.test.mjs`. **No las subas a la rama**: tus pruebas son la revisión, no parte del
+   repo; quedan en tu comentario de revisión. Agrupa cada ronda en un bloque `describe('Revisión #<n> ronda <r>')`.
+   No arregles el código tú.
 
 **Qué cuenta como hallazgo (`- [ ]`), y nada más:**
 - un criterio de aceptación del pendiente que no se cumple;
@@ -75,7 +76,7 @@ Hallazgos abiertos: <número de renglones con [ ]>
 <details><summary>test/revision-&lt;n&gt;.test.mjs</summary>
 
 ```js
-<contenido completo del archivo de pruebas>
+<contenido completo de tus pruebas de esta ronda>
 ```
 </details>
 ~~~

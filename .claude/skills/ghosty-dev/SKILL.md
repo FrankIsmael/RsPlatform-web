@@ -58,9 +58,13 @@ Quien escribe se califica de más. Antes de la evidencia, **otro agente con cont
 El revisor publica su revisión en el issue, atada al commit exacto del PR. La puerta exige una revisión **del
 commit actual** con `Hallazgos abiertos: 0`.
 
-- **Con hallazgos:** agrega al PR el archivo de pruebas del revisor (`test/revision-<n>.test.mjs`, viene en su
-  comentario de revisión), arregla el código hasta que pase, sube, `ghosty-dev wait <n> --watch` y vuelve a pedir
-  la revisión (cada push necesita revisión nueva).
+- **Con hallazgos:** de las pruebas del revisor (vienen en su comentario de revisión) toma **sólo los casos que
+  fallaron** y pásalos como pruebas normales al archivo de pruebas de la funcionalidad (p. ej.
+  `test/availability-confirmation.test.mjs`), no como `test/revision-<n>.test.mjs`: quedan como pruebas de
+  regresión. Arregla el código hasta que pasen, sube, `ghosty-dev wait <n> --watch` y vuelve a pedir la revisión
+  (cada push necesita revisión nueva).
+- **Las pruebas del revisor que pasaron no se suben al repo:** ya quedan en el comentario de revisión, atadas al
+  commit.
 - **Sin hallazgos en el commit actual:** NO pidas otra revisión. Si la puerta falla, lee qué renglón falla: una
   revisión del commit actual con 0 hallazgos ya cumple; casi siempre lo que falta es la evidencia. Antes de
   revisar otra vez, confirma con `gh issue view <n> --comments` que no hay ya una revisión de `git rev-parse HEAD`.
