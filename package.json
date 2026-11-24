@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node --test 'test/*.test.mjs'",
-    "gen:types": "node scripts/gen-types.mjs"
+    "gen:types": "openapi-typescript ${OPENAPI_URL:-http://localhost:3001/api-json} -o types/api.d.ts"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.91.2",
