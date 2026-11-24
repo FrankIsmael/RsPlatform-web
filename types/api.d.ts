@@ -276,6 +276,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/assets/{id}/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ConfirmationsController_confirmWithSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/confirm/{token}": {
         parameters: {
             query?: never;
@@ -286,6 +302,54 @@ export interface paths {
         get: operations["ConfirmationsController_preview"];
         put?: never;
         post: operations["ConfirmationsController_submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/dedup/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DedupController_run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/panel/listings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PanelController_listings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/panel/leads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PanelController_leads"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -310,6 +374,8 @@ export interface components {
             role: Record<string, never>;
         };
         CreateSourceDto: {
+            /** Format: uuid */
+            owner_id?: string;
             name: string;
             channel: Record<string, never>;
             contact?: string;
@@ -328,6 +394,8 @@ export interface components {
         UpdateSourceDto: {
             name?: string;
             channel?: Record<string, never>;
+            /** Format: uuid */
+            owner_id?: string;
             contact?: string;
             integration_type?: string;
             /** Format: uri */
@@ -347,7 +415,7 @@ export interface components {
         };
         CommitIngestionDto: {
             /** Format: uuid */
-            source_id: string;
+            source_id?: string;
         };
         Object: Record<string, never>;
         CreateLeadDto: {
@@ -373,6 +441,13 @@ export interface components {
             recipient: string;
             /** Format: uuid */
             listing_id?: string;
+        };
+        SessionConfirmationDto: {
+            /** Format: uuid */
+            listing_id: string;
+            /** @enum {string} */
+            answer: "AVAILABLE" | "UNAVAILABLE" | "PRICE_CHANGED";
+            new_price?: number;
         };
         SubmitConfirmationDto: {
             /** @enum {string} */
@@ -802,6 +877,31 @@ export interface operations {
             };
         };
     };
+    ConfirmationsController_confirmWithSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionConfirmationDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+        };
+    };
     ConfirmationsController_preview: {
         parameters: {
             query?: never;
@@ -845,6 +945,67 @@ export interface operations {
                 content: {
                     "application/json": Record<string, never>;
                 };
+            };
+        };
+    };
+    DedupController_run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+        };
+    };
+    PanelController_listings: {
+        parameters: {
+            query: {
+                limit: number;
+                offset: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>[];
+                };
+            };
+        };
+    };
+    PanelController_leads: {
+        parameters: {
+            query: {
+                limit: number;
+                offset: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
