@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
-// El DTO del API no fija máximos; estos topes evitan cuerpos enormes (RFC 5321: 254) y coinciden con el mínimo de 8 del API.
+// Espejo de los topes de RegisterDto/LoginDto del API (correo 254 por RFC 5321, contraseña 8–128).
+// openapi-typescript no emite maxLength en types/api.d.ts, así que si el API los cambia hay que tocarlos aquí.
 export const EMAIL_MAX = 254
 export const PASSWORD_MIN = 8
 export const PASSWORD_MAX = 128
