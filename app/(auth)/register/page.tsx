@@ -1,163 +1,64 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { register } from '@/lib/api/auth.api'
-
-interface FormState {
-  email: string
-  password: string
-  confirmPassword: string
-}
-
-interface FormErrors {
-  email?: string
-  password?: string
-  confirmPassword?: string
-  general?: string
-}
+import { useForm } from 'react-hook-form'
+import { TextField } from '@/components/ui/text-field'
+import { toAuthFormErrors } from '@/lib/auth/auth-errors'
+import { registerSchema, type RegisterValues } from '@/lib/auth/auth-schemas'
+import { useRegister } from '@/lib/hooks/session'
+import { zodResolver } from '@/lib/utils/zod-resolver'
 
 export default function RegisterPage() {
   const router = useRouter()
+  const { mutateAsync, isPending } = useRegister()
+  const [general, setGeneral] = useState<string>()
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors },
+  } = useForm<RegisterValues>({ resolver: zodResolver(registerSchema), defaultValues: { email: '', password: '', confirmPassword: '' } })
 
-  const [form, setForm] = useState<FormState>({ email: '', password: '', confirmPassword: '' })
-  const [errors, setErrors] = useState<FormErrors>({})
-  const [loading, setLoading] = useState(false)
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  function validate(): FormErrors {
-    const next: FormErrors = {}
-    if (!form.email.trim()) next.email = 'El correo es obligatorio'
-    if (!form.password) next.password = 'La contraseña es obligatoria'
-    if (!form.confirmPassword) {
-      next.confirmPassword = 'Confirma tu contraseña'
-    } else if (form.password && form.confirmPassword !== form.password) {
-      next.confirmPassword = 'Las contraseñas no coinciden'
-    }
-    return next
-  }
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    const validation = validate()
-    if (Object.keys(validation).length > 0) {
-      setErrors(validation)
-      return
-    }
-    setErrors({})
-    setLoading(true)
+  async function onSubmit({ email, password }: RegisterValues) {
+    setGeneral(undefined)
     try {
-      await register({ email: form.email, password: form.password })
+      await mutateAsync({ email, password })
       router.push('/dashboard')
-    } catch {
-      setErrors({ general: 'No se pudo crear la cuenta. Inténtalo de nuevo.' })
-    } finally {
-      setLoading(false)
+    } catch (error) {
+      const result = toAuthFormErrors(error, 'register')
+      for (const [name, message] of Object.entries(result.fields)) setError(name as keyof RegisterValues, { message })
+      setGeneral(result.general)
     }
   }
-
-  function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const { name, value } = e.target
-    setForm((prev) => ({ ...prev, [name]: value }))
-    if (errors[name as keyof FormErrors]) {
-      setErrors((prev) => ({ ...prev, [name]: undefined }))
-    }
-  }
-
-  if (!mounted) return null
 
   return (
     <div className="w-full max-w-sm">
-      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-8">
-        <h1 className="text-xl font-semibold text-white mb-1">Crea tu cuenta</h1>
-        <p className="text-sm text-zinc-400 mb-6">Únete a Inmobiliaria y empieza a ganar comisiones</p>
+      <div className="rounded-2xl border border-sand bg-paper p-8">
+        <h1 className="mb-1 text-xl font-semibold text-forest">Crea tu cuenta</h1>
+        <p className="mb-6 text-sm text-slate">Guarda tus requerimientos y recibe coincidencias con sus fuentes y fechas.</p>
 
-        <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
-          <div>
-            <label htmlFor="email" className="block text-sm font-medium text-zinc-300 mb-1">
-              Correo electrónico
-            </label>
-            <input
-              id="email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              value={form.email}
-              onChange={handleChange}
-              placeholder="tu@correo.com"
-              className={`w-full rounded-lg bg-zinc-800 border px-3 py-2 text-sm text-white placeholder-zinc-500 outline-none transition-colors focus:border-emerald-500 ${
-                errors.email ? 'border-red-500' : 'border-zinc-700'
-              }`}
-            />
-            {errors.email && (
-              <p className="mt-1 text-xs text-red-400">{errors.email}</p>
-            )}
-          </div>
+        <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
+          <TextField id="email" label="Correo electrónico" type="email" autoComplete="email" placeholder="tu@correo.com" error={errors.email?.message} {...register('email')} />
+          <TextField id="password" label="Contraseña" type="password" autoComplete="new-password" error={errors.password?.message} {...register('password')} />
+          <TextField id="confirmPassword" label="Confirmar contraseña" type="password" autoComplete="new-password" error={errors.confirmPassword?.message} {...register('confirmPassword')} />
 
-          <div>
-            <label htmlFor="password" className="block text-sm font-medium text-zinc-300 mb-1">
-              Contraseña
-            </label>
-            <input
-              id="password"
-              name="password"
-              type="password"
-              autoComplete="new-password"
-              value={form.password}
-              onChange={handleChange}
-              placeholder="••••••••"
-              className={`w-full rounded-lg bg-zinc-800 border px-3 py-2 text-sm text-white placeholder-zinc-500 outline-none transition-colors focus:border-emerald-500 ${
-                errors.password ? 'border-red-500' : 'border-zinc-700'
-              }`}
-            />
-            {errors.password && (
-              <p className="mt-1 text-xs text-red-400">{errors.password}</p>
-            )}
-          </div>
-
-          <div>
-            <label htmlFor="confirmPassword" className="block text-sm font-medium text-zinc-300 mb-1">
-              Confirmar contraseña
-            </label>
-            <input
-              id="confirmPassword"
-              name="confirmPassword"
-              type="password"
-              autoComplete="new-password"
-              value={form.confirmPassword}
-              onChange={handleChange}
-              placeholder="••••••••"
-              className={`w-full rounded-lg bg-zinc-800 border px-3 py-2 text-sm text-white placeholder-zinc-500 outline-none transition-colors focus:border-emerald-500 ${
-                errors.confirmPassword ? 'border-red-500' : 'border-zinc-700'
-              }`}
-            />
-            {errors.confirmPassword && (
-              <p className="mt-1 text-xs text-red-400">{errors.confirmPassword}</p>
-            )}
-          </div>
-
-          {errors.general && (
-            <p className="text-sm text-red-400 text-center">{errors.general}</p>
+          {general && (
+            <p role="alert" className="text-center text-sm text-red-700">
+              {general}
+            </p>
           )}
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="mt-1 w-full rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {loading ? 'Creando cuenta…' : 'Crear cuenta'}
+          <button type="submit" disabled={isPending} className="mt-1 w-full rounded-lg bg-forest px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-forest-deep disabled:cursor-not-allowed disabled:opacity-50">
+            {isPending ? 'Creando cuenta…' : 'Crear cuenta'}
           </button>
         </form>
       </div>
 
-      <p className="mt-4 text-center text-sm text-zinc-500">
+      <p className="mt-4 text-center text-sm text-slate">
         ¿Ya tienes cuenta?{' '}
-        <Link href="/login" className="text-emerald-500 hover:text-emerald-400 transition-colors">
+        <Link href="/login" className="font-medium text-forest underline">
           Inicia sesión
         </Link>
       </p>

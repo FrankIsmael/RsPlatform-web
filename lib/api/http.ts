@@ -15,12 +15,24 @@ const MESSAGES: Record<number, string> = {
 
 export class ApiError extends Error {
   readonly status: number | null
+  // Nombres de campo que el API rechazó en un 400; nunca el texto crudo del API.
+  readonly fields: readonly string[]
 
-  constructor(status: number | null, message: string) {
+  constructor(status: number | null, message: string, fields: readonly string[] = []) {
     super(message)
     this.name = 'ApiError'
     this.status = status
+    this.fields = fields
   }
+}
+
+// class-validator responde `message: ['email must be an email']`: de cada frase solo se toma el campo.
+function rejectedFields(data: unknown): string[] {
+  if (typeof data !== 'object' || data === null || !('message' in data)) return []
+  const { message } = data
+  const list = Array.isArray(message) ? message : [message]
+  const names = list.flatMap((m) => (typeof m === 'string' ? [m.split(' ')[0]] : []))
+  return [...new Set(names)]
 }
 
 export function toApiError(error: unknown): ApiError {
@@ -32,7 +44,7 @@ export function toApiError(error: unknown): ApiError {
       return new ApiError(null, timedOut ? 'El servidor tardó demasiado en responder.' : 'No pudimos conectar con el servidor.')
     }
     const message = MESSAGES[status] ?? (status >= 500 ? 'Algo falló de nuestro lado. Intenta de nuevo.' : 'No pudimos completar la solicitud.')
-    return new ApiError(status, message)
+    return new ApiError(status, message, status === 400 ? rejectedFields(error.response?.data) : [])
   }
   return new ApiError(null, 'Ocurrió un error inesperado.')
 }
