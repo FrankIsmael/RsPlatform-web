@@ -129,6 +129,7 @@ export type AvailabilityOutcome = 'AVAILABLE' | 'UNAVAILABLE' | 'PRICE_CHANGED'
 export interface ConfirmationInput {
   token: string
   outcome: AvailabilityOutcome
+  newPrice?: number
 }
 
 export type ConfirmationResult =
