@@ -17,6 +17,6 @@ export const useSources = () =>
 export const useCorridors = () =>
   useQuery({
     queryKey: ['corridors'],
-    queryFn: async () => [...new Set((await getAssets()).map((a) => a.corridor))].sort(),
+    queryFn: async () => [...new Set((await getAssets()).map((a) => a.corridor).filter(Boolean))].sort(),
     staleTime: Infinity,
   })

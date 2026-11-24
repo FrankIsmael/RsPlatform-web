@@ -7,7 +7,8 @@ import {
   matchRequirement,
   visibleAssets,
 } from './demo-store.ts'
-import { assertMockSource, demoStore } from './demo-instance.ts'
+import { assertMockSource, dataSource, demoStore } from './demo-instance.ts'
+import { createRemoteLead, getRemoteAsset, getRemoteAssets } from './inventory-remote.ts'
 import type {
   Asset,
   AssetFilters,
@@ -25,20 +26,21 @@ import type {
 export { resetDemoStore } from './demo-instance.ts'
 
 export async function getAssets(filters: AssetFilters = {}): Promise<Asset[]> {
-  assertMockSource()
+  if (dataSource() === 'api') return getRemoteAssets(filters)
   const store = demoStore()
   return structuredClone(filterAssets(visibleAssets(store), filters))
 }
 
 export async function getAsset(id: string): Promise<Asset | null> {
-  assertMockSource()
+  if (dataSource() === 'api') return getRemoteAsset(id)
   const store = demoStore()
   const asset = visibleAssets(store).find((a) => a.id === id)
   return asset ? structuredClone(asset) : null
 }
 
 export async function getSources(): Promise<Source[]> {
-  assertMockSource()
+  // El catálogo del API no lista fuentes: el nombre viene en cada publicación del detalle.
+  if (dataSource() === 'api') return []
   const store = demoStore()
   return structuredClone(store.sources)
 }
@@ -58,7 +60,7 @@ export async function getMatches(requirementId: string): Promise<Match[]> {
 }
 
 export async function createLead(input: LeadInput): Promise<Lead> {
-  assertMockSource()
+  if (dataSource() === 'api') return createRemoteLead(input)
   const store = demoStore()
   return structuredClone(addLead(store, input))
 }

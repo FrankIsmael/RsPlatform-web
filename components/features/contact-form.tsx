@@ -7,7 +7,7 @@ import { zodResolver } from '@/lib/utils/zod-resolver'
 
 const input = 'mt-1 w-full rounded-md border border-ink/15 bg-paper px-3 py-2.5 text-base text-ink focus:border-forest focus:outline-none'
 
-export default function ContactForm({ assetId, listingId }: { assetId: string; listingId: string }) {
+export default function ContactForm({ assetId, listingId, listingVersion }: { assetId: string; listingId: string; listingVersion?: number }) {
   const { register, handleSubmit, formState: { errors } } = useForm<ContactValues>({
     resolver: zodResolver(contactSchema),
     defaultValues: { name: '', channel: '' },
@@ -24,7 +24,7 @@ export default function ContactForm({ assetId, listingId }: { assetId: string; l
 
   return (
     <form
-      onSubmit={handleSubmit((v) => mutate({ name: v.name, channel: v.channel, assetId, listingId }))}
+      onSubmit={handleSubmit((v) => mutate({ name: v.name, channel: v.channel, assetId, listingId, action: 'CONTACT', listingVersion }))}
       noValidate
       className="space-y-3"
     >

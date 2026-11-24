@@ -35,6 +35,8 @@ export interface Listing {
   id: string
   assetId: string
   sourceId: string
+  // Solo el detalle del API trae el nombre; la demo lo resuelve con getSources.
+  sourceName?: string
   operation: Operation
   price: number | null
   currency: 'MXN' | 'USD'
@@ -113,6 +115,8 @@ export interface LeadInput {
   channel: string
   assetId: string
   listingId: string
+  action?: 'CONTACT' | 'VISIT'
+  listingVersion?: number
 }
 
 export interface Lead extends LeadInput {
