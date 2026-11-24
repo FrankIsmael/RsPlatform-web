@@ -50,7 +50,7 @@ con su prueba en el PR. Lo que tú atrapes no cuesta una ronda.
 
 Quien escribe se califica de más. Antes de la evidencia, **otro agente con contexto limpio** revisa tu PR:
 
-- **En Claude Code:** lanza el subagente `ghosty-dev-revisor` y pásale **sólo** «Revisa el pendiente #<n>». Nada
+- **En Claude Code:** lanza el subagente `ghosty-dev-revisor-web` y pásale **sólo** «Revisa el pendiente #<n>». Nada
   de lo que pensaste, probaste o decidiste: si se lo cuentas, ya no es una revisión limpia.
 - **Sin subagentes (Codex u otro):** corre `ghosty-dev review <n>` y pídele a la persona que pegue ese encargo
   en **otra sesión** (mejor si es otro modelo).
