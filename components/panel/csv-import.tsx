@@ -5,7 +5,6 @@ import { useForm } from 'react-hook-form'
 import { useConfirmImport, useLoadSampleCsv, usePreviewImport } from '@/lib/hooks/panel'
 import type { ImportRow } from '@/lib/api/types'
 import { dataSource } from '@/lib/api/demo-instance'
-import { getImportSourceId } from '@/lib/api/ingestion.api'
 import { csvImportSchema, type CsvImportValues } from '@/lib/utils/forms'
 import { displayFileName, validateImportFile } from '@/lib/utils/import-file'
 import { formatArea, formatPrice } from '@/lib/utils/listing-format'
@@ -33,7 +32,6 @@ export default function CsvImport() {
   // El CSV exacto de la vista previa: confirmar publica eso, no lo que se haya editado después.
   const [previewedCsv, setPreviewedCsv] = useState<string | null>(null)
   const apiMode = dataSource() === 'api'
-  const sourceId = apiMode ? getImportSourceId() : null
   const [file, setFile] = useState<File | null>(null)
   const [fileError, setFileError] = useState<string | null>(null)
   const [previewedFile, setPreviewedFile] = useState<File | null>(null)
@@ -185,15 +183,12 @@ export default function CsvImport() {
           {!done && (
             <button
               type="button"
-              disabled={data.validCount === 0 || commit.isPending || (apiMode ? previewedFile === null || sourceId === null : previewedCsv === null)}
+              disabled={data.validCount === 0 || commit.isPending || (apiMode ? previewedFile === null : previewedCsv === null)}
               onClick={() => (apiMode ? confirmFile() : previewedCsv !== null && commit.mutate(previewedCsv))}
               className="rounded-md bg-forest px-4 py-2.5 font-semibold text-paper hover:bg-forest-deep disabled:opacity-50"
             >
               {commit.isPending ? 'Publicando…' : `Confirmar carga de ${data.validCount} ${data.validCount === 1 ? 'fila válida' : 'filas válidas'}`}
             </button>
-          )}
-          {!done && apiMode && sourceId === null && data.validCount > 0 && (
-            <p className="text-sm text-slate">Confirmar la carga aún no está disponible: falta asociar tu cuenta a una fuente. La vista previa sí funciona.</p>
           )}
           {commit.isError && <p role="alert" className="text-sm text-red-800">{commit.error.message}</p>}
           {done && (

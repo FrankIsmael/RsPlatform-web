@@ -1,6 +1,7 @@
 import { DEMO_IMPORT_CSV, DEMO_PANEL_PROFILE } from './demo-data.ts'
 import { assertMockSource, dataSource, demoStore } from './demo-instance.ts'
 import { commitRemoteImport, previewRemoteImport } from './ingestion.api.ts'
+import { confirmRemoteAvailability, getRemoteLeads, getRemoteListings, getRemoteProfile } from './panel-remote.ts'
 import {
   commitCsvImport,
   confirmOwnListing,
@@ -21,27 +22,33 @@ import type {
 
 // Panel demo de broker/propietario (#30). Sin sesión: el perfil es el de ejemplo.
 export async function getPanelProfile(): Promise<PanelProfile> {
-  assertMockSource()
+  if (dataSource() === 'api') return getRemoteProfile()
   return structuredClone(DEMO_PANEL_PROFILE)
 }
 
 export async function getMyListings(): Promise<PanelListing[]> {
-  assertMockSource()
+  if (dataSource() === 'api') return getRemoteListings()
   return structuredClone(listMyListings(demoStore(), DEMO_PANEL_PROFILE))
 }
 
-export async function confirmMyListing(listingId: string, outcome: AvailabilityOutcome): Promise<PanelListing> {
-  assertMockSource()
+export async function confirmMyListing(listingId: string, outcome: AvailabilityOutcome, newPrice?: number): Promise<PanelListing> {
+  if (dataSource() === 'api') {
+    const rows = await getRemoteListings()
+    const row = rows.find((r) => r.listing.id === listingId)
+    if (!row) throw new Error('Esta publicación no es tuya')
+    const done = await confirmRemoteAvailability({ assetId: row.asset.id, listingId }, outcome, newPrice)
+    return { ...row, listing: { ...row.listing, status: outcome, confirmedAt: done.confirmedAt } }
+  }
   return structuredClone(confirmOwnListing(demoStore(), DEMO_PANEL_PROFILE, listingId, outcome))
 }
 
 export async function getAssignedLeads(): Promise<AssignedLead[]> {
-  assertMockSource()
+  if (dataSource() === 'api') return getRemoteLeads()
   return structuredClone(listAssignedLeads(demoStore(), DEMO_PANEL_PROFILE))
 }
 
 export async function updateLeadStage(leadId: string, stage: LeadStage): Promise<AssignedLead> {
-  assertMockSource()
+  if (dataSource() === 'api') throw new Error('El cambio de etapa aún no está disponible.')
   return structuredClone(setLeadStage(demoStore(), DEMO_PANEL_PROFILE, leadId, stage))
 }
 
@@ -63,10 +70,7 @@ export async function previewImport(input: ImportInput): Promise<ImportPreview> 
   return previewCsvImport(String(input))
 }
 
-export async function confirmImport(input: ImportInput, sourceId: string | null = null): Promise<ImportResult> {
-  if (dataSource() === 'api') {
-    if (!sourceId) throw new Error('Todavía no podemos confirmar la carga: falta la fuente asociada a tu cuenta.')
-    return commitRemoteImport(requireFile(input), sourceId)
-  }
+export async function confirmImport(input: ImportInput): Promise<ImportResult> {
+  if (dataSource() === 'api') return commitRemoteImport(requireFile(input))
   return commitCsvImport(demoStore(), DEMO_PANEL_PROFILE, String(input))
 }

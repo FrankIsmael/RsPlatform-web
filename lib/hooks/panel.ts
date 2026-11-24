@@ -12,7 +12,6 @@ import {
   previewImport,
   updateLeadStage,
 } from '../api/panel.api.ts'
-import { getImportSourceId } from '../api/ingestion.api.ts'
 import { track } from '../analytics.ts'
 import type { AvailabilityOutcome, LeadStage } from '../api/types.ts'
 
@@ -28,8 +27,8 @@ export const useLoadSampleCsv = () => useMutation({ mutationFn: getSampleImportC
 export function useConfirmMyListing() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ listingId, outcome }: { listingId: string; outcome: AvailabilityOutcome }) =>
-      confirmMyListing(listingId, outcome),
+    mutationFn: ({ listingId, outcome, newPrice }: { listingId: string; outcome: AvailabilityOutcome; newPrice?: number }) =>
+      confirmMyListing(listingId, outcome, newPrice),
     onSuccess: (row) => {
       track('availability_confirmed', {
         listingId: row.listing.id,
@@ -60,7 +59,7 @@ export const usePreviewImport = () => useMutation({ mutationFn: (input: ImportIn
 export function useConfirmImport() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (input: ImportInput) => confirmImport(input, getImportSourceId()),
+    mutationFn: (input: ImportInput) => confirmImport(input),
     onSuccess: (result) => {
       for (const assetId of result.assetIds) track('listing_updated', { assetId, via: 'csv_import' })
       void qc.invalidateQueries({ queryKey: ['panel', 'listings'] })

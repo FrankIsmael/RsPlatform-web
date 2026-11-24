@@ -21,11 +21,6 @@ function numberOrNull(v: unknown): number | null {
   return typeof n === 'number' && Number.isFinite(n) ? n : null
 }
 
-// Pendiente del API (#115): hoy un broker no puede conocer el UUID de su fuente, que commit exige.
-export function getImportSourceId(): string | null {
-  return null
-}
-
 function toRowData(d: unknown): ImportRowData | null {
   if (!isRecord(d)) return null
   const type = text(d.type)
@@ -80,7 +75,7 @@ export async function previewRemoteImport(file: File, client: AxiosInstance = ht
   }
 }
 
-export async function commitRemoteImport(file: File, sourceId: string, client: AxiosInstance = http()): Promise<ImportResult> {
+export async function commitRemoteImport(file: File, sourceId?: string, client: AxiosInstance = http()): Promise<ImportResult> {
   const { data } = await client.post<unknown>('/ingestion/commit', uploadForm(file, sourceId))
   const imported = isRecord(data) && typeof data.imported === 'number' ? data.imported : 0
   return { published: imported, assetIds: [] }

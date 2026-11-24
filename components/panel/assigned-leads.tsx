@@ -1,5 +1,6 @@
 'use client'
 
+import { dataSource } from '@/lib/api/demo-instance'
 import { useAssignedLeads, useUpdateLeadStage } from '@/lib/hooks/panel'
 import { LEAD_STAGES } from '@/lib/api/panel-store'
 import type { LeadStage } from '@/lib/api/types'
@@ -9,6 +10,7 @@ import { formatDate } from '@/lib/utils/listing-format'
 export default function AssignedLeads() {
   const { data: leads, isLoading, isError, refetch } = useAssignedLeads()
   const update = useUpdateLeadStage()
+  const stageEditable = dataSource() !== 'api'
 
   return (
     <section aria-labelledby="leads-asignados">
@@ -45,14 +47,14 @@ export default function AssignedLeads() {
                     Etapa
                     <select
                       value={lead.stage}
-                      disabled={update.isPending && mine}
+                      disabled={!stageEditable || (update.isPending && mine)}
                       onChange={(e) => update.mutate({ leadId: lead.id, stage: e.target.value as LeadStage })}
                       className="mt-1 w-full rounded-md border border-ink/15 bg-paper px-3 py-2 text-base text-ink focus:border-forest focus:outline-none"
                     >
                       {LEAD_STAGES.map((s) => <option key={s} value={s}>{STAGE_LABELS[s]}</option>)}
                     </select>
                     <span className="mt-1 block text-slate" aria-live="polite">
-                      {update.isPending && mine ? 'Guardando…' : `Etapa actualizada el ${formatDate(lead.stageUpdatedAt)}`}
+                      {!stageEditable ? 'Cambiar la etapa estará disponible pronto.' : update.isPending && mine ? 'Guardando…' : `Etapa actualizada el ${formatDate(lead.stageUpdatedAt)}`}
                     </span>
                     {update.isError && mine && <span role="alert" className="mt-1 block text-red-800">{update.error.message}</span>}
                   </label>

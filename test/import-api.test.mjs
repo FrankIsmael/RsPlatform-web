@@ -6,8 +6,6 @@ import { commitRemoteImport, previewRemoteImport } from '../lib/api/ingestion.ap
 import { confirmImport, previewImport } from '../lib/api/panel.api.ts'
 import { MAX_IMPORT_BYTES, displayFileName, validateImportFile } from '../lib/utils/import-file.ts'
 
-const SOURCE_ID = '6f1c2d3e-0000-4000-8000-000000000001'
-
 function fakeApi(responses) {
   const calls = []
   const client = createHttp('http://localhost:3001')
@@ -55,12 +53,12 @@ test('los valores de la vista previa quedan como texto y __proto__ no contamina 
   assert.equal({}.polluted, undefined)
 })
 
-test('solo al confirmar se llama /ingestion/commit, con el archivo y source_id', async () => {
+test('solo al confirmar se llama /ingestion/commit, con el archivo y sin exigir source_id', async () => {
   const { client, calls } = fakeApi({ '/ingestion/commit': { job_id: 'j', imported: 3, summary: {}, rows: [] } })
-  const result = await commitRemoteImport(csv(), SOURCE_ID, client)
+  const result = await commitRemoteImport(csv(), undefined, client)
   assert.equal(result.published, 3)
   assert.deepEqual(calls.map((c) => c.url), ['/ingestion/commit'])
-  assert.equal(calls[0].data.get('source_id'), SOURCE_ID)
+  assert.equal(calls[0].data.get('source_id'), null)
   assert.equal(calls[0].data.get('file').name, 'inventario.csv')
 })
 
@@ -82,12 +80,12 @@ test('el cliente rechaza archivo vacío, grande o de otro formato con mensaje', 
   assert.equal(validateImportFile({ name: 'a.xlsx', size: 10 }), null)
 })
 
-test('en modo api confirmar sin source_id no llama al API y un texto no es archivo', async () => {
+test('en modo api un texto no es archivo', async () => {
   const prev = process.env.NEXT_PUBLIC_DATA_SOURCE
   try {
     process.env.NEXT_PUBLIC_DATA_SOURCE = 'api'
-    await assert.rejects(confirmImport(csv(), null), /fuente/)
     await assert.rejects(previewImport('a,b\n1,2'), /archivo/)
+    await assert.rejects(confirmImport('a,b\n1,2'), /archivo/)
   } finally {
     if (prev === undefined) delete process.env.NEXT_PUBLIC_DATA_SOURCE
     else process.env.NEXT_PUBLIC_DATA_SOURCE = prev

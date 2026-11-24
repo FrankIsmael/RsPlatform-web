@@ -157,7 +157,7 @@ export interface PanelProfile {
 }
 
 export interface PanelListing {
-  asset: Pick<Asset, 'id' | 'title' | 'type' | 'zone' | 'areaM2'>
+  asset: Pick<Asset, 'id' | 'title' | 'zone'> & { type: AssetType | null; areaM2: number | null }
   listing: Listing
   sourceName: string
   // Token vigente para /confirmar. Null si no hay enlace que todavía confirme.
