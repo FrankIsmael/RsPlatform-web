@@ -92,3 +92,10 @@ test('parseConfirmedPrice acepta precios válidos y el tope exacto', () => {
   assert.equal(parseConfirmedPrice(String(MAX_CONFIRMED_PRICE)).ok, true)
   assert.equal(parseConfirmedPrice('0').ok, false)
 })
+
+test('la analítica nunca recibe el token en la ruta', async () => {
+  const { sanitizePath } = await import('../lib/analytics.ts')
+  assert.equal(sanitizePath(`/confirmar/${TOKEN}`), '/confirmar/:token')
+  assert.equal(sanitizePath('/confirmar/a%2Fb/extra'), '/confirmar/:token')
+  assert.equal(sanitizePath('/buscar'), '/buscar')
+})

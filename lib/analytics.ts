@@ -23,6 +23,9 @@ export type AnalyticsProperties = Record<string, string | number | boolean | nul
 
 const ENDPOINT_PATH = '/analytics/events'
 
+// El enlace de confirmación es un secreto de un solo uso: nunca sale en la ruta que se manda a analítica.
+export const sanitizePath = (pathname: string): string => pathname.replace(/^\/confirmar\/.*$/, '/confirmar/:token')
+
 export function track(name: AnalyticsEventName, properties: AnalyticsProperties = {}): void {
   const baseUrl = process.env.NEXT_PUBLIC_API_URL
   if (typeof window === 'undefined' || !baseUrl) return
@@ -30,7 +33,7 @@ export function track(name: AnalyticsEventName, properties: AnalyticsProperties 
   const payload = JSON.stringify({
     name,
     properties,
-    path: window.location.pathname,
+    path: sanitizePath(window.location.pathname),
     occurredAt: new Date().toISOString(),
   })
   const url = `${baseUrl}${ENDPOINT_PATH}`
