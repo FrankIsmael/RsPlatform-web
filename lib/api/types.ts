@@ -221,7 +221,7 @@ export interface DuplicateCase {
 }
 
 export interface DuplicateSide {
-  asset: Pick<Asset, 'id' | 'title' | 'type' | 'zone' | 'corridor' | 'areaM2'>
+  asset: Pick<Asset, 'id' | 'title' | 'zone' | 'corridor' | 'areaM2'> & { type: AssetType | null }
   listing: Listing
   sourceName: string
 }
@@ -234,7 +234,7 @@ export interface DuplicateCaseView extends DuplicateCase {
 export type SourceAction = 'APPROVE' | 'REJECT' | 'PAUSE'
 
 export interface SourceQueueItem extends Source {
-  listingCount: number
+  listingCount: number | null
 }
 
 export type OpsQueue = 'IMPORT_ERRORS' | 'CONFIRMATIONS' | 'LEADS' | 'REPORTS' | 'WITHDRAWALS'
