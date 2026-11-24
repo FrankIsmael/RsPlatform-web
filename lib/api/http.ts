@@ -1,0 +1,60 @@
+import axios, { type AxiosInstance } from 'axios'
+
+export const HTTP_TIMEOUT_MS = 15_000
+
+// Mensajes propios por familia de estado: nunca se muestra el cuerpo crudo del API.
+const MESSAGES: Record<number, string> = {
+  400: 'La solicitud no es válida.',
+  401: 'Necesitas iniciar sesión.',
+  403: 'No tienes permiso para esta acción.',
+  404: 'No encontramos lo que buscas.',
+  409: 'La acción choca con el estado actual.',
+  422: 'Revisa los datos enviados.',
+  429: 'Demasiadas solicitudes. Intenta de nuevo en un momento.',
+}
+
+export class ApiError extends Error {
+  readonly status: number | null
+
+  constructor(status: number | null, message: string) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+  }
+}
+
+export function toApiError(error: unknown): ApiError {
+  if (error instanceof ApiError) return error
+  if (axios.isAxiosError(error)) {
+    const status = error.response?.status ?? null
+    if (status === null) {
+      const timedOut = error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT'
+      return new ApiError(null, timedOut ? 'El servidor tardó demasiado en responder.' : 'No pudimos conectar con el servidor.')
+    }
+    const message = MESSAGES[status] ?? (status >= 500 ? 'Algo falló de nuestro lado. Intenta de nuevo.' : 'No pudimos completar la solicitud.')
+    return new ApiError(status, message)
+  }
+  return new ApiError(null, 'Ocurrió un error inesperado.')
+}
+
+// Sin barra final, para que `${base}/assets` nunca produzca `//assets`.
+export function resolveApiBaseUrl(raw: string | undefined = process.env.NEXT_PUBLIC_API_URL): string {
+  const value = raw?.trim().replace(/\/+$/, '')
+  if (!value) throw new Error('Falta NEXT_PUBLIC_API_URL: define la URL base del API (p. ej. http://localhost:3001).')
+  return value
+}
+
+// La sesión viaja solo en la cookie httpOnly: no se agrega ningún header de autorización.
+export function createHttp(baseUrl: string = resolveApiBaseUrl()): AxiosInstance {
+  const instance = axios.create({ baseURL: baseUrl, withCredentials: true, timeout: HTTP_TIMEOUT_MS })
+  instance.interceptors.response.use(undefined, (error: unknown) => Promise.reject(toApiError(error)))
+  return instance
+}
+
+let instance: AxiosInstance | null = null
+
+// Perezosa: en modo mock nadie la pide y no hace falta NEXT_PUBLIC_API_URL.
+export function http(): AxiosInstance {
+  instance ??= createHttp()
+  return instance
+}

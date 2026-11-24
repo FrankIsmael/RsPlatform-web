@@ -9,8 +9,9 @@ export function resetDemoStore(): void {
   store = createDemoStore()
 }
 
-// El origen de datos se decide solo aquí: al integrar el API se reemplaza la rama no-mock.
+// El origen de datos se decide solo aquí. `api` ya es válido (usa lib/api/http.ts); cada
+// dominio lo irá cableando en su pendiente, mientras tanto sigue sirviendo la capa demo.
 export function assertMockSource(): void {
   const source = process.env.NEXT_PUBLIC_DATA_SOURCE || 'mock'
-  if (source !== 'mock') throw new Error(`NEXT_PUBLIC_DATA_SOURCE=${source} aún no está integrado`)
+  if (source !== 'mock' && source !== 'api') throw new Error(`NEXT_PUBLIC_DATA_SOURCE=${source} no es válido (mock | api)`)
 }
