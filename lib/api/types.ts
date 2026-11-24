@@ -168,7 +168,7 @@ export interface AssignedLead extends Lead {
   assetTitle: string
 }
 
-export type ImportRowStatus = 'VALID' | 'ERROR' | 'DISCARDED'
+export type ImportRowStatus = 'VALID' | 'ERROR' | 'DISCARDED' | 'DUPLICATE'
 
 export interface ImportRowData {
   title: string
@@ -195,6 +195,8 @@ export interface ImportPreview {
   validCount: number
   errorCount: number
   discardedCount: number
+  duplicateCount?: number
+  ignoredColumns?: string[]
 }
 
 export interface ImportResult {

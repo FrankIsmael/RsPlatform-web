@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
+  type ImportInput,
   confirmImport,
   confirmMyListing,
   getAssignedLeads,
@@ -11,6 +12,7 @@ import {
   previewImport,
   updateLeadStage,
 } from '../api/panel.api.ts'
+import { getImportSourceId } from '../api/ingestion.api.ts'
 import { track } from '../analytics.ts'
 import type { AvailabilityOutcome, LeadStage } from '../api/types.ts'
 
@@ -53,12 +55,12 @@ export function useUpdateLeadStage() {
   })
 }
 
-export const usePreviewImport = () => useMutation({ mutationFn: (csv: string) => previewImport(csv) })
+export const usePreviewImport = () => useMutation({ mutationFn: (input: ImportInput) => previewImport(input) })
 
 export function useConfirmImport() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (csv: string) => confirmImport(csv),
+    mutationFn: (input: ImportInput) => confirmImport(input, getImportSourceId()),
     onSuccess: (result) => {
       for (const assetId of result.assetIds) track('listing_updated', { assetId, via: 'csv_import' })
       void qc.invalidateQueries({ queryKey: ['panel', 'listings'] })

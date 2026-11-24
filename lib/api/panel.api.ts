@@ -1,5 +1,6 @@
 import { DEMO_IMPORT_CSV, DEMO_PANEL_PROFILE } from './demo-data.ts'
-import { assertMockSource, demoStore } from './demo-instance.ts'
+import { assertMockSource, dataSource, demoStore } from './demo-instance.ts'
+import { commitRemoteImport, previewRemoteImport } from './ingestion.api.ts'
 import {
   commitCsvImport,
   confirmOwnListing,
@@ -49,12 +50,23 @@ export async function getSampleImportCsv(): Promise<string> {
   return DEMO_IMPORT_CSV
 }
 
-export async function previewImport(csv: string): Promise<ImportPreview> {
-  assertMockSource()
-  return previewCsvImport(csv)
+// En `api` el archivo viaja tal cual al API; en `mock` se trabaja con el texto del CSV.
+export type ImportInput = string | File
+
+function requireFile(input: ImportInput): File {
+  if (typeof input === 'string') throw new Error('Sube un archivo .csv o .xlsx.')
+  return input
 }
 
-export async function confirmImport(csv: string): Promise<ImportResult> {
-  assertMockSource()
-  return commitCsvImport(demoStore(), DEMO_PANEL_PROFILE, csv)
+export async function previewImport(input: ImportInput): Promise<ImportPreview> {
+  if (dataSource() === 'api') return previewRemoteImport(requireFile(input))
+  return previewCsvImport(String(input))
+}
+
+export async function confirmImport(input: ImportInput, sourceId: string | null = null): Promise<ImportResult> {
+  if (dataSource() === 'api') {
+    if (!sourceId) throw new Error('Todavía no podemos confirmar la carga: falta la fuente asociada a tu cuenta.')
+    return commitRemoteImport(requireFile(input), sourceId)
+  }
+  return commitCsvImport(demoStore(), DEMO_PANEL_PROFILE, String(input))
 }
