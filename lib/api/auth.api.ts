@@ -43,9 +43,10 @@ export async function getSession(client: AxiosInstance = http()): Promise<Sessio
 
 // Para el proxy (servidor): reenvía la cookie al API, que verifica la firma del JWT y
 // responde el rol. Cualquier falla cuenta como «sin sesión»: el proxy falla cerrado.
-export async function getSessionForCookie(cookieHeader: string, client: AxiosInstance = http()): Promise<SessionUser | null> {
+// El cliente se resuelve dentro del try: sin NEXT_PUBLIC_API_URL, http() lanza y eso también es «sin sesión».
+export async function getSessionForCookie(cookieHeader: string, client?: AxiosInstance): Promise<SessionUser | null> {
   try {
-    const res = await client.get('/auth/me', { headers: { cookie: cookieHeader } })
+    const res = await (client ?? http()).get('/auth/me', { headers: { cookie: cookieHeader } })
     return toSessionUser(res.data)
   } catch {
     return null
