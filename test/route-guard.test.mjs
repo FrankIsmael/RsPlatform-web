@@ -2,9 +2,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { createServer } from 'node:http'
 import { decideRoute, safeNextPath, DEFAULT_AFTER_LOGIN } from '../lib/auth/route-guard.ts'
 import { createHttp } from '../lib/api/http.ts'
-import { getSessionForCookie } from '../lib/api/auth.api.ts'
+import { getSessionForCookie, PROXY_SESSION_TIMEOUT_MS } from '../lib/api/auth.api.ts'
 
 const ROLES = ['SEEKER', 'CORPORATE', 'BROKER', 'OWNER', 'OPERATOR', 'ADMIN']
 const api = (pathname, extra = {}) =>
@@ -84,6 +85,33 @@ test('el rol viene del API (/auth/me con la cookie), no de decodificar el JWT', 
     throw new Error('network down')
   }
   assert.equal(await getSessionForCookie('access_token=abc', h), null)
+})
+
+test('el proxy consulta /auth/me con un tiempo límite corto, menor al general', async () => {
+  assert.ok(PROXY_SESSION_TIMEOUT_MS <= 3_000)
+  const h = createHttp('http://localhost:3001')
+  let timeout
+  h.defaults.adapter = async (config) => {
+    timeout = config.timeout
+    return { status: 200, statusText: 'OK', headers: {}, config, data: { id: '1', email: 'a@b.com', role: 'ADMIN' } }
+  }
+  await getSessionForCookie('access_token=abc', h)
+  assert.equal(timeout, PROXY_SESSION_TIMEOUT_MS)
+  assert.ok(timeout < h.defaults.timeout)
+})
+
+test('si /auth/me no responde a tiempo, el proxy falla cerrado (sin sesión)', async () => {
+  const server = createServer(() => {}) // acepta la conexión y nunca responde
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  try {
+    const h = createHttp(`http://127.0.0.1:${server.address().port}`)
+    const started = Date.now()
+    assert.equal(await getSessionForCookie('access_token=abc', h, 100), null)
+    assert.ok(Date.now() - started < 2_000)
+  } finally {
+    server.closeAllConnections()
+    server.close()
+  }
 })
 
 test('sin NEXT_PUBLIC_API_URL, /panel con cookie redirige a /login en vez de dar 500', async () => {
