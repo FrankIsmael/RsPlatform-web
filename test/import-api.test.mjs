@@ -69,6 +69,8 @@ test('el nombre del archivo se envía sin ruta ni caracteres de control', async 
   assert.equal(displayFileName('C:\\datos\\lista.xlsx'), 'lista.xlsx')
   assert.equal(displayFileName('///'), 'archivo')
   assert.ok(displayFileName('a'.repeat(300) + '.csv').length <= 80)
+  assert.match(displayFileName('a'.repeat(300) + '.csv'), /\.csv$/)
+  assert.match(displayFileName('b'.repeat(300) + '.XLSX'), /\.XLSX$/)
 })
 
 test('el cliente rechaza archivo vacío, grande o de otro formato con mensaje', () => {

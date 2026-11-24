@@ -15,5 +15,8 @@ export function displayFileName(name: string): string {
   const base = name.split(/[\\/]/).pop() ?? ''
   const clean = base.replace(/[\u0000-\u001f\u007f]/g, '').trim()
   if (!clean) return 'archivo'
-  return clean.length > 80 ? `${clean.slice(0, 77)}…` : clean
+  if (clean.length <= 80) return clean
+  // El API detecta el formato por la extensión: se acorta el nombre base, nunca el final.
+  const ext = clean.match(/\.(csv|xlsx)$/i)?.[0] ?? ''
+  return `${clean.slice(0, 79 - ext.length)}…${ext}`
 }
