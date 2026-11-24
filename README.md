@@ -44,3 +44,14 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Tipos del API (`types/api.d.ts`)
+
+`types/api.d.ts` se genera desde el OpenAPI del API con `openapi-typescript`; no se edita a mano.
+
+```sh
+pnpm run gen:types                       # usa OPENAPI_URL (por defecto http://localhost:3001/api-json)
+OPENAPI_URL=./openapi.json pnpm run gen:types   # también acepta una ruta de archivo
+```
+
+Necesita el API corriendo en local (o un `openapi.json`). En CI, el job `types-drift` baja el `openapi.json` que publica el CI del API en el release `openapi-latest` (secret `API_REPO_TOKEN`, PAT de lectura sobre RsPlatform-api), regenera los tipos y falla si `git diff --exit-code types/` no queda limpio. Si falla: corre `pnpm run gen:types` y sube el cambio.
