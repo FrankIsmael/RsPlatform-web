@@ -1,0 +1,142 @@
+// Búsqueda, ficha y leads contra el API real (#51). Correr con: node --test test/inventory-api.test.mjs
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { createHttp } from '../lib/api/http.ts'
+import { createRemoteLead, getRemoteAsset, getRemoteAssets, toLeadBody, toSearchParams } from '../lib/api/inventory-remote.ts'
+import { createLead, getAsset, getAssets } from '../lib/api/inventory.api.ts'
+
+const ASSET = 'a0000000-0000-4000-8000-000000000001'
+const LISTING = 'b0000000-0000-4000-8000-000000000002'
+
+function fakeApi(respond) {
+  const calls = []
+  const client = createHttp('http://localhost:3001')
+  client.defaults.adapter = async (config) => {
+    calls.push({ method: config.method, url: config.url, params: config.params, body: config.data ? JSON.parse(config.data) : undefined })
+    const { status = 200, data } = respond(config)
+    const response = { status, statusText: '', headers: {}, config, data }
+    if (status >= 400) {
+      const err = new Error(`HTTP ${status}`)
+      Object.assign(err, { isAxiosError: true, response, config })
+      throw err
+    }
+    return response
+  }
+  return { client, calls }
+}
+
+const searchRow = {
+  id: ASSET, type: 'INDUSTRIAL_WAREHOUSE', title: 'Nave 1', corridor: 'Apodaca', city: 'Apodaca', state: 'NL',
+  rentable_m2: '5000.00', built_m2: null, land_m2: null, availability: 'CONFIRMED_BY_ADVERTISER',
+  last_confirmed_at: '2026-02-01T00:00:00Z', updated_at: '2026-02-02T00:00:00Z',
+  listings: [{ id: LISTING, operation: 'RENT', price: '45000.00', currency: 'USD', source_id: 's1', captured_at: '2026-01-01T00:00:00Z' }],
+}
+
+test('getAssets llama GET /assets con los filtros del API y mapea a los tipos', async () => {
+  const { client, calls } = fakeApi(() => ({ data: { data: [searchRow], meta: { page: 1, limit: 100, total: 1, total_pages: 1 } } }))
+  const [asset] = await getRemoteAssets({ type: 'INDUSTRIAL_WAREHOUSE', operation: 'RENT', corridor: 'Apodaca', minAreaM2: 1000, maxAreaM2: 9000 }, client)
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].url, '/assets')
+  assert.deepEqual(calls[0].params, { sort: 'relevance', page: 1, limit: 100, type: 'INDUSTRIAL_WAREHOUSE', operation: 'RENT', corridor: 'Apodaca', min_m2: 1000, max_m2: 9000 })
+  assert.equal(asset.id, ASSET)
+  assert.equal(asset.zone, 'Apodaca, NL')
+  assert.equal(asset.areaM2, 5000)
+  assert.equal(asset.listings[0].price, 45000)
+  assert.equal(asset.listings[0].currency, 'USD')
+  assert.equal(asset.listings[0].status, 'AVAILABLE')
+  assert.equal(asset.listings[0].sourceId, 's1')
+})
+
+test('la zona (que el API no filtra) se aplica sobre la respuesta', async () => {
+  const other = { ...searchRow, id: 'a0000000-0000-4000-8000-000000000009', city: 'Santa Catarina', corridor: 'Norte' }
+  const { client, calls } = fakeApi(() => ({ data: { data: [searchRow, other], meta: { total_pages: 1 } } }))
+  const found = await getRemoteAssets({ zone: 'santa catarina' }, client)
+  assert.deepEqual(found.map((a) => a.id), [other.id])
+  assert.equal('zone' in calls[0].params, false)
+})
+
+test('filtros fuera de rango no se mandan al API', () => {
+  const params = toSearchParams({ minAreaM2: -5, maxAreaM2: Number.NaN, corridor: 'a\u0000b', type: 'CASTILLO' }, 1)
+  assert.deepEqual(params, { sort: 'relevance', page: 1, limit: 100 })
+  assert.equal(toSearchParams({ minAreaM2: 2e9 }, 1).min_m2, undefined)
+  assert.equal(toSearchParams({ minAreaM2: 0 }, 1).min_m2, 0)
+})
+
+test('pagina hasta total_pages', async () => {
+  const { client, calls } = fakeApi((c) => ({ data: { data: [{ ...searchRow, id: `a${c.params.page}` }], meta: { total_pages: 2 } } }))
+  const found = await getRemoteAssets({}, client)
+  assert.equal(calls.length, 2)
+  assert.equal(found.length, 2)
+})
+
+test('getAsset llama GET /assets/:id y mapea atributos con su estado', async () => {
+  const { client, calls } = fakeApi(() => ({
+    data: {
+      ...searchRow, listings: [{ id: LISTING, operation: 'SALE', price: null, currency: 'MXN', captured_at: '2026-01-01T00:00:00Z', updated_at_source: null, source: { id: 's1', name: 'Fuente Uno', allowed_media: false }, differences: [] }],
+      attributes: { clear_height_m: { value: 12, status: 'PROVIDED' }, loading_docks: { value: null, status: 'TO_CONFIRM' }, raro: { value: 1, status: 'PROVIDED' } },
+      availability: { status: 'UNCONFIRMED', last_confirmed_at: null, responsible: null, channel: null },
+    },
+  }))
+  const asset = await getRemoteAsset(ASSET, client)
+  assert.equal(calls[0].url, `/assets/${ASSET}`)
+  assert.deepEqual(asset.attributes.map((a) => [a.key, a.state, a.value]), [['CLEAR_HEIGHT_M', 'PROVIDED', 12], ['LOADING_DOCKS', 'TO_CONFIRM', null]])
+  assert.equal(asset.listings[0].sourceName, 'Fuente Uno')
+  assert.equal(asset.listings[0].price, null)
+  assert.equal(asset.listings[0].status, 'UNCONFIRMED')
+})
+
+test('campos faltantes quedan como «Por confirmar», nunca undefined', async () => {
+  const { client } = fakeApi(() => ({ data: { id: ASSET, listings: [] } }))
+  const asset = await getRemoteAsset(ASSET, client)
+  assert.equal(asset.title, 'Por confirmar')
+  assert.equal(asset.zone, 'Por confirmar')
+  assert.equal(asset.areaM2, null)
+  assert.deepEqual(asset.attributes, [])
+  assert.ok(!JSON.stringify(asset).includes('undefined'))
+})
+
+test('un 404 da null (notFound en la ficha) y un 5xx sube como error sin cuerpo crudo', async () => {
+  const notFound = fakeApi(() => ({ status: 404, data: { message: 'x' } }))
+  assert.equal(await getRemoteAsset(ASSET, notFound.client), null)
+  const down = fakeApi(() => ({ status: 503, data: { message: 'stack: secreto interno' } }))
+  await assert.rejects(getRemoteAsset(ASSET, down.client), (e) => e.status === 503 && !e.message.includes('secreto'))
+})
+
+test('createLead llama POST /leads con acción, propiedad y versión', async () => {
+  const { client, calls } = fakeApi(() => ({ status: 201, data: { id: 'l1', status: 'NEW', origin_action: 'CONTACT', created_at: '2026-03-01T00:00:00Z' } }))
+  const lead = await createRemoteLead({ name: ' Ana ', channel: 'ana@example.com', assetId: ASSET, listingId: LISTING, action: 'VISIT', listingVersion: 3 }, client)
+  assert.equal(calls[0].method, 'post')
+  assert.equal(calls[0].url, '/leads')
+  assert.deepEqual(calls[0].body, {
+    origin_action: 'VISIT', asset_id: ASSET, listing_id: LISTING, listing_version: 3,
+    contact_name: 'Ana', contact_email: 'ana@example.com', channel: 'web',
+    purpose: 'Solicitud de contacto desde la ficha de la propiedad', consent: true,
+  })
+  assert.equal(lead.id, 'l1')
+  assert.equal(lead.stage, 'NEW')
+})
+
+test('un teléfono va como contact_phone y sin versión conocida no se manda listing_version', () => {
+  const body = toLeadBody({ name: 'Ana', channel: '+52 81 1234 5678', assetId: ASSET, listingId: LISTING, listingVersion: 0 })
+  assert.equal(body.contact_phone, '+52 81 1234 5678')
+  assert.equal('contact_email' in body, false)
+  assert.equal('listing_version' in body, false)
+  assert.equal(body.origin_action, 'CONTACT')
+})
+
+test('con NEXT_PUBLIC_DATA_SOURCE=api las funciones públicas usan el API, no la demo', async () => {
+  const prev = process.env.NEXT_PUBLIC_DATA_SOURCE
+  const prevUrl = process.env.NEXT_PUBLIC_API_URL
+  process.env.NEXT_PUBLIC_DATA_SOURCE = 'api'
+  process.env.NEXT_PUBLIC_API_URL = 'http://127.0.0.1:1'
+  try {
+    await assert.rejects(getAssets(), (e) => e.name === 'ApiError' && e.status === null)
+    await assert.rejects(getAsset(ASSET), (e) => e.name === 'ApiError')
+    await assert.rejects(createLead({ name: 'Ana', channel: 'a@b.co', assetId: ASSET, listingId: LISTING }), (e) => e.name === 'ApiError')
+  } finally {
+    if (prev === undefined) delete process.env.NEXT_PUBLIC_DATA_SOURCE
+    else process.env.NEXT_PUBLIC_DATA_SOURCE = prev
+    if (prevUrl === undefined) delete process.env.NEXT_PUBLIC_API_URL
+    else process.env.NEXT_PUBLIC_API_URL = prevUrl
+  }
+})

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { notFound } from 'next/navigation'
 import { useAsset, useSources } from '@/lib/hooks/assets'
 import { track } from '@/lib/analytics'
 import { OPERATION_LABELS, TYPE_LABELS } from '@/lib/utils/search-filters'
@@ -34,14 +35,7 @@ export default function PropertyDetail({ id }: { id: string }) {
       </div>
     )
   }
-  if (!asset) {
-    return (
-      <div className="mx-auto max-w-3xl px-5 py-6 text-ink">
-        <p>No encontramos esta propiedad.</p>
-        <Link href="/buscar" className="mt-2 inline-block font-semibold text-forest underline">Volver a la búsqueda</Link>
-      </div>
-    )
-  }
+  if (!asset) notFound()
 
   const listings = sortListings(asset.listings)
   const main = listings[0]
@@ -120,7 +114,7 @@ export default function PropertyDetail({ id }: { id: string }) {
             {listings.map((l) => (
               <li key={l.id} className="rounded-xl border border-ink/15 bg-paper p-4">
                 <p className="font-semibold text-ink">{formatPrice(l)}</p>
-                <p className="text-sm text-ink">Fuente: {sourceOf(l.sourceId)?.name ?? 'Por confirmar'}</p>
+                <p className="text-sm text-ink">Fuente: {l.sourceName ?? sourceOf(l.sourceId)?.name ?? 'Por confirmar'}</p>
                 <div className="mt-2"><AvailabilityBadge status={l.status} /></div>
                 <p className="mt-1 text-sm text-slate">Actualizada el {formatDate(l.updatedAt)}. {availabilityText(l)}</p>
                 {confirmedByText(l) && <p className="text-sm text-slate">{confirmedByText(l)}</p>}
@@ -143,7 +137,7 @@ export default function PropertyDetail({ id }: { id: string }) {
       {main && (
         <section className="mt-8" aria-label="Contacto">
           {contactOpen ? (
-            <ContactForm assetId={asset.id} listingId={main.id} />
+            <ContactForm assetId={asset.id} listingId={main.id} listingVersion={main.version} />
           ) : (
             <button
               type="button"

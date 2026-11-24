@@ -35,7 +35,7 @@ export default function PropertyCard({ asset, sources, position, onOpen }: Props
           <dt className="text-slate">Superficie</dt>
           <dd className="font-semibold text-ink">{formatArea(asset.areaM2)}</dd>
           <dt className="text-slate">Fuente</dt>
-          <dd className="text-ink">{source?.name ?? 'Por confirmar'}</dd>
+          <dd className="text-ink">{listing?.sourceName ?? source?.name ?? 'Por confirmar'}</dd>
           <dt className="text-slate">Última actualización</dt>
           <dd className="text-ink">{listing ? formatDate(listing.updatedAt) : 'No proporcionado'}</dd>
         </dl>
