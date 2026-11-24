@@ -157,7 +157,7 @@ export interface PanelProfile {
 }
 
 export interface PanelListing {
-  asset: Pick<Asset, 'id' | 'title' | 'type' | 'zone' | 'areaM2'>
+  asset: Pick<Asset, 'id' | 'title' | 'zone'> & { type: AssetType | null; areaM2: number | null }
   listing: Listing
   sourceName: string
   // Token vigente para /confirmar. Null si no hay enlace que todavía confirme.
@@ -168,7 +168,7 @@ export interface AssignedLead extends Lead {
   assetTitle: string
 }
 
-export type ImportRowStatus = 'VALID' | 'ERROR' | 'DISCARDED'
+export type ImportRowStatus = 'VALID' | 'ERROR' | 'DISCARDED' | 'DUPLICATE'
 
 export interface ImportRowData {
   title: string
@@ -195,6 +195,8 @@ export interface ImportPreview {
   validCount: number
   errorCount: number
   discardedCount: number
+  duplicateCount?: number
+  ignoredColumns?: string[]
 }
 
 export interface ImportResult {

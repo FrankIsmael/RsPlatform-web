@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
+  type ImportInput,
   confirmImport,
   confirmMyListing,
   getAssignedLeads,
@@ -26,8 +27,8 @@ export const useLoadSampleCsv = () => useMutation({ mutationFn: getSampleImportC
 export function useConfirmMyListing() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ listingId, outcome }: { listingId: string; outcome: AvailabilityOutcome }) =>
-      confirmMyListing(listingId, outcome),
+    mutationFn: ({ listingId, outcome, newPrice }: { listingId: string; outcome: AvailabilityOutcome; newPrice?: number }) =>
+      confirmMyListing(listingId, outcome, newPrice),
     onSuccess: (row) => {
       track('availability_confirmed', {
         listingId: row.listing.id,
@@ -53,12 +54,12 @@ export function useUpdateLeadStage() {
   })
 }
 
-export const usePreviewImport = () => useMutation({ mutationFn: (csv: string) => previewImport(csv) })
+export const usePreviewImport = () => useMutation({ mutationFn: (input: ImportInput) => previewImport(input) })
 
 export function useConfirmImport() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (csv: string) => confirmImport(csv),
+    mutationFn: (input: ImportInput) => confirmImport(input),
     onSuccess: (result) => {
       for (const assetId of result.assetIds) track('listing_updated', { assetId, via: 'csv_import' })
       void qc.invalidateQueries({ queryKey: ['panel', 'listings'] })

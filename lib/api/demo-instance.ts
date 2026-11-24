@@ -11,7 +11,12 @@ export function resetDemoStore(): void {
 
 // El origen de datos se decide solo aquí. `api` ya es válido (usa lib/api/http.ts); cada
 // dominio lo irá cableando en su pendiente, mientras tanto sigue sirviendo la capa demo.
-export function assertMockSource(): void {
+export function dataSource(): 'mock' | 'api' {
   const source = process.env.NEXT_PUBLIC_DATA_SOURCE || 'mock'
   if (source !== 'mock' && source !== 'api') throw new Error(`NEXT_PUBLIC_DATA_SOURCE=${source} no es válido (mock | api)`)
+  return source
+}
+
+export function assertMockSource(): void {
+  dataSource()
 }
