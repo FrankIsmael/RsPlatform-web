@@ -272,3 +272,13 @@ export interface OpsCase {
 export interface OpsCaseView extends OpsCase {
   confirmationToken: string | null
 }
+
+export type UserRole = 'SEEKER' | 'CORPORATE' | 'BROKER' | 'OWNER' | 'OPERATOR' | 'ADMIN'
+export const USER_ROLES: readonly UserRole[] = ['SEEKER', 'CORPORATE', 'BROKER', 'OWNER', 'OPERATOR', 'ADMIN']
+
+// Solo lo que la app necesita de la sesión; cualquier otro campo del API se descarta.
+export interface SessionUser {
+  id: string
+  email: string
+  role: UserRole
+}

@@ -1,53 +1,42 @@
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'
+import type { AxiosInstance } from 'axios'
+import { ApiError, http } from './http.ts'
+import { USER_ROLES, type SessionUser, type UserRole } from './types.ts'
 
 export interface AuthCredentials {
   email: string
   password: string
 }
 
-export interface AuthResponse {
-  token: string
-  user: {
-    id: string
-    email: string
-    role: string
+// La cookie httpOnly la fija el API; el cuerpo de login/register no trae token ni usuario.
+export async function login(credentials: AuthCredentials, client: AxiosInstance = http()): Promise<void> {
+  await client.post('/auth/login', credentials)
+}
+
+export async function register(credentials: AuthCredentials, client: AxiosInstance = http()): Promise<void> {
+  await client.post('/auth/register', credentials)
+}
+
+export async function logout(client: AxiosInstance = http()): Promise<void> {
+  await client.post('/auth/logout')
+}
+
+const isRole = (value: unknown): value is UserRole => USER_ROLES.includes(value as UserRole)
+
+// Se copian solo id, email y rol: un hash u otro campo extra nunca llega al estado.
+export function toSessionUser(data: unknown): SessionUser | null {
+  if (typeof data !== 'object' || data === null) return null
+  const { id, email, role } = data as Record<string, unknown>
+  if (typeof id !== 'string' || typeof email !== 'string' || !isRole(role)) return null
+  return { id, email, role }
+}
+
+// 401 significa «sin sesión» (cookie ausente o vencida), no un error de pantalla.
+export async function getSession(client: AxiosInstance = http()): Promise<SessionUser | null> {
+  try {
+    const res = await client.get('/auth/me')
+    return toSessionUser(res.data)
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) return null
+    throw error
   }
-}
-
-// Mock response — replace with real API data when ready
-const MOCK_RESPONSE: AuthResponse = {
-  token: 'mock-jwt-token',
-  user: { id: '1', email: 'test@habita.com', role: 'USER' },
-}
-
-export async function login(credentials: AuthCredentials): Promise<AuthResponse> {
-  // TODO: uncomment when API is ready
-  // const res = await fetch(`${API_URL}/auth/login`, {
-  //   method: 'POST',
-  //   headers: { 'Content-Type': 'application/json' },
-  //   body: JSON.stringify(credentials),
-  //   credentials: 'include', // httpOnly cookie
-  // })
-  // if (!res.ok) throw new Error('Invalid credentials')
-  // return res.json()
-
-  void API_URL // used when real fetch is enabled
-  await new Promise((resolve) => setTimeout(resolve, 800))
-  return MOCK_RESPONSE
-}
-
-export async function register(credentials: AuthCredentials): Promise<AuthResponse> {
-  // TODO: uncomment when API is ready
-  // const res = await fetch(`${API_URL}/auth/register`, {
-  //   method: 'POST',
-  //   headers: { 'Content-Type': 'application/json' },
-  //   body: JSON.stringify(credentials),
-  //   credentials: 'include',
-  // })
-  // if (!res.ok) throw new Error('Registration failed')
-  // return res.json()
-
-  void API_URL
-  await new Promise((resolve) => setTimeout(resolve, 800))
-  return MOCK_RESPONSE
 }
