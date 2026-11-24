@@ -113,3 +113,15 @@ test('si /auth/me no responde a tiempo, el proxy falla cerrado (sin sesión)', a
     server.close()
   }
 })
+
+test('sin NEXT_PUBLIC_API_URL, /panel con cookie redirige a /login en vez de dar 500', async () => {
+  const saved = process.env.NEXT_PUBLIC_API_URL
+  delete process.env.NEXT_PUBLIC_API_URL
+  try {
+    const user = await getSessionForCookie('access_token=abc')
+    assert.equal(user, null)
+    assert.deepEqual(api('/panel', { role: user?.role ?? null }), { type: 'redirect', to: '/login?next=%2Fpanel' })
+  } finally {
+    if (saved !== undefined) process.env.NEXT_PUBLIC_API_URL = saved
+  }
+})

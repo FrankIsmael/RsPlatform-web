@@ -46,13 +46,14 @@ export const PROXY_SESSION_TIMEOUT_MS = 3_000
 
 // Para el proxy (servidor): reenvía la cookie al API, que verifica la firma del JWT y
 // responde el rol. Cualquier falla (incluido el tiempo límite) cuenta como «sin sesión»: el proxy falla cerrado.
+// El cliente se resuelve dentro del try: sin NEXT_PUBLIC_API_URL, http() lanza y eso también es «sin sesión».
 export async function getSessionForCookie(
   cookieHeader: string,
-  client: AxiosInstance = http(),
+  client?: AxiosInstance,
   timeoutMs: number = PROXY_SESSION_TIMEOUT_MS,
 ): Promise<SessionUser | null> {
   try {
-    const res = await client.get('/auth/me', { headers: { cookie: cookieHeader }, timeout: timeoutMs })
+    const res = await (client ?? http()).get('/auth/me', { headers: { cookie: cookieHeader }, timeout: timeoutMs })
     return toSessionUser(res.data)
   } catch {
     return null
