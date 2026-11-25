@@ -1,62 +1,46 @@
-<!-- BEGIN:nextjs-agent-rules -->
-# This is NOT the Next.js you know
-
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
-<!-- END:nextjs-agent-rules -->
-
-
 # Plataforma Inmobiliaria Industrial, Comercial y Terrenos — Web
 
-> Product spec: `prd.md`. Migration plan: `docs/update-plan.md`. The old referral/commission model is **deprecated**.
+> Source of truth: the **Planteamiento** (internal plan), summarized in `prd.md`. If an issue, plan or this file contradicts it, the Planteamiento wins. Priorities: `docs/update-plan.md` («Prioridad actual»). The old referral/commission model is **deprecated**.
+
+## MVP Priority
+- Build only what serves the «se construye primero» list (PRD §5): search, results and property page with source and date → private step-by-step requirement → explained matches with verdict → contact/visit as a lead, and the `/confirmar/[token]` one-click page. Instrument PRD §10 events from day one.
+- Acceptance is Tami's three tasks on a phone: find a warehouse by zone and m², create a full requirement, confirm availability from the one-click link.
+- Not in the MVP: AI features, saved-search alerts (phase 2), SEO/indexing work, full role panels, native app, chat. Map is secondary to the list.
+- A new feature needs a name, the pilot metric it moves and the manual work it replaces. If nobody can say which metric it moves, it is not a priority.
 
 ## Related Repos
-- API: github.com/you/realestate-api (port 3001)
-- This repo: github.com/you/realestate-web (port 3000)
+- API: [RsPlatform-api](https://github.com/FrankIsmael/RsPlatform-api) (port 3001)
+- This repo: [RsPlatform-web](https://github.com/FrankIsmael/RsPlatform-web) (port 3000)
 
 ## Stack
-- Next.js 14+ with App Router
+- Next.js 16 with App Router, React 19
 - TypeScript (strict mode)
-- Tailwind CSS
+- Tailwind CSS 4
 - TanStack Query v5 for server state
-- Axios for API calls
+- Axios for API calls; types generated from the API OpenAPI in `types/api.d.ts`
 - React Hook Form + Zod for forms and validation
 
 ## Project Structure
-src/
-├── app/                    # Next.js App Router pages
-│   ├── (auth)/             # login, register
-│   ├── (main)/             # main layout with nav
-│   │   ├── properties/     # list, detail, create
-│   │   ├── dashboard/      # user dashboard
-│   │   └── admin/          # admin panel
-├── components/
-│   ├── ui/                 # pure UI primitives (Button, Input, Badge, Modal)
-│   └── features/           # domain components (PropertyCard, LeadTable, etc.)
-├── lib/
-│   ├── api/                # axios instance + endpoint functions
-│   ├── hooks/              # custom TanStack Query hooks
-│   └── utils/              # formatters, helpers
-├── types/                  # TypeScript types mirroring API DTOs
-└── store/                  # auth state (Zustand or Context)
+Everything lives at the repo root (no `src/`); the `@/*` alias maps to `./`.
+```
+app/            # App Router: (auth), buscar, propiedad/[id], requerimiento, cuenta, panel, backoffice, confirmar/[token], privacidad, terminos
+components/     # ui/ primitives; features/, landing/, requirement/, account/, panel/, backoffice/, legal/
+lib/api/        # axios instance (http.ts) + endpoint functions, one file per domain
+lib/hooks/      # TanStack Query hooks, one file per domain
+lib/            # analytics.ts, auth/, requirements/, utils/
+types/          # api.d.ts (generated, never edit by hand) + domain types
+proxy.ts        # route protection by role (Next 16 replaces middleware.ts with proxy.ts)
+test/           # node --test
+```
 
 ## API Communication
 - Axios base URL from NEXT_PUBLIC_API_URL env variable
-- All API calls live in `src/lib/api/` — never call axios directly in components
-- One file per domain: properties.api.ts, leads.api.ts, auth.api.ts, etc.
-- TanStack Query hooks live in `src/lib/hooks/` — one file per domain
-
-Example pattern:
-// src/lib/api/properties.api.ts
-export const getProperties = () => axios.get('/properties').then(r => r.data)
-
-// src/lib/hooks/useProperties.ts
-export const useProperties = () => useQuery({ queryKey: ['properties'], queryFn: getProperties })
+- All API calls live in `lib/api/` — never call axios directly in components
+- TanStack Query hooks live in `lib/hooks/` — one file per domain
 
 ## Auth
-- JWT token stored in httpOnly cookie (not localStorage)
-- Auth state managed in a Context or Zustand store
-- Protected routes use a middleware.ts file at the root
-- After login, decode JWT to get role and store in auth context
+- JWT lives in the API's httpOnly cookie `access_token` (never localStorage)
+- Protected routes (`/panel/*`, `/backoffice/*`) are guarded in `proxy.ts`; the session comes from `/auth/me`
 - Roles: SEEKER, CORPORATE, BROKER, OWNER, OPERATOR, ADMIN
 
 ## Naming Conventions
@@ -64,10 +48,10 @@ export const useProperties = () => useQuery({ queryKey: ['properties'], queryFn:
 - Components: PascalCase (PropertyCard)
 - Hooks: camelCase prefixed with 'use' (useProperties)
 - API functions: camelCase verb+noun (getProperties, createLead)
-- Types: PascalCase, no 'I' prefix (Property, Lead, Deal)
+- Types: PascalCase, no 'I' prefix (Asset, Listing, Lead)
 
 ## TypeScript Types
-Mirror the API entities exactly. Keep in `src/types/`:
+Mirror the API entities exactly. Keep in `types/`:
 - User, Asset, Listing, Source, Requirement, Match, Lead, Shortlist, AvailabilityEvent
 - Enums: UserRole, AssetType, OperationType, ListingStatus, AvailabilityStatus, RequirementStatus, LeadStatus, MatchVerdict, RejectReason
 - Attribute values carry status: PROVIDED | NOT_PROVIDED | TO_CONFIRM
@@ -89,7 +73,7 @@ Mirror the API entities exactly. Keep in `src/types/`:
 - Public UI language: propiedad, publicación, requerimiento, coincidencia. Avoid: activo, ID de publicación
 - Instrument the PRD §10 events (search_submitted, property_viewed, requirement_started, ...) from day one
 - Referral `?ref=` logic is REMOVED — do not implement
-- AI-extracted fields (free-text requirement, PDF import) are shown as "Esto entendimos" with the source phrase and must be confirmed by the user before saving (PRD §6.11)
+- AI assistance is post-MVP (PRD §6.11). When it ships, extracted fields show as "Esto entendimos" with the source phrase and must be confirmed by the user before saving
 
 ## Design Tokens (preliminary, validate contrast)
 - forest #315C43 (headings, nav, primary CTA) · lime #A6CE39 (accents, never small text) · ivory #F3F0E7 (backgrounds)

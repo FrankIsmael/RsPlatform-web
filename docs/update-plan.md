@@ -2,6 +2,27 @@
 
 > Objetivo: migrar ambos repos del modelo «Community / Referrals + Comisiones» al PRD de plataforma industrial/comercial/terrenos (`prd.md`).
 > Sin fechas: se estiman por bloque. Cada bloque termina con demo y criterio de aceptación.
+>
+> **Fuente de verdad: el Planteamiento** (ver `prd.md`). Este plan fue la ruta de migración; si choca con el Planteamiento, manda el Planteamiento.
+
+## Prioridad actual (2026-11-25)
+
+Los bloques A–D ya tienen casi todo lo de base (esquema, auth, fuentes, importador, catálogo, leads, confirmación en un clic, backoffice y panel contra el API real). Lo que falta se prioriza solo con la lista «se construye primero» del PRD §5:
+
+| Prioridad | Qué | Pendientes |
+|---|---|---|
+| Catálogo (§5 paso 1) | Decisión de duplicados (solo propone; decide un operador) | api #68 |
+| 1 | Búsqueda y ficha (§5 paso 3) | api #49, #57, #58, #67 · web #6, #7 |
+| 2 | Requerimiento y su registro privado (paso 4) | api #11, #60, #61 · web #8 |
+| 3 | Matching por reglas con explicación y veredicto (paso 5) | api #12, #62, #63 · web #11 |
+| 4 | Lead con estados y confirmación en un clic (paso 6) | web #9 · api #66, #76 |
+| 5 | Eventos y 5 cifras semanales | api #17, #72, #73 · web #14 |
+| 6 | Producción y aceptación | api #40, #41 · web #58 |
+| Bloqueos no-código | Decisiones y legal | api #19 (decisiones #5 y #7), #20, #48 · web #57 |
+
+**Seguimiento (épica MVP):** api #21.
+
+**No es prioridad para el MVP:** IA asistiva (api #22, #77, #78, #79, #80 · web #15, #56), WhatsApp y alertas (api #74, #75 · web #55), rendimiento a 5k activos (api #59), SSR/SEO (web #99, #100, #101, #102), mapa (web #53), filtros por tipo (web #52, bloqueado por decisión #7), medición de dedup (api #69). Fase 2 (Liquidez) si hay espacio: lista corta (api #64 · web #54), correo (api #18), auditoría y colas de demanda (api #70, #71).
 
 ## 0. Estado actual (auditoría 2026-11-20)
 
@@ -19,7 +40,7 @@ Ningún módulo de dominio (properties/leads/referrals) está implementado aún 
 - [x] `prd.md` reemplazado en ambos repos.
 - [x] `AGENTS.md` (api/web): reglas de negocio, roles, entidades, tipos.
 - [x] `docs/update-plan.md` (este archivo).
-- [ ] README del api: reemplazar boilerplate de Nest (incluido aquí).
+- [x] README del api: reemplazar boilerplate de Nest.
 
 ## Bloque B — Esquema de datos (api)
 
@@ -119,6 +140,7 @@ Aceptación: migración aplica limpia; `pnpm prisma:generate` ok; tests de domin
 | C10 | `backoffice` | colas: fuentes en revisión, duplicados, errores import, confirmaciones pendientes, reportes, retiros | Solo OPERATOR/ADMIN |
 | C11 | `analytics` | `POST /events` (lista cerrada de nombres del PRD) | Rechaza nombres no listados |
 | C12 | `notifications` | correo/WhatsApp vía proveedor (alertas, confirmaciones) | — (integración) |
+| C13 | IA asistiva | **Fase posterior** (PRD §6.11): no entra al MVP | — |
 
 Config: reemplazar `COMMISSION_RATE`/`PLATFORM_SHARE` por `MATCH_WEIGHTS`, `CONFIRMATION_TOKEN_TTL_HOURS`, `FRESHNESS_DAYS_{INDUSTRIAL,COMMERCIAL,LAND,OFFICE}` **[?]**, credenciales de mapas/correo/WhatsApp.
 
@@ -165,7 +187,7 @@ Puertas: no se encienden fuentes reales ni se publica (D12) sin Bloque E. Progra
 
 ## Riesgos técnicos
 
-- **Deploy automático**: `deploy-api.yml` despliega en cada push a `main` → trabajar en ramas; la migración destructiva del Bloque B requiere confirmar que la DB de EB no tiene datos.
-- PostGIS en el Postgres de producción (RDS lo soporta; verificar).
+- **Deploy automático**: `deploy-api.yml` despliega a Oracle Cloud en cada push a `main` (imagen + runner propio en la VM, corre migraciones) → trabajar en ramas.
+- PostGIS en el Postgres de producción (verificar en cada cambio de proveedor).
 - Prisma + `Unsupported` geography → consultas geo con `$queryRaw` tipado.
 - Next 16: revisar `node_modules/next/dist/docs/` para middleware/proxy y caching antes de D13.
