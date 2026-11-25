@@ -9,6 +9,11 @@ export function formatDate(iso: string): string {
   return Number.isNaN(date.getTime()) ? 'Por confirmar' : dateFormat.format(date).replace(/\./g, '')
 }
 
+export function formatDecisionStamp(decidedBy: string | null, decidedAt: string): string {
+  const date = formatDate(decidedAt)
+  return decidedBy ? `${decidedBy}, ${date}` : date
+}
+
 export function formatPrice(listing: Pick<Listing, 'price' | 'currency' | 'operation'>): string {
   if (listing.price === null) return 'Por confirmar'
   const amount = `$ ${listing.price.toLocaleString('es-MX')} ${listing.currency}`

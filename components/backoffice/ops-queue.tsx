@@ -11,7 +11,7 @@ import {
   OPS_ACTION_LABELS,
   QUEUE_LABELS,
 } from '@/lib/utils/backoffice-labels'
-import { formatDate } from '@/lib/utils/listing-format'
+import { formatDecisionStamp } from '@/lib/utils/listing-format'
 import ConfirmButton from './confirm-button'
 import QueueState from './queue-state'
 
@@ -37,7 +37,7 @@ export default function OpsQueueSection({ queue }: { queue: OpsQueue }) {
                   <p className="mt-2 text-sm" aria-live="polite">
                     <span className="text-slate">Estado: </span>
                     <strong className="text-ink">{CASE_STATUS_LABELS[c.status]}</strong>
-                    {c.decidedAt && <span className="text-slate"> · {c.decidedBy}, {formatDate(c.decidedAt)}</span>}
+                    {c.decidedAt && <span className="text-slate"> · {formatDecisionStamp(c.decidedBy, c.decidedAt)}</span>}
                   </p>
                   {queue === 'CONFIRMATIONS' && c.confirmationToken && (
                     <Link
