@@ -58,7 +58,7 @@ test/           # node --test
 - Types: PascalCase, no 'I' prefix (Asset, Listing, Lead)
 
 ## TypeScript Types
-Mirror the API entities exactly. Keep in `src/types/`:
+Mirror the API entities exactly. Keep in `types/`:
 - User, Asset, Listing, Source, Requirement, Match, Lead, Shortlist, AvailabilityEvent
 - Enums: UserRole, AssetType, OperationType, ListingStatus, AvailabilityStatus, RequirementStatus, LeadStatus, MatchVerdict, RejectReason
 - Attribute values carry status: PROVIDED | NOT_PROVIDED | TO_CONFIRM
