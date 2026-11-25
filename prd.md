@@ -3,6 +3,8 @@
 > **Fuente:** «Planteamiento — Plataforma inmobiliaria industrial, comercial y terrenos» (plan interno, basado en Doc. 01 *Concepto y definición del producto* y Doc. 02 *Diseño de experiencia y terminología*, más decisiones de Tami del 20 nov 2026).
 > **Reemplaza** al PRD anterior «Real Estate Community Platform» (referrals + comisiones). Ver §15 *Cambios vs. PRD anterior*.
 >
+> **Fuente de verdad:** el Planteamiento. Si este PRD, el plan, un issue o un AGENTS.md lo contradicen, manda el Planteamiento. Un pendiente que no sirve a lo que el Planteamiento pide para el MVP (§5 de este PRD) no es prioridad.
+>
 > Marcas usadas: **[V]** verificado (está en los docs o es decisión de Tami) · **[P]** propuesta (discutible) · **[?]** por confirmar (no presentar como hecho).
 
 ---
@@ -35,6 +37,8 @@ Buscador y agregador especializado en inmuebles **industriales, comerciales, ter
 **Fuera [V]:** casas, departamentos, todo lo residencial. Si una fuente trae residencial mezclado, **se filtra en la ingesta** y no entra al catálogo.
 
 **Fuera del MVP [V]:** cobertura nacional exhaustiva, «todos los portales» sin permiso, valuaciones automáticas, CRM empresarial completo, pagos/contratos/firmas, app nativa, chat interno, recomendaciones IA opacas, SEO masivo.
+
+**No se programa en el MVP [P] (Planteamiento §9.4):** app móvil nativa; chat interno; automatización multicanal; recomendaciones con IA; valuaciones automáticas; pagos, contratos y firmas; paneles completos por rol; motor de búsqueda dedicado; colas e infraestructura de «escala»; indexación SEO masiva; integraciones con CRMs de terceros (salvo una exportación simple Excel/CSV).
 
 ---
 
@@ -94,7 +98,22 @@ Los docs marcan 11 módulos como esenciales; la propuesta **[P]** recorta a 5 es
 | 10 | Portal broker/propietario | Mínimo: ver coincidencias y confirmar disponibilidad |
 | 11 | Inteligencia / analítica avanzada | **Fase posterior** |
 
-**Orden de construcción [P]:** 1 → 2 → 3 → 4 → 6 → 5+7.
+**Se construye primero, en este orden [P] (Planteamiento §9.4):**
+
+1. Modelo activo/publicación/fuente con procedencia y frescura.
+2. Carga y limpieza de inventario piloto (importador Excel/CSV con vista previa y errores).
+3. Búsqueda, resultados y ficha con fuente y fecha.
+4. Requerimiento en pasos y su registro privado.
+5. Matching por reglas con explicación y veredicto.
+6. Lead con estados y confirmación de disponibilidad en un clic.
+
+Todo lo demás espera. Además, desde el primer endpoint público: los eventos de §10 y las 5 cifras semanales de §11 («si un evento no se registra desde el inicio, después no se puede reconstruir la historia»).
+
+**Se deja manual al inicio (humano en el circuito) [P]:** revisión de duplicados dudosos; limpieza de PDFs y correos de brokers; confirmación telefónica o por WhatsApp de las fichas que reciben contacto; calificación de los primeros leads; corrección de datos reportados; reclamos y retiros. El backoffice del MVP es una lista de trabajo ordenada para una persona, no un sistema de automatización.
+
+**La prueba del programador único [P]:** si una función no está en la lista «se construye primero» y nadie puede decir qué métrica del piloto mueve, no entra al MVP. Cada función nueva entra con nombre, la métrica que debe mover y el trabajo manual que reemplaza.
+
+**MVP listo cuando:** inventario piloto real cargado; búsqueda + ficha + requerimiento + lead funcionando en móvil; confirmación en un clic operando; y las 5 cifras semanales medibles. La prueba de aceptación son las tres tareas de Tami en su teléfono: buscar una nave por zona y m², crear un requerimiento completo y confirmar la disponibilidad de una ficha desde el enlace de un clic.
 
 ---
 
@@ -147,6 +166,7 @@ Campos ausentes en la fuente → «No proporcionado» / «Por confirmar». La IA
 * Resultados: chips removibles; orden por relevancia/precio/superficie/actualización; **lista por defecto en móvil**, mapa secundario; filtros dinámicos por tipo. Tarjeta: tipo/operación, zona, precio, superficie, 3–4 atributos decisivos, **fuente y última actualización**.
 * Ficha: precio y ubicación primero; disponibilidad con fecha sin afirmar de más; atributos agrupados; galería solo con imágenes propias/licenciadas (si no, enlace a fuente); fuente y atribución; «Reportar error»; **un solo CTA dominante**; similares y comparación.
 * Ficha compartible de una sola liga (WhatsApp) **[P]**.
+* Sin SEO al lanzamiento: fichas y resultados se indexan solo cuando una ficha puede sostener públicamente lo que afirma (permiso de exhibición y frescura probada por fuente). **[P]**
 
 ### 6.5 Requerimientos (`Requirement`)
 
@@ -164,7 +184,7 @@ Estados: `DRAFT → CAPTURED → QUALIFYING → ACTIVE → MATCHED → VISITS_NE
 * Cada coincidencia explica: qué cumple (confirmado), qué es desconocido, qué no cumple. Formato «Cumple 4 de 5 criterios obligatorios» — **nunca «95 %» sin explicación**.
 * MVP = reglas transparentes + ponderaciones configurables. ML solo con datos suficientes.
 * Veredicto obligatorio al rechazar **[P]**: precio, zona, superficie, atributo faltante, ya no busca, dato incorrecto.
-* Alertas por canal/frecuencia elegidos, con baja clara; alertas de **cambio** (baja de precio, cambio de disponibilidad, dato confirmado) **[P]**.
+* Alertas por canal/frecuencia elegidos, con baja clara; alertas de **cambio** (baja de precio, cambio de disponibilidad, dato confirmado) **[P]**. Entran en la Fase 2 (Liquidez), no en la lista «se construye primero».
 
 ### 6.7 Leads (`Lead`)
 
@@ -190,44 +210,15 @@ Reclamo / corrección / solicitud de retiro por propietario, broker o fuente →
 
 Lista de trabajo ordenada para una persona: fuentes en revisión, duplicados dudosos, errores de importación, confirmaciones pendientes de fichas con contacto, primeros leads a calificar, reportes de error, retiros.
 
-### 6.11 IA asistiva (intérprete, nunca fuente de datos) [P]
+### 6.11 IA asistiva — fase posterior, no entra al MVP [P]
 
-La IA se usa solo donde reduce fricción en entradas desordenadas. **Nunca** produce datos del catálogo ni decide coincidencias.
-
-**Caso 1 — Requerimiento en lenguaje natural (quien busca).**
-
-```
-Texto libre ──► Extracción a campos del requerimiento ──► «Esto entendimos» ──► Persona confirma/corrige ──► Matching por reglas
- "Busco bodega     tipo, operación, zona, m²,             cada campo con su       solo se preguntan los      (§6.6, sin IA)
-  2–3 mil m²…"     presupuesto, indispensables, tiempos   frase de origen          campos faltantes
-```
-
-* Cada campo extraído muestra la frase del texto que lo originó; lo no mencionado queda «Por determinar» y se pregunta solo si importa.
-* Nada se guarda como `ACTIVE` ni se busca hasta que la persona confirma.
-* Siempre disponible el formulario de 8 pasos como alternativa.
-
-**Caso 2 — Importación asistida de PDF / correo / WhatsApp (broker, propietario, operador).**
-
-```
-Ficha PDF / mensaje ──► Extracción de atributos ──► Vista previa con evidencia ──► Operador o broker valida ──► Listing (procedencia: ASSISTED_IMPORT)
-                         solo campos explícitos       cita por campo; dudosos =
-                                                      TO_CONFIRM
-```
-
-* Solo documentos entregados legítimamente (canal 4, §6.1).
-* Prohibido completar uso de suelo, niveles, capacidad eléctrica u otro valor técnico que no esté literalmente en el documento.
-
-**Reglas**
+El Planteamiento (§9.4) deja fuera del MVP las recomendaciones con IA y deja manual la limpieza de PDFs y correos. Cuando se habilite (texto libre → requerimiento, importación asistida de PDF/correo), aplican estas reglas:
 
 1. La IA extrae; la persona confirma. Ningún dato extraído llega al catálogo o a un requerimiento activo sin confirmación humana.
-2. Cada valor extraído guarda evidencia (fragmento de origen) y método `AI_EXTRACTED`; si no hay evidencia, es `TO_CONFIRM`.
+2. Cada valor extraído guarda evidencia (fragmento de origen) y método `AI_EXTRACTED`; sin evidencia es `TO_CONFIRM`. Nunca completa uso de suelo, niveles, capacidad eléctrica u otro valor técnico que no esté literalmente en el documento.
 3. La IA no ordena, puntúa ni recomienda propiedades; el matching es por reglas (§6.6).
-4. Proveedor con términos de no-entrenamiento sobre los datos; se envía el mínimo de datos personales; prompts y salidas se registran para auditoría.
-5. Si la IA falla o no está disponible, el flujo sigue con formulario manual.
-
-**Métricas:** % de requerimientos creados por texto vs. formulario · tasa de finalización de cada vía · campos corregidos por la persona (por campo) · tiempo de importación por ficha vs. captura manual.
-
-**Fuera:** chatbot, recomendaciones opacas, valuaciones, autollenado de atributos técnicos.
+4. Proveedor con términos de no-entrenamiento; mínimo de datos personales; prompts y salidas auditados.
+5. Si la IA falla, el flujo sigue con el formulario manual.
 
 ---
 
@@ -245,7 +236,6 @@ Ficha PDF / mensaje ──► Extracción de atributos ──► Vista previa co
 10. Explorar no requiere cuenta.
 11. Matching siempre explicado; sin porcentaje opaco.
 12. Imágenes/textos de terceros solo con licencia; si no, enlace a la fuente.
-13. La IA solo extrae de texto que la persona o la fuente entregó; todo valor extraído requiere confirmación humana y evidencia (§6.11).
 
 ---
 
@@ -327,6 +317,8 @@ No se cobra al inicio: buscar, ver fichas, crear requerimiento, subir inventario
 | 3 Expansión de fuentes | Conectores uno por uno con costo conocido | Tami autoriza cada fuente |
 | 4 Inteligencia | Reportes de demanda/brecha | Solo con volumen que los haga honestos |
 
+**Control semanal de Tami [P]:** demo en vivo con la plataforma y datos reales (nunca láminas), las tres tareas de §5 en su teléfono y las 5 cifras semanales. Aprueba antes de que salga: pantallas (en prototipo), textos públicos, cada fuente antes de encenderla, el aviso de privacidad y cualquier cambio en qué datos se piden o a quién se muestra un requerimiento. Toda petición nueva entra a una sola lista con prioridad; nada se construye «de pasada».
+
 ---
 
 ## 14. Decisiones abiertas [?] (bloqueantes)
@@ -359,6 +351,6 @@ Faltantes señalados por el plan **[P]**: regla anti-salto y asignación de lead
 | Deal → Commission | Cierre atribuido para KPI; cobro por acuerdo fuera del sistema |
 | Admin aprueba propiedades | Operador aprueba **fuentes**, revisa duplicados y disponibilidad |
 | Sin requerimientos ni matching | Requerimiento en 8 pasos + matching explicado |
-| «IA» como post-MVP genérico | IA asistiva acotada: requerimiento en texto libre e importación de PDFs, siempre con confirmación (§6.11) |
+| IA asistiva dentro del MVP (solo PRD web) | IA asistiva en fase posterior (§6.11) |
 
 «First referral wins» sobrevive conceptualmente como **origen inmutable del lead** (regla 9).

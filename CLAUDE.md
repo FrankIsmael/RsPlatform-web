@@ -10,20 +10,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 pnpm dev        # Start dev server on port 3000
 pnpm build      # Production build
 pnpm lint       # Run ESLint
+pnpm test       # node --test 'test/*.test.mjs'
+pnpm gen:types  # regenerate types/api.d.ts from the API OpenAPI
 ```
 
 Package manager is **pnpm** — do not use npm or yarn.
 
-No test runner is configured yet.
+## Layout
 
-## Current State vs AGENTS.md Intent
-
-AGENTS.md describes the target architecture (`src/` layout, axios, Zustand). The project is early-stage and not yet there:
-
-- Pages live at `app/` (root), not `src/app/`. The `@/*` path alias maps to the **repo root** (`./`), not `src/`.
-- **axios is not installed** — add it before writing any API layer code.
-- **Zustand is not installed** — implement auth state with React Context until added.
-- When creating the `src/` directory structure from AGENTS.md, update `tsconfig.json` paths (`@/*` → `./src/*`) and move `app/` accordingly.
+Pages live at `app/` (root), not `src/app/`. The `@/*` path alias maps to the **repo root** (`./`). There is no Zustand; session state comes from `/auth/me` via TanStack Query.
 
 ## Important: Next.js Version
 
