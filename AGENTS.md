@@ -126,7 +126,7 @@ evidence. Do not use markdown TODO lists to track the work.
 1. **The work lives in the log, not in the session.** Start with `ghosty-dev ready --json`, claim one with
    `ghosty-dev claim <n>`, and work only in its worktree (`../<repo>-<n>`, branch `ghosty-dev/<n>-…`).
 2. **Evidence is what gets reviewed.** With CI green, another agent with a clean context reviews the PR
-   (subagent `ghosty-dev-revisor`, or `ghosty-dev review <n>` in another session); you do not grade yourself. Once the review
+   (subagent `ghosty-dev-revisor-web`, or `ghosty-dev review <n>` in another session); you do not grade yourself. Once the review
    has 0 open findings: `ghosty-dev evidence <n> --file evidencia.md`
    (sections «Qué se hizo» (what was done), «Verificación» (verification) with `$ …` commands and their real output, «CI» with the result and link,
    «Preview», «Criterios de aceptación» (acceptance criteria) all checked off). The PR includes `Closes #<n>`; without a review of the current commit and without
