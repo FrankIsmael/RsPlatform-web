@@ -1,13 +1,25 @@
 import type { UserRole } from '../api/types.ts'
 
 export const AUTH_COOKIE_NAME = 'access_token'
-export const DEFAULT_AFTER_LOGIN = '/dashboard'
+export const DEFAULT_AFTER_LOGIN = '/'
 
 // Solo estas zonas pasan por el proxy; /confirmar/[token] y lo público nunca.
 const PROTECTED: ReadonlyArray<{ prefix: string; roles: readonly UserRole[] }> = [
   { prefix: '/panel', roles: ['BROKER', 'OWNER', 'ADMIN'] },
   { prefix: '/backoffice', roles: ['OPERATOR', 'ADMIN'] },
+  { prefix: '/cuenta', roles: ['SEEKER', 'CORPORATE'] },
 ]
+
+const ROLE_HOME: Record<UserRole, string> = {
+  SEEKER: '/cuenta',
+  CORPORATE: '/cuenta',
+  BROKER: '/panel',
+  OWNER: '/panel',
+  OPERATOR: '/backoffice',
+  ADMIN: '/backoffice',
+}
+
+export const homeForRole = (role: UserRole): string => ROLE_HOME[role]
 
 export type RouteDecision = { type: 'next' } | { type: 'redirect'; to: string }
 
@@ -25,6 +37,15 @@ export function safeNextPath(raw: string | null | undefined): string {
   const path = raw.split(/[?#]/)[0]
   if (inZone(path, '/login') || inZone(path, '/register')) return DEFAULT_AFTER_LOGIN
   return raw
+}
+
+// Respeta ?next= solo si es una ruta válida para el rol; si no, lleva a la pantalla de su rol.
+export function resolveAfterLogin(raw: string | null | undefined, role: UserRole | null): string {
+  if (role === null) return safeNextPath(raw)
+  const next = safeNextPath(raw)
+  if (next !== raw) return homeForRole(role)
+  const allowed = rolesFor(next.split(/[?#]/)[0])
+  return allowed === null || allowed.includes(role) ? next : homeForRole(role)
 }
 
 export interface RouteInput {

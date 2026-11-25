@@ -12,11 +12,15 @@ export function useSession() {
   return { user, role: user?.role ?? null, isLoading: query.isLoading, isError: query.isError, isAuthenticated: user !== null }
 }
 
+// Devuelve la sesión recién creada para que la pantalla decida el destino por rol.
 function useAuthMutation(fn: (credentials: AuthCredentials) => Promise<void>) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: fn,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: SESSION_KEY }),
+    mutationFn: async (credentials: AuthCredentials) => {
+      await fn(credentials)
+      return getSession()
+    },
+    onSuccess: (user) => queryClient.setQueryData(SESSION_KEY, user),
   })
 }
 
