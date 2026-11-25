@@ -3,8 +3,6 @@ import Link from 'next/link'
 const LINKS = [
   { label: 'Buscar propiedades', href: '#buscar' },
   { label: 'Describir un requerimiento', href: '#requerimiento' },
-  { label: 'Para brokers y propietarios', href: '/panel' },
-  { label: 'Backoffice', href: '/backoffice' },
   { label: 'Aviso de privacidad', href: '/privacidad' },
   { label: 'Términos', href: '/terminos' },
 ]

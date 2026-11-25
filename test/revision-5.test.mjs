@@ -136,9 +136,10 @@ test('las páginas auth: sin dark:/comunidad, botón desactivado en isPending y 
   }
 })
 
-test('el hook de sesión invalida la sesión tras login/registro y la vacía tras logout', () => {
+test('el hook de sesión renueva la sesión tras login/registro y la vacía tras logout', () => {
   const src = readFileSync('lib/hooks/session.ts', 'utf8')
-  assert.match(src, /invalidateQueries/)
-  assert.match(src, /setQueryData\(SESSION_KEY, null\)/)
+  assert.match(src, /startSession\(queryClient/)
+  assert.match(src, /endSession\(queryClient\)/)
+  assert.match(readFileSync('lib/auth/session-cache.ts', 'utf8'), /setQueryData\(SESSION_KEY, null\)/)
   assert.match(src, /role/)
 })

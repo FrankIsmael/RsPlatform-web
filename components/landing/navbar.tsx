@@ -2,16 +2,21 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import LogoutButton from '@/components/features/logout-button'
+import { useSession } from '@/lib/hooks/session'
+import { toSessionNav } from '@/lib/auth/session-nav'
 
 const NAV_LINKS = [
   { label: 'Buscar propiedades', href: '#buscar' },
   { label: 'Describir un requerimiento', href: '#requerimiento' },
-  { label: 'Para brokers y propietarios', href: '/panel' },
-  { label: 'Backoffice', href: '/backoffice' },
 ]
+
+const DESKTOP_ACTION = 'text-sm font-medium text-forest px-4 py-2 rounded-md hover:bg-forest/5 transition-colors'
+const MOBILE_PRIMARY = 'text-base font-medium text-center text-paper bg-forest py-3 rounded-md'
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false)
+  const sessionNav = toSessionNav(useSession())
 
   return (
     <header className="sticky top-0 z-50 bg-ivory/95 backdrop-blur border-b border-ink/10">
@@ -39,12 +44,19 @@ export default function Navbar() {
         </nav>
 
         <div className="hidden md:flex items-center gap-2">
-          <Link
-            href="/login"
-            className="text-sm font-medium text-forest px-4 py-2 rounded-md hover:bg-forest/5 transition-colors"
-          >
-            Entrar
-          </Link>
+          {sessionNav.status === 'anonymous' && (
+            <Link href="/login" className={DESKTOP_ACTION}>
+              Entrar
+            </Link>
+          )}
+          {sessionNav.status === 'authenticated' && (
+            <>
+              <Link href={sessionNav.home.href} className={DESKTOP_ACTION}>
+                {sessionNav.home.label}
+              </Link>
+              <LogoutButton className={DESKTOP_ACTION} />
+            </>
+          )}
         </div>
 
         <button
@@ -77,13 +89,19 @@ export default function Navbar() {
               {link.label}
             </Link>
           ))}
-          <Link
-            href="/login"
-            onClick={() => setMenuOpen(false)}
-            className="mt-4 text-base font-medium text-center text-paper bg-forest py-3 rounded-md"
-          >
-            Entrar
-          </Link>
+          {sessionNav.status === 'anonymous' && (
+            <Link href="/login" onClick={() => setMenuOpen(false)} className={`mt-4 ${MOBILE_PRIMARY}`}>
+              Entrar
+            </Link>
+          )}
+          {sessionNav.status === 'authenticated' && (
+            <div className="mt-4 flex flex-col gap-2">
+              <Link href={sessionNav.home.href} onClick={() => setMenuOpen(false)} className={MOBILE_PRIMARY}>
+                {sessionNav.home.label}
+              </Link>
+              <LogoutButton className="w-full text-base font-medium text-forest py-3 rounded-md border-2 border-forest" />
+            </div>
+          )}
         </nav>
       )}
     </header>
