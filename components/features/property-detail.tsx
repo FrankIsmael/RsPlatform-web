@@ -17,6 +17,7 @@ export default function PropertyDetail({ id }: { id: string }) {
   const { data: asset, isLoading, isError, refetch } = useAsset(id)
   const { data: sources = [] } = useSources()
   const [contactOpen, setContactOpen] = useState(false)
+  const [leadAction, setLeadAction] = useState<'CONTACT' | 'VISIT'>('CONTACT')
 
   useEffect(() => {
     if (asset) track('property_viewed', { assetId: asset.id })
@@ -137,14 +138,23 @@ export default function PropertyDetail({ id }: { id: string }) {
       {main && (
         <section className="mt-8" aria-label="Contacto">
           {contactOpen ? (
-            <ContactForm assetId={asset.id} listingId={main.id} listingVersion={main.version} />
+            <div>
+              <div className="mb-4 flex gap-2" role="group" aria-label="Tipo de solicitud">
+                {(['CONTACT', 'VISIT'] as const).map((action) => (
+                  <button key={action} type="button" aria-pressed={leadAction === action} onClick={() => setLeadAction(action)} className={`rounded-full border px-4 py-2 text-sm font-semibold ${leadAction === action ? 'border-forest bg-forest text-paper' : 'border-ink/20 text-ink'}`}>
+                    {action === 'VISIT' ? 'Solicitar visita' : 'Solicitar contacto'}
+                  </button>
+                ))}
+              </div>
+              <ContactForm key={leadAction} action={leadAction} assetId={asset.id} listingId={main.id} listingVersion={main.version} />
+            </div>
           ) : (
             <button
               type="button"
               onClick={() => setContactOpen(true)}
               className="w-full rounded-md bg-forest px-6 py-3 text-base font-semibold text-paper hover:bg-forest-deep"
             >
-              Solicitar contacto
+              Solicitar contacto o visita
             </button>
           )}
         </section>

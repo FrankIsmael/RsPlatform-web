@@ -65,6 +65,7 @@ const STAGES: Record<string, LeadStage> = {
 }
 
 const ORIGINS: Record<string, LeadOrigin> = {
+  VISIT: 'VISIT',
   REQUIREMENT: 'REQUIREMENT_MATCH',
   MATCH: 'REQUIREMENT_MATCH',
   WHATSAPP: 'WHATSAPP',

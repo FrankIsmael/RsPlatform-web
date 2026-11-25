@@ -106,7 +106,7 @@ export interface Match {
   unmet: Criterion[]
 }
 
-export type LeadOrigin = 'CONTACT' | 'REQUIREMENT_MATCH' | 'WHATSAPP'
+export type LeadOrigin = 'CONTACT' | 'VISIT' | 'REQUIREMENT_MATCH' | 'WHATSAPP'
 
 export type LeadStage =
   | 'NEW'
