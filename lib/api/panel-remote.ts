@@ -1,6 +1,6 @@
 import type { AxiosInstance } from 'axios'
 import { getSession } from './auth.api.ts'
-import { http } from './http.ts'
+import { ApiError, http, toApiError } from './http.ts'
 import type {
   AssetType,
   AssignedLead,
@@ -55,13 +55,13 @@ function toListing(row: Record<string, unknown>): PanelListing | null {
 const STAGES: Record<string, LeadStage> = {
   NEW: 'NEW',
   CONTACTED: 'CONTACTED',
-  QUALIFIED: 'CONTACTED',
-  VISIT: 'VISIT_SCHEDULED',
-  PROPOSAL: 'NEGOTIATING',
-  NEGOTIATION: 'NEGOTIATING',
+  QUALIFIED: 'QUALIFIED',
+  VISIT: 'VISIT',
+  PROPOSAL: 'PROPOSAL',
+  NEGOTIATION: 'NEGOTIATION',
   WON: 'WON',
   LOST: 'LOST',
-  NOT_VIABLE: 'LOST',
+  NOT_VIABLE: 'NOT_VIABLE',
 }
 
 const ORIGINS: Record<string, LeadOrigin> = {
@@ -104,6 +104,33 @@ export async function getRemoteListings(client: AxiosInstance = http()): Promise
 export async function getRemoteLeads(client: AxiosInstance = http()): Promise<AssignedLead[]> {
   const { data } = await client.get<unknown>('/panel/leads')
   return collect(data, toLead)
+}
+
+export interface LeadClosing {
+  amount: number
+  closedAt?: string
+}
+
+export async function transitionRemoteLead(
+  leadId: string,
+  stage: LeadStage,
+  closing?: LeadClosing,
+  client: AxiosInstance = http(),
+): Promise<LeadStage> {
+  const body: Record<string, unknown> = { to: stage }
+  if (stage === 'WON') {
+    if (!closing || !(closing.amount > 0)) throw new Error('Indica el monto de cierre.')
+    body.closed_amount = closing.amount
+    body.closed_at = closing.closedAt ?? new Date().toISOString()
+  }
+  try {
+    const { data } = await client.post<unknown>(`/leads/${encodeURIComponent(leadId)}/transition`, body)
+    return isRecord(data) && typeof data.status === 'string' ? (STAGES[data.status] ?? stage) : stage
+  } catch (error) {
+    const apiError = toApiError(error)
+    if (apiError.status === 409) throw new ApiError(409, 'Ese cambio de etapa no es válido o el lead ya cambió. Actualiza e intenta de nuevo.')
+    throw apiError
+  }
 }
 
 export interface RemoteAvailability {

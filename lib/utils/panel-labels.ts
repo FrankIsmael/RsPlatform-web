@@ -3,10 +3,13 @@ import type { AvailabilityOutcome, LeadOrigin, LeadStage, PanelRole } from '../a
 export const STAGE_LABELS: Record<LeadStage, string> = {
   NEW: 'Nuevo',
   CONTACTED: 'Contactado',
-  VISIT_SCHEDULED: 'Visita agendada',
-  NEGOTIATING: 'En negociación',
-  WON: 'Cerrado',
-  LOST: 'Descartado',
+  QUALIFIED: 'Calificado',
+  VISIT: 'Visita',
+  PROPOSAL: 'Propuesta',
+  NEGOTIATION: 'En negociación',
+  WON: 'Ganado',
+  LOST: 'Perdido',
+  NOT_VIABLE: 'No viable',
 }
 
 export const ORIGIN_LABELS: Record<LeadOrigin, string> = {

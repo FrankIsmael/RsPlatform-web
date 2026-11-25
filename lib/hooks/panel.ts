@@ -13,6 +13,7 @@ import {
   updateLeadStage,
 } from '../api/panel.api.ts'
 import { track } from '../analytics.ts'
+import type { LeadClosing } from '../api/panel-remote.ts'
 import type { AvailabilityOutcome, LeadStage } from '../api/types.ts'
 
 export const usePanelProfile = () =>
@@ -46,7 +47,7 @@ export function useConfirmMyListing() {
 export function useUpdateLeadStage() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ leadId, stage }: { leadId: string; stage: LeadStage }) => updateLeadStage(leadId, stage),
+    mutationFn: ({ leadId, stage, closing }: { leadId: string; stage: LeadStage; closing?: LeadClosing }) => updateLeadStage(leadId, stage, closing),
     onSuccess: (lead) => {
       if (lead.stage === 'CONTACTED') track('lead_contacted', { leadId: lead.id, listingId: lead.listingId })
       void qc.invalidateQueries({ queryKey: ['panel', 'leads'] })

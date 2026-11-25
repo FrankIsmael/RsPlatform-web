@@ -108,7 +108,16 @@ export interface Match {
 
 export type LeadOrigin = 'CONTACT' | 'REQUIREMENT_MATCH' | 'WHATSAPP'
 
-export type LeadStage = 'NEW' | 'CONTACTED' | 'VISIT_SCHEDULED' | 'NEGOTIATING' | 'WON' | 'LOST'
+export type LeadStage =
+  | 'NEW'
+  | 'CONTACTED'
+  | 'QUALIFIED'
+  | 'VISIT'
+  | 'PROPOSAL'
+  | 'NEGOTIATION'
+  | 'WON'
+  | 'LOST'
+  | 'NOT_VIABLE'
 
 export interface LeadInput {
   name: string

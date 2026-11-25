@@ -1,7 +1,8 @@
 import { DEMO_IMPORT_CSV, DEMO_PANEL_PROFILE } from './demo-data.ts'
 import { assertMockSource, dataSource, demoStore } from './demo-instance.ts'
 import { commitRemoteImport, previewRemoteImport } from './ingestion.api.ts'
-import { confirmRemoteAvailability, getRemoteLeads, getRemoteListings, getRemoteProfile } from './panel-remote.ts'
+import { confirmRemoteAvailability, getRemoteLeads, getRemoteListings, getRemoteProfile, transitionRemoteLead } from './panel-remote.ts'
+import type { LeadClosing } from './panel-remote.ts'
 import {
   commitCsvImport,
   confirmOwnListing,
@@ -47,8 +48,13 @@ export async function getAssignedLeads(): Promise<AssignedLead[]> {
   return structuredClone(listAssignedLeads(demoStore(), DEMO_PANEL_PROFILE))
 }
 
-export async function updateLeadStage(leadId: string, stage: LeadStage): Promise<AssignedLead> {
-  if (dataSource() === 'api') throw new Error('El cambio de etapa aún no está disponible.')
+export async function updateLeadStage(leadId: string, stage: LeadStage, closing?: LeadClosing): Promise<AssignedLead> {
+  if (dataSource() === 'api') {
+    const lead = (await getRemoteLeads()).find((l) => l.id === leadId)
+    if (!lead) throw new Error('Lead no encontrado')
+    const done = await transitionRemoteLead(leadId, stage, closing)
+    return { ...lead, stage: done, stageUpdatedAt: new Date().toISOString() }
+  }
   return structuredClone(setLeadStage(demoStore(), DEMO_PANEL_PROFILE, leadId, stage))
 }
 
