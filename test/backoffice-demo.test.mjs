@@ -6,6 +6,10 @@ import {
 } from '../lib/api/backoffice.api.ts'
 import { getAssets, getAsset, getSources, resetDemoStore } from '../lib/api/inventory.api.ts'
 import { OPS_QUEUES } from '../lib/api/backoffice-store.ts'
+import { createDemoStore } from '../lib/api/demo-store.ts'
+import { applyOpsCaseAction } from '../lib/api/backoffice-store.ts'
+import { listAssignedLeads, setLeadStage } from '../lib/api/panel-store.ts'
+import { DEMO_PANEL_PROFILE } from '../lib/api/demo-data.ts'
 import { formatDate, formatDecisionStamp } from '../lib/utils/listing-format.ts'
 
 const allListingIds = async () => (await getAssets()).flatMap((a) => a.listings.map((l) => l.id))
@@ -122,4 +126,69 @@ test('todo el backoffice funciona sin red', async () => {
 test('la decisión sin decidedBy (modo api) muestra solo la fecha', () => {
   assert.equal(formatDecisionStamp(null, '2026-03-05T10:00:00Z'), formatDate('2026-03-05T10:00:00Z'))
   assert.equal(formatDecisionStamp('Ana', '2026-03-05T10:00:00Z'), `Ana, ${formatDate('2026-03-05T10:00:00Z')}`)
+})
+
+const T0 = new Date('2026-11-24T10:00:00Z')
+const T1 = new Date('2026-11-25T10:00:00Z')
+
+function storeWithPendingLead() {
+  const store = createDemoStore()
+  store.leads.push({
+    id: 'lead-p', name: 'Pendiente SA', channel: 'p@example.com', assetId: 'a-nave-cuautitlan', listingId: 'l-nave-cuautitlan-1',
+    origin: 'WHATSAPP', stage: 'NEW', listingVersion: 3, createdAt: '2026-11-20T10:00:00.000Z', stageUpdatedAt: '2026-11-20T10:00:00.000Z',
+    review: 'PENDING', reviewedAt: null,
+  })
+  store.opsCases.push({
+    id: 'ops-p', queue: 'LEADS', status: 'PENDING', title: 't', detail: 'd', listingId: 'l-nave-cuautitlan-1', leadId: 'lead-p',
+    createdAt: '2026-11-20T10:00:00.000Z', decidedAt: null, decidedBy: null,
+  })
+  return store
+}
+const inPanel = (store) => listAssignedLeads(store, DEMO_PANEL_PROFILE).some((l) => l.id === 'lead-p')
+
+test('un lead pendiente no sale en el panel hasta calificarlo; al calificarlo queda NEW con fecha y origen intactos', () => {
+  const store = storeWithPendingLead()
+  assert.equal(inPanel(store), false)
+  applyOpsCaseAction(store, 'ops-p', 'QUALIFY', T0)
+  const lead = store.leads.find((l) => l.id === 'lead-p')
+  assert.equal(lead.stage, 'NEW')
+  assert.equal(lead.review, 'QUALIFIED')
+  assert.equal(lead.reviewedAt, T0.toISOString())
+  assert.equal(lead.origin, 'WHATSAPP')
+  assert.equal(lead.listingVersion, 3)
+  assert.equal(lead.listingId, 'l-nave-cuautitlan-1')
+  assert.equal(inPanel(store), true)
+  assert.equal(store.leads.filter((l) => l.id === 'lead-p').length, 1)
+})
+
+test('calificar dos veces no cambia la fecha original ni duplica el lead', () => {
+  const store = storeWithPendingLead()
+  const n = store.leads.length
+  applyOpsCaseAction(store, 'ops-p', 'QUALIFY', T0)
+  assert.throws(() => applyOpsCaseAction(store, 'ops-p', 'QUALIFY', T1), /ya tiene una decisión/)
+  assert.equal(store.leads.find((l) => l.id === 'lead-p').reviewedAt, T0.toISOString())
+  assert.equal(store.leads.length, n)
+})
+
+test('marcar spam deja el lead LOST con fecha y fuera del panel', () => {
+  const store = storeWithPendingLead()
+  applyOpsCaseAction(store, 'ops-p', 'MARK_SPAM', T0)
+  const lead = store.leads.find((l) => l.id === 'lead-p')
+  assert.equal(lead.stage, 'LOST')
+  assert.equal(lead.review, 'SPAM')
+  assert.equal(lead.reviewedAt, T0.toISOString())
+  assert.equal(lead.stageUpdatedAt, T0.toISOString())
+  assert.equal(inPanel(store), false)
+  assert.throws(() => setLeadStage(store, DEMO_PANEL_PROFILE, 'lead-p', 'CONTACTED'), /no encontrado/)
+})
+
+test('marcar spam un lead que el broker ya movió no pierde su historial', () => {
+  const store = storeWithPendingLead()
+  const lead = store.leads.find((l) => l.id === 'lead-p')
+  lead.review = 'QUALIFIED'
+  setLeadStage(store, DEMO_PANEL_PROFILE, 'lead-p', 'NEGOTIATION', T0)
+  applyOpsCaseAction(store, 'ops-p', 'MARK_SPAM', T1)
+  assert.equal(lead.stage, 'NEGOTIATION')
+  assert.equal(lead.stageUpdatedAt, T0.toISOString())
+  assert.equal(inPanel(store), true)
 })
