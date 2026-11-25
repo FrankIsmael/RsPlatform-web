@@ -1,4 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query'
+import type { SessionUser } from '../api/types.ts'
 
 export const SESSION_KEY = ['session'] as const
 
@@ -13,4 +14,16 @@ export async function endSession(queryClient: QueryClient): Promise<void> {
   queryClient.setQueryData(SESSION_KEY, null)
   clearAccountCache(queryClient)
   queryClient.getMutationCache().clear()
+}
+
+// Se borra también la sesión anterior: sin observadores, invalidarla no la vuelve a pedir,
+// y si /auth/me falla no debe quedar la cuenta de antes.
+export async function startSession(
+  queryClient: QueryClient,
+  fetchSession: () => Promise<SessionUser | null>,
+): Promise<SessionUser | null> {
+  await queryClient.cancelQueries({ queryKey: SESSION_KEY })
+  clearAccountCache(queryClient)
+  queryClient.removeQueries({ queryKey: SESSION_KEY })
+  return queryClient.fetchQuery({ queryKey: SESSION_KEY, queryFn: fetchSession, staleTime: 0 })
 }

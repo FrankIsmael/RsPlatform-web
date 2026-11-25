@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getSession, login, logout, register, type AuthCredentials } from '../api/auth.api.ts'
-import { SESSION_KEY, clearAccountCache, endSession } from '../auth/session-cache.ts'
+import { SESSION_KEY, endSession, startSession } from '../auth/session-cache.ts'
 
 export { SESSION_KEY }
 
@@ -19,12 +19,7 @@ function useAuthMutation(fn: (credentials: AuthCredentials) => Promise<void>) {
   return useMutation({
     mutationFn: async (credentials: AuthCredentials) => {
       await fn(credentials)
-      return getSession()
-    },
-    // La sesión anterior pudo vencer sin pasar por «Cerrar sesión».
-    onSuccess: () => {
-      clearAccountCache(queryClient)
-      return queryClient.invalidateQueries({ queryKey: SESSION_KEY })
+      return startSession(queryClient, () => getSession())
     },
   })
 }

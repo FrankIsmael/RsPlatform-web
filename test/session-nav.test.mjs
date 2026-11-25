@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { MutationObserver, QueryClient, QueryObserver } from '@tanstack/react-query'
 import { toSessionNav } from '../lib/auth/session-nav.ts'
-import { SESSION_KEY, clearAccountCache, endSession } from '../lib/auth/session-cache.ts'
+import { SESSION_KEY, clearAccountCache, endSession, startSession } from '../lib/auth/session-cache.ts'
 import { createHttp, ApiError } from '../lib/api/http.ts'
 import { getSession, logout } from '../lib/api/auth.api.ts'
 
@@ -120,4 +120,21 @@ test('al iniciar sesión se descartan los datos de una sesión vencida', () => {
   clearAccountCache(client)
   for (const key of PRIVATE_KEYS) assert.equal(client.getQueryData(key), undefined, key.join('/'))
   assert.deepEqual(client.getQueryData(SESSION_KEY), user('BROKER'))
+})
+
+test('tras login el caché ya tiene la cuenta nueva, aunque nadie observe la sesión', async () => {
+  for (const previous of [null, user('ADMIN')]) {
+    const client = signedInClient()
+    client.setQueryData(SESSION_KEY, previous)
+    const next = { id: '2', email: 'c@d.com', role: 'SEEKER' }
+    assert.deepEqual(await startSession(client, async () => next), next)
+    assert.deepEqual(client.getQueryData(SESSION_KEY), next)
+    for (const key of PRIVATE_KEYS) assert.equal(client.getQueryData(key), undefined, key.join('/'))
+  }
+})
+
+test('si /auth/me falla tras login no queda la cuenta anterior', async () => {
+  const client = signedInClient()
+  await assert.rejects(startSession(client, () => getSession(fakeApi(500).h)), ApiError)
+  assert.equal(client.getQueryData(SESSION_KEY), undefined)
 })
