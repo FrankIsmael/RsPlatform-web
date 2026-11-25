@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import { MAX_NOTE_LENGTH } from '@/lib/api/backoffice-remote'
-import { isRemoteBackoffice } from '@/lib/api/backoffice.api'
 import { useDecideSource, useSourceQueue } from '@/lib/hooks/backoffice'
 import {
   backofficeErrorMessage,
@@ -19,7 +18,6 @@ export default function SourceQueue() {
   const { data: sources, isLoading, isError, error, refetch } = useSourceQueue()
   const decide = useDecideSource()
   const [notes, setNotes] = useState<Record<string, string>>({})
-  const remote = isRemoteBackoffice()
   return (
     <section id="cola-fuentes" aria-labelledby="titulo-fuentes" className="scroll-mt-4">
       <h2 id="titulo-fuentes" className="text-xl font-semibold text-ink">Fuentes</h2>
@@ -47,7 +45,7 @@ export default function SourceQueue() {
                       {s.url ? <a href={s.url} target="_blank" rel="noreferrer noopener" className="text-forest underline">{s.url}</a> : 'No proporcionado'}
                     </dd>
                   </dl>
-                  {remote && SOURCE_ACTIONS_BY_STATUS[s.status].length > 0 && (
+                  {SOURCE_ACTIONS_BY_STATUS[s.status].length > 0 && (
                     <label className="mt-3 block text-sm text-ink">
                       Nota del operador (opcional, texto plano, hasta {MAX_NOTE_LENGTH} caracteres)
                       <textarea

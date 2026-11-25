@@ -1,15 +1,11 @@
 'use client'
 
 import { useState } from 'react'
-import { useForm } from 'react-hook-form'
-import { useConfirmImport, useLoadSampleCsv, usePreviewImport } from '@/lib/hooks/panel'
+import { useConfirmImport, usePreviewImport } from '@/lib/hooks/panel'
 import type { ImportRow } from '@/lib/api/types'
-import { dataSource } from '@/lib/api/demo-instance'
-import { csvImportSchema, type CsvImportValues } from '@/lib/utils/forms'
 import { displayFileName, validateImportFile } from '@/lib/utils/import-file'
 import { formatArea, formatPrice } from '@/lib/utils/listing-format'
 import { OPERATION_LABELS, TYPE_LABELS } from '@/lib/utils/search-filters'
-import { zodResolver } from '@/lib/utils/zod-resolver'
 
 const STATUS_TEXT: Record<ImportRow['status'], string> = {
   VALID: 'Válida',
@@ -28,31 +24,9 @@ const STATUS_STYLE: Record<ImportRow['status'], string> = {
 export default function CsvImport() {
   const preview = usePreviewImport()
   const commit = useConfirmImport()
-  const sample = useLoadSampleCsv()
-  // El CSV exacto de la vista previa: confirmar publica eso, no lo que se haya editado después.
-  const [previewedCsv, setPreviewedCsv] = useState<string | null>(null)
-  const apiMode = dataSource() === 'api'
   const [file, setFile] = useState<File | null>(null)
   const [fileError, setFileError] = useState<string | null>(null)
   const [previewedFile, setPreviewedFile] = useState<File | null>(null)
-
-  const { register, handleSubmit, setValue, formState: { errors } } = useForm<CsvImportValues>({
-    resolver: zodResolver(csvImportSchema),
-    defaultValues: { csv: '' },
-  })
-
-  const csvField = register('csv', {
-    onChange: () => {
-      setPreviewedCsv(null)
-      preview.reset()
-      commit.reset()
-    },
-  })
-
-  const onPreview = handleSubmit(({ csv }) => {
-    commit.reset()
-    preview.mutate(csv, { onSuccess: () => setPreviewedCsv(csv), onError: () => setPreviewedCsv(null) })
-  })
 
   const onPickFile = (picked: File | undefined) => {
     setPreviewedFile(null)
@@ -73,24 +47,6 @@ export default function CsvImport() {
     if (previewedFile && !commit.isPending && !commit.isSuccess) commit.mutate(previewedFile)
   }
 
-  const loadSample = () =>
-    sample.mutate(undefined, {
-      onSuccess: (csv) => {
-        setValue('csv', csv, { shouldValidate: true })
-        setPreviewedCsv(null)
-        preview.reset()
-        commit.reset()
-      },
-    })
-
-  const onFile = async (file: File | undefined) => {
-    if (!file) return
-    setValue('csv', await file.text(), { shouldValidate: true })
-    setPreviewedCsv(null)
-    preview.reset()
-    commit.reset()
-  }
-
   const data = preview.data
   const done = commit.isSuccess
 
@@ -102,8 +58,7 @@ export default function CsvImport() {
         Las propiedades residenciales se descartan.
       </p>
 
-      {apiMode ? (
-        <div className="mt-3 space-y-3 rounded-xl border border-ink/10 bg-paper p-4">
+      <div className="mt-3 space-y-3 rounded-xl border border-ink/10 bg-paper p-4">
           <label className="block text-sm text-ink">
             Archivo .csv o .xlsx (máximo 5 MB)
             <input
@@ -121,35 +76,6 @@ export default function CsvImport() {
           </button>
           {preview.isError && <p role="alert" className="text-sm text-red-800">{preview.error.message}</p>}
         </div>
-      ) : (
-      <form onSubmit={onPreview} noValidate className="mt-3 space-y-3 rounded-xl border border-ink/10 bg-paper p-4">
-        <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={loadSample} disabled={sample.isPending} className="rounded-md border border-forest px-3 py-1.5 text-sm font-semibold text-forest hover:bg-forest hover:text-paper disabled:opacity-50">
-            Usar CSV de ejemplo
-          </button>
-          <label className="rounded-md border border-ink/20 px-3 py-1.5 text-sm text-ink hover:border-forest">
-            Subir archivo .csv
-            <input type="file" accept=".csv,text/csv" className="sr-only" onChange={(e) => onFile(e.target.files?.[0])} />
-          </label>
-        </div>
-        {sample.isError && <p role="alert" className="text-sm text-red-800">No pudimos cargar el CSV de ejemplo.</p>}
-        <label className="block text-sm text-ink">
-          Contenido del CSV
-          <textarea
-            {...csvField}
-            rows={8}
-            spellCheck={false}
-            aria-invalid={!!errors.csv}
-            className="mt-1 w-full rounded-md border border-ink/15 bg-paper px-3 py-2 font-mono text-sm text-ink focus:border-forest focus:outline-none"
-          />
-          {errors.csv && <span role="alert" className="mt-1 block text-sm text-red-800">{errors.csv.message}</span>}
-        </label>
-        <button type="submit" disabled={preview.isPending} className="rounded-md bg-forest px-4 py-2.5 font-semibold text-paper hover:bg-forest-deep disabled:opacity-50">
-          {preview.isPending ? 'Revisando…' : 'Ver vista previa'}
-        </button>
-        {preview.isError && <p role="alert" className="text-sm text-red-800">{preview.error.message}</p>}
-      </form>
-      )}
 
       {data && (
         <div className="mt-4 space-y-3" aria-live="polite">
@@ -183,8 +109,8 @@ export default function CsvImport() {
           {!done && (
             <button
               type="button"
-              disabled={data.validCount === 0 || commit.isPending || (apiMode ? previewedFile === null : previewedCsv === null)}
-              onClick={() => (apiMode ? confirmFile() : previewedCsv !== null && commit.mutate(previewedCsv))}
+              disabled={data.validCount === 0 || commit.isPending || previewedFile === null}
+              onClick={confirmFile}
               className="rounded-md bg-forest px-4 py-2.5 font-semibold text-paper hover:bg-forest-deep disabled:opacity-50"
             >
               {commit.isPending ? 'Publicando…' : `Confirmar carga de ${data.validCount} ${data.validCount === 1 ? 'fila válida' : 'filas válidas'}`}

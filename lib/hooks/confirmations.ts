@@ -1,7 +1,6 @@
 'use client'
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { confirmAvailability, getConfirmationTarget } from '../api/inventory.api.ts'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { track } from '../analytics.ts'
 import type { AvailabilityOutcome, ConfirmationInput, ConfirmationResult } from '../api/types.ts'
 
@@ -10,12 +9,9 @@ export interface ConfirmAnswer {
   newPrice?: number
 }
 
-export const useConfirmationTarget = (token: string) =>
-  useQuery({ queryKey: ['confirmation', token], queryFn: () => getConfirmationTarget(token) })
-
 export const useConfirmAvailability = (
   token: string,
-  submit: (input: ConfirmationInput) => Promise<ConfirmationResult> = confirmAvailability,
+  submit: (input: ConfirmationInput) => Promise<ConfirmationResult>,
 ) => {
   const queryClient = useQueryClient()
   return useMutation({

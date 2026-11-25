@@ -7,7 +7,7 @@ import {
   MAX_NOTE_LENGTH, sanitizeNote,
 } from '../lib/api/backoffice-remote.ts'
 import { backofficeErrorMessage, CONFLICT_MESSAGE, FORBIDDEN_MESSAGE, isForbidden } from '../lib/utils/backoffice-labels.ts'
-import { applyOpsAction, getOpsQueue } from '../lib/api/backoffice.api.ts'
+import { applyOpsAction } from '../lib/api/backoffice.api.ts'
 
 function fakeApi(handlers) {
   const calls = []
@@ -89,14 +89,8 @@ test('decidir duplicado, fuente y casos llaman a su endpoint', async () => {
   await assert.rejects(applyRemoteOpsAction('REPORTS', 'r1', 'WITHDRAW', client), /no existe en esta cola/)
 })
 
-test('con NEXT_PUBLIC_DATA_SOURCE=api la fachada exige la cola y no toca el demo', async () => {
-  process.env.NEXT_PUBLIC_DATA_SOURCE = 'api'
-  try {
-    await assert.rejects(applyOpsAction('c1', 'RESOLVE'), /Falta la cola/)
-  } finally {
-    delete process.env.NEXT_PUBLIC_DATA_SOURCE
-  }
-  assert.ok((await getOpsQueue('LEADS')).length >= 1)
+test('la fachada exige la cola del caso', () => {
+  assert.throws(() => applyOpsAction('c1', 'RESOLVE'), /Falta la cola/)
 })
 
 // Respuesta de error del API simulada, como la que lanza axios.

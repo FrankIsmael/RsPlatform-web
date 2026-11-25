@@ -35,7 +35,7 @@ export interface Listing {
   id: string
   assetId: string
   sourceId: string
-  // Solo el detalle del API trae el nombre; la demo lo resuelve con getSources.
+  // Solo el detalle del API trae el nombre.
   sourceName?: string
   operation: Operation
   price: number | null
@@ -128,12 +128,8 @@ export interface LeadInput {
   listingVersion?: number
 }
 
-export type LeadReview = 'PENDING' | 'QUALIFIED' | 'SPAM'
-
 export interface Lead extends LeadInput {
   id: string
-  review?: LeadReview
-  reviewedAt?: string | null
   origin: LeadOrigin
   stage: LeadStage
   listingVersion: number
@@ -165,7 +161,7 @@ export type TokenInspection =
 
 export type PanelRole = 'BROKER' | 'OWNER'
 
-// Perfil de ejemplo del panel demo; en producción sale del JWT.
+// Perfil del panel; sale del JWT.
 export interface PanelProfile {
   id: string
   name: string

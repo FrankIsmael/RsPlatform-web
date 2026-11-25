@@ -124,18 +124,14 @@ test('un teléfono va como contact_phone y sin versión conocida no se manda lis
   assert.equal(body.origin_action, 'CONTACT')
 })
 
-test('con NEXT_PUBLIC_DATA_SOURCE=api las funciones públicas usan el API, no la demo', async () => {
-  const prev = process.env.NEXT_PUBLIC_DATA_SOURCE
+test('las funciones públicas usan el API', async () => {
   const prevUrl = process.env.NEXT_PUBLIC_API_URL
-  process.env.NEXT_PUBLIC_DATA_SOURCE = 'api'
   process.env.NEXT_PUBLIC_API_URL = 'http://127.0.0.1:1'
   try {
     await assert.rejects(getAssets(), (e) => e.name === 'ApiError' && e.status === null)
     await assert.rejects(getAsset(ASSET), (e) => e.name === 'ApiError')
     await assert.rejects(createLead({ name: 'Ana', channel: 'a@b.co', assetId: ASSET, listingId: LISTING }), (e) => e.name === 'ApiError')
   } finally {
-    if (prev === undefined) delete process.env.NEXT_PUBLIC_DATA_SOURCE
-    else process.env.NEXT_PUBLIC_DATA_SOURCE = prev
     if (prevUrl === undefined) delete process.env.NEXT_PUBLIC_API_URL
     else process.env.NEXT_PUBLIC_API_URL = prevUrl
   }

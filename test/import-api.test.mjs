@@ -3,7 +3,6 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHttp } from '../lib/api/http.ts'
 import { commitRemoteImport, previewRemoteImport } from '../lib/api/ingestion.api.ts'
-import { confirmImport, previewImport } from '../lib/api/panel.api.ts'
 import { MAX_IMPORT_BYTES, displayFileName, validateImportFile } from '../lib/utils/import-file.ts'
 
 function fakeApi(responses) {
@@ -80,16 +79,4 @@ test('el cliente rechaza archivo vacío, grande o de otro formato con mensaje', 
   assert.match(validateImportFile({ name: 'a.csv.exe', size: 10 }), /\.csv o \.xlsx/)
   assert.equal(validateImportFile({ name: 'a.CSV', size: MAX_IMPORT_BYTES }), null)
   assert.equal(validateImportFile({ name: 'a.xlsx', size: 10 }), null)
-})
-
-test('en modo api un texto no es archivo', async () => {
-  const prev = process.env.NEXT_PUBLIC_DATA_SOURCE
-  try {
-    process.env.NEXT_PUBLIC_DATA_SOURCE = 'api'
-    await assert.rejects(previewImport('a,b\n1,2'), /archivo/)
-    await assert.rejects(confirmImport('a,b\n1,2'), /archivo/)
-  } finally {
-    if (prev === undefined) delete process.env.NEXT_PUBLIC_DATA_SOURCE
-    else process.env.NEXT_PUBLIC_DATA_SOURCE = prev
-  }
 })

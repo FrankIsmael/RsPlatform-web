@@ -1,0 +1,67 @@
+import type { Asset, Attribute, AttributeKey, Criterion, Match, Requirement } from '../api/types.ts'
+
+const ATTRIBUTE_LABELS: Record<AttributeKey, string> = {
+  CLEAR_HEIGHT_M: 'Altura libre',
+  LOADING_DOCKS: 'Andenes',
+  POWER_KVA: 'Potencia',
+  PARKING_SPACES: 'Estacionamientos',
+  ZONING: 'Uso de suelo',
+  RAIL_ACCESS: 'Acceso a ferrocarril',
+}
+
+const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+
+function attributeVerdict(attr: Attribute | undefined): 'confirmed' | 'unknown' | 'unmet' {
+  if (!attr || attr.state !== 'PROVIDED' || attr.value === null) return 'unknown'
+  return attr.value === false ? 'unmet' : 'confirmed'
+}
+
+export function matchRequirement(req: Requirement, assets: Asset[]): Match[] {
+  const matches: Match[] = []
+  for (const asset of assets) {
+    const listing =
+      (req.operation && asset.listings.find((l) => l.operation === req.operation)) ?? asset.listings[0] ?? null
+    const confirmed: Criterion[] = []
+    const unknown: Criterion[] = []
+    const unmet: Criterion[] = []
+    const put = (verdict: 'confirmed' | 'unknown' | 'unmet', c: Criterion) =>
+      (verdict === 'confirmed' ? confirmed : verdict === 'unknown' ? unknown : unmet).push(c)
+
+    if (req.type) put(asset.type === req.type ? 'confirmed' : 'unmet', { key: 'TYPE', label: 'Tipo de propiedad' })
+    if (req.operation)
+      put(asset.listings.some((l) => l.operation === req.operation) ? 'confirmed' : 'unmet', {
+        key: 'OPERATION',
+        label: 'Operación',
+      })
+    if (req.zone)
+      put(same(asset.zone, req.zone) || same(asset.corridor, req.zone) ? 'confirmed' : 'unmet', {
+        key: 'ZONE',
+        label: 'Zona',
+      })
+    if (req.minAreaM2 !== null || req.maxAreaM2 !== null) {
+      const area = asset.areaM2
+      const ok = area !== null && (req.minAreaM2 === null || area >= req.minAreaM2) && (req.maxAreaM2 === null || area <= req.maxAreaM2)
+      put(area === null ? 'unknown' : ok ? 'confirmed' : 'unmet', { key: 'AREA', label: 'Superficie' })
+    }
+    if (req.budget !== null) {
+      const price = listing?.price ?? null
+      put(price === null ? 'unknown' : price <= req.budget ? 'confirmed' : 'unmet', { key: 'BUDGET', label: 'Presupuesto' })
+    }
+    for (const key of req.essentials) {
+      put(attributeVerdict(asset.attributes.find((a) => a.key === key)), { key, label: ATTRIBUTE_LABELS[key] })
+    }
+
+    const totalRequired = confirmed.length + unknown.length + unmet.length
+    if (totalRequired === 0 || unmet.length === totalRequired) continue
+    matches.push({
+      requirementId: req.id,
+      assetId: asset.id,
+      listingId: listing?.id ?? null,
+      totalRequired,
+      confirmed,
+      unknown,
+      unmet,
+    })
+  }
+  return matches.sort((a, b) => b.confirmed.length - a.confirmed.length || a.unmet.length - b.unmet.length)
+}

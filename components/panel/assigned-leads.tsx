@@ -2,9 +2,8 @@
 
 import { useState } from 'react'
 import { useAssignedLeads, useUpdateLeadStage } from '@/lib/hooks/panel'
-import { LEAD_TRANSITIONS } from '@/lib/api/panel-store'
 import type { LeadStage } from '@/lib/api/types'
-import { ORIGIN_LABELS, STAGE_LABELS } from '@/lib/utils/panel-labels'
+import { LEAD_TRANSITIONS, ORIGIN_LABELS, STAGE_LABELS } from '@/lib/utils/panel-labels'
 import { formatDate } from '@/lib/utils/listing-format'
 
 export default function AssignedLeads() {

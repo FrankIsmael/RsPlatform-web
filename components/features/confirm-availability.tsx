@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { useConfirmAvailability, useConfirmationTarget } from '@/lib/hooks/confirmations'
+import { useConfirmAvailability } from '@/lib/hooks/confirmations'
 import type { AvailabilityOutcome, ConfirmationInput, ConfirmationResult, Listing, TokenInspection } from '@/lib/api/types'
 import type { RemoteInspection } from '@/lib/api/confirm-remote'
 import { parseConfirmedPrice } from '@/lib/utils/confirm-price'
@@ -34,12 +34,6 @@ function ListingSummary({ title, listing }: { title: string; listing: Listing })
 
 type ViewTarget = TokenInspection | Exclude<RemoteInspection, { status: 'ERROR' }>
 type Confirm = ReturnType<typeof useConfirmAvailability>
-
-function LoadingSkeleton() {
-  return <div className="animate-pulse space-y-4" aria-busy="true" aria-label="Revisando el enlace">
-    <div className="h-8 w-2/3 rounded bg-ink/10" /><div className="h-32 rounded bg-ink/10" /><div className="h-12 rounded bg-ink/10" />
-  </div>
-}
 
 function LinkError({ onRetry }: { onRetry: () => void }) {
   return (
@@ -168,14 +162,6 @@ function ConfirmView({ target, confirm }: { target: ViewTarget; confirm: Confirm
   )
 }
 
-function DemoConfirm({ token }: { token: string }) {
-  const { data: target, isLoading, isError, refetch } = useConfirmationTarget(token)
-  const confirm = useConfirmAvailability(token)
-  if (isLoading) return <LoadingSkeleton />
-  if (isError || !target) return <LinkError onRetry={() => refetch()} />
-  return <ConfirmView target={target} confirm={confirm} />
-}
-
 // El token viaja solo a la server action; nunca a analítica ni a la consola.
 function remoteSubmit(base: Listing | null) {
   return async ({ token, outcome, newPrice }: ConfirmationInput): Promise<ConfirmationResult> => {
@@ -205,6 +191,6 @@ function RemoteConfirm({ token, initial }: { token: string; initial: RemoteInspe
   return <ConfirmView target={initial} confirm={confirm} />
 }
 
-export default function ConfirmAvailability({ token, initialTarget }: { token: string; initialTarget?: RemoteInspection }) {
-  return initialTarget ? <RemoteConfirm token={token} initial={initialTarget} /> : <DemoConfirm token={token} />
+export default function ConfirmAvailability({ token, initialTarget }: { token: string; initialTarget: RemoteInspection }) {
+  return <RemoteConfirm token={token} initial={initialTarget} />
 }
