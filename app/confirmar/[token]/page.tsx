@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: 'Confirmar disponibilidad', robots: {
 // Enlace público: no pide sesión.
 export default async function ConfirmPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params
-  const initialTarget = process.env.NEXT_PUBLIC_DATA_SOURCE === 'api' ? await inspectRemoteToken(token) : undefined
+  const initialTarget = await inspectRemoteToken(token)
   return (
     <>
       <header className="border-b border-ink/10 bg-ivory">

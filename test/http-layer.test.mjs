@@ -2,7 +2,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHttp, resolveApiBaseUrl, toApiError, ApiError, HTTP_TIMEOUT_MS } from '../lib/api/http.ts'
-import { assertMockSource } from '../lib/api/demo-instance.ts'
 
 test('la instancia usa baseURL sin barra final y withCredentials', () => {
   const h = createHttp(resolveApiBaseUrl('http://localhost:3001///'))
@@ -34,17 +33,4 @@ test('los errores se normalizan sin exponer el cuerpo del API', async () => {
     return true
   })
   assert.equal(toApiError(new Error('x')).status, null)
-})
-
-test('NEXT_PUBLIC_DATA_SOURCE=api ya no lanza «aún no está integrado»', () => {
-  const prev = process.env.NEXT_PUBLIC_DATA_SOURCE
-  try {
-    process.env.NEXT_PUBLIC_DATA_SOURCE = 'api'
-    assert.doesNotThrow(() => assertMockSource())
-    process.env.NEXT_PUBLIC_DATA_SOURCE = 'otro'
-    assert.throws(() => assertMockSource(), /no es válido/)
-  } finally {
-    if (prev === undefined) delete process.env.NEXT_PUBLIC_DATA_SOURCE
-    else process.env.NEXT_PUBLIC_DATA_SOURCE = prev
-  }
 })

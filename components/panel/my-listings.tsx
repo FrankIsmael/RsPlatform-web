@@ -2,7 +2,6 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
-import { dataSource } from '@/lib/api/demo-instance'
 import type { AvailabilityOutcome } from '@/lib/api/types'
 import { useConfirmMyListing, useMyListings } from '@/lib/hooks/panel'
 import { parseConfirmedPrice } from '@/lib/utils/confirm-price'
@@ -15,10 +14,9 @@ export default function MyListings() {
   const confirm = useConfirmMyListing()
   const [newPrices, setNewPrices] = useState<Record<string, string>>({})
   const [priceErrors, setPriceErrors] = useState<Record<string, string>>({})
-  const apiMode = dataSource() === 'api'
 
   const submit = (listingId: string, outcome: AvailabilityOutcome) => {
-    if (!apiMode || outcome !== 'PRICE_CHANGED') return confirm.mutate({ listingId, outcome })
+    if (outcome !== 'PRICE_CHANGED') return confirm.mutate({ listingId, outcome })
     const parsed = parseConfirmedPrice(newPrices[listingId])
     setPriceErrors((prev) => ({ ...prev, [listingId]: parsed.ok ? '' : parsed.error }))
     if (parsed.ok) confirm.mutate({ listingId, outcome, newPrice: parsed.price })
@@ -75,7 +73,7 @@ export default function MyListings() {
                       </button>
                     ))}
                   </div>
-                  {apiMode && (
+                  {(
                     <label className="mt-2 block text-sm text-ink">
                       Precio nuevo (solo si cambió)
                       <input

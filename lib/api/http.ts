@@ -65,7 +65,7 @@ export function createHttp(baseUrl: string = resolveApiBaseUrl()): AxiosInstance
 
 let instance: AxiosInstance | null = null
 
-// Perezosa: en modo mock nadie la pide y no hace falta NEXT_PUBLIC_API_URL.
+// Perezosa: NEXT_PUBLIC_API_URL se lee al primer uso, no al importar el módulo.
 export function http(): AxiosInstance {
   instance ??= createHttp()
   return instance

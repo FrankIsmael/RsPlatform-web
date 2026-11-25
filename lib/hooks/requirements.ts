@@ -1,7 +1,8 @@
 'use client'
 
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { createRequirement, getAsset, getMatches } from '../api/inventory.api.ts'
+import { getAsset } from '../api/inventory.api.ts'
+import { createRequirement, getMatches } from '../requirements/requirements.ts'
 import { toRequirementInput, type RequirementFormValues } from '../requirements/requirement-form.ts'
 
 export function useCreateRequirement() {

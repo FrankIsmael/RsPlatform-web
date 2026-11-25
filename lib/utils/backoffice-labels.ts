@@ -89,3 +89,35 @@ export function backofficeErrorMessage(error: unknown): string {
 // Acciones que quitan una fuente o descartan un caso: la UI pide confirmar antes de enviarlas.
 export const DESTRUCTIVE_SOURCE_ACTIONS: readonly SourceAction[] = ['REJECT']
 export const DESTRUCTIVE_OPS_ACTIONS: readonly OpsAction[] = ['DISMISS', 'MARK_SPAM', 'WITHDRAW', 'REJECT', 'MARK_EXPIRED']
+
+export const OPS_QUEUES: readonly OpsQueue[] = ['IMPORT_ERRORS', 'CONFIRMATIONS', 'LEADS', 'REPORTS', 'WITHDRAWALS']
+
+interface ActionRule {
+  action: OpsAction
+  from: readonly OpsCaseStatus[]
+  to: OpsCaseStatus
+}
+
+// Qué acción vale en cada cola y desde qué estado. La cola propone; la persona decide.
+export const QUEUE_ACTIONS: Record<OpsQueue, readonly ActionRule[]> = {
+  IMPORT_ERRORS: [
+    { action: 'MARK_FIXED', from: ['OPEN'], to: 'FIXED' },
+    { action: 'DISMISS', from: ['OPEN'], to: 'DISMISSED' },
+  ],
+  CONFIRMATIONS: [
+    { action: 'SEND_REMINDER', from: ['PENDING'], to: 'REMINDED' },
+    { action: 'MARK_EXPIRED', from: ['PENDING', 'REMINDED'], to: 'EXPIRED' },
+  ],
+  LEADS: [
+    { action: 'QUALIFY', from: ['PENDING'], to: 'QUALIFIED' },
+    { action: 'MARK_SPAM', from: ['PENDING'], to: 'SPAM' },
+  ],
+  REPORTS: [
+    { action: 'RESOLVE', from: ['OPEN'], to: 'RESOLVED' },
+    { action: 'DISMISS', from: ['OPEN'], to: 'DISMISSED' },
+  ],
+  WITHDRAWALS: [
+    { action: 'WITHDRAW', from: ['PENDING'], to: 'WITHDRAWN' },
+    { action: 'REJECT', from: ['PENDING'], to: 'REJECTED' },
+  ],
+}

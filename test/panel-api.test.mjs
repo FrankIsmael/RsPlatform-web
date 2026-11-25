@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHttp } from '../lib/api/http.ts'
 import { confirmRemoteAvailability, getRemoteLeads, getRemoteListings, transitionRemoteLead } from '../lib/api/panel-remote.ts'
-import { LEAD_STAGES, LEAD_TRANSITIONS } from '../lib/api/panel-store.ts'
+import { LEAD_TRANSITIONS } from '../lib/utils/panel-labels.ts'
 
 function fakeApi(handlers) {
   const calls = []
@@ -90,5 +90,5 @@ test('una transición inválida (409) muestra un mensaje claro', async () => {
 test('el selector solo ofrece transiciones que el API acepta', () => {
   assert.deepEqual(LEAD_TRANSITIONS.NEW, ['CONTACTED', 'QUALIFIED', 'LOST', 'NOT_VIABLE'])
   assert.deepEqual(LEAD_TRANSITIONS.WON, [])
-  assert.equal(LEAD_STAGES.length, 9)
+  assert.equal(Object.keys(LEAD_TRANSITIONS).length, 9)
 })

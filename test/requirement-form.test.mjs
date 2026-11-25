@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {
   clearStepValues, defaultFormValues, isReadyToSubmit, matchSummary, requirementSchema, REQUIREMENT_STEPS, toRequirementInput,
 } from '../lib/requirements/requirement-form.ts'
-import { createDemoStore, addRequirement, matchRequirement } from '../lib/api/demo-store.ts'
+import { matchRequirement } from '../lib/requirements/match.ts'
 
 const ready = () => ({ ...defaultFormValues(), type: 'LAND', zone: 'Lerma', minArea: '5000' })
 
@@ -65,9 +65,12 @@ test('«Todavía no lo sé» vacía solo los campos del paso', () => {
 
 test('el resumen de coincidencia usa criterios obligatorios y el requerimiento alimenta al matcher', () => {
   assert.equal(matchSummary(2, 3), 'Cumple 2 de 3 criterios obligatorios')
-  const store = createDemoStore()
-  const req = addRequirement(store, toRequirementInput(ready()))
-  const matches = matchRequirement(req, store.assets)
+  const req = { ...toRequirementInput(ready()), id: 'r-1', createdAt: '2026-01-01T00:00:00Z' }
+  const land = (id, zone) => ({
+    id, type: 'LAND', zone, corridor: '', areaM2: 6000, attributes: [],
+    listings: [{ id: `${id}-l`, operation: 'SALE', price: 1_000_000 }],
+  })
+  const matches = matchRequirement(req, [land('a1', 'Lerma'), land('a2', 'Apodaca')])
   assert.ok(matches.length > 0)
   for (const m of matches) assert.equal(m.totalRequired, m.confirmed.length + m.unknown.length + m.unmet.length)
 })

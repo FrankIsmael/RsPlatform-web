@@ -1,7 +1,6 @@
 'use client'
 
 import Link from 'next/link'
-import { QUEUE_ACTIONS } from '@/lib/api/backoffice-store'
 import type { OpsQueue } from '@/lib/api/types'
 import { useApplyOpsAction, useOpsQueue } from '@/lib/hooks/backoffice'
 import {
@@ -9,6 +8,7 @@ import {
   CASE_STATUS_LABELS,
   DESTRUCTIVE_OPS_ACTIONS,
   OPS_ACTION_LABELS,
+  QUEUE_ACTIONS,
   QUEUE_LABELS,
 } from '@/lib/utils/backoffice-labels'
 import { formatDecisionStamp } from '@/lib/utils/listing-format'

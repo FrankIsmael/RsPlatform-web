@@ -17,9 +17,6 @@ export function rolesFor(pathname: string): readonly UserRole[] | null {
   return PROTECTED.find((zone) => inZone(pathname, zone.prefix))?.roles ?? null
 }
 
-// Sin variable vale la demo, como en lib/api/demo-instance.ts. Un valor desconocido protege.
-export const isMockSource = (source: string | undefined): boolean => (source || 'mock') === 'mock'
-
 // Evita la redirección abierta: solo rutas relativas del propio sitio, y nunca /login ni
 // /register (eso haría un bucle tras iniciar sesión).
 export function safeNextPath(raw: string | null | undefined): string {
@@ -33,15 +30,14 @@ export function safeNextPath(raw: string | null | undefined): string {
 export interface RouteInput {
   pathname: string
   search: string
-  dataSource: string | undefined
   hasSessionCookie: boolean
   // Rol que devolvió el API para la cookie (firma verificada allá); null si no hay sesión válida.
   role: UserRole | null
 }
 
-export function decideRoute({ pathname, search, dataSource, hasSessionCookie, role }: RouteInput): RouteDecision {
+export function decideRoute({ pathname, search, hasSessionCookie, role }: RouteInput): RouteDecision {
   const allowed = rolesFor(pathname)
-  if (!allowed || isMockSource(dataSource)) return { type: 'next' }
+  if (!allowed) return { type: 'next' }
   if (!hasSessionCookie || role === null) {
     return { type: 'redirect', to: `/login?next=${encodeURIComponent(`${pathname}${search}`)}` }
   }

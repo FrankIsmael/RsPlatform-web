@@ -9,7 +9,7 @@ import { getSessionForCookie, PROXY_SESSION_TIMEOUT_MS } from '../lib/api/auth.a
 
 const ROLES = ['SEEKER', 'CORPORATE', 'BROKER', 'OWNER', 'OPERATOR', 'ADMIN']
 const api = (pathname, extra = {}) =>
-  decideRoute({ pathname, search: '', dataSource: 'api', hasSessionCookie: true, role: null, ...extra })
+  decideRoute({ pathname, search: '', hasSessionCookie: true, role: null, ...extra })
 
 test('sin cookie, /panel y /backoffice redirigen a /login con next', () => {
   assert.deepEqual(api('/panel', { hasSessionCookie: false }), { type: 'redirect', to: '/login?next=%2Fpanel' })
@@ -36,14 +36,6 @@ test('/backoffice solo deja pasar OPERATOR y ADMIN; el resto va a /', () => {
   for (const role of ROLES) {
     const expected = allowed.includes(role) ? { type: 'next' } : { type: 'redirect', to: '/' }
     assert.deepEqual(api('/backoffice', { role }), expected, role)
-  }
-})
-
-test('en modo mock (o sin variable) /panel, /backoffice y /confirmar abren sin cookie', () => {
-  for (const dataSource of ['mock', undefined, '']) {
-    for (const pathname of ['/panel', '/backoffice', '/confirmar/abc123']) {
-      assert.deepEqual(api(pathname, { dataSource, hasSessionCookie: false }), { type: 'next' }, `${dataSource} ${pathname}`)
-    }
   }
 })
 

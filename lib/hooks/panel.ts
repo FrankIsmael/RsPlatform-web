@@ -2,13 +2,11 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  type ImportInput,
   confirmImport,
   confirmMyListing,
   getAssignedLeads,
   getMyListings,
   getPanelProfile,
-  getSampleImportCsv,
   previewImport,
   updateLeadStage,
 } from '../api/panel.api.ts'
@@ -22,8 +20,6 @@ export const usePanelProfile = () =>
 export const useMyListings = () => useQuery({ queryKey: ['panel', 'listings'], queryFn: getMyListings })
 
 export const useAssignedLeads = () => useQuery({ queryKey: ['panel', 'leads'], queryFn: getAssignedLeads })
-
-export const useLoadSampleCsv = () => useMutation({ mutationFn: getSampleImportCsv })
 
 export function useConfirmMyListing() {
   const qc = useQueryClient()
@@ -55,12 +51,12 @@ export function useUpdateLeadStage() {
   })
 }
 
-export const usePreviewImport = () => useMutation({ mutationFn: (input: ImportInput) => previewImport(input) })
+export const usePreviewImport = () => useMutation({ mutationFn: (file: File) => previewImport(file) })
 
 export function useConfirmImport() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (input: ImportInput) => confirmImport(input),
+    mutationFn: (file: File) => confirmImport(file),
     onSuccess: (result) => {
       for (const assetId of result.assetIds) track('listing_updated', { assetId, via: 'csv_import' })
       void qc.invalidateQueries({ queryKey: ['panel', 'listings'] })

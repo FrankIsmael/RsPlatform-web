@@ -2,9 +2,8 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import BrokerPanel from '@/components/panel/broker-panel'
 
-export const metadata: Metadata = { title: 'Panel demo de broker y propietario' }
+export const metadata: Metadata = { title: 'Panel de broker y propietario' }
 
-// Demo pública (#30): no exige sesión ni redirige a login. El panel con sesión real es #12.
 export default function PanelPage() {
   return (
     <>

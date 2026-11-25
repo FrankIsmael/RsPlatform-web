@@ -1,77 +1,13 @@
-import {
-  addLead,
-  addRequirement,
-  applyConfirmation,
-  filterAssets,
-  inspectToken,
-  matchRequirement,
-  visibleAssets,
-} from './demo-store.ts'
-import { assertMockSource, dataSource, demoStore } from './demo-instance.ts'
 import { createRemoteLead, getRemoteAsset, getRemoteAssets } from './inventory-remote.ts'
-import type {
-  Asset,
-  AssetFilters,
-  ConfirmationInput,
-  ConfirmationResult,
-  Lead,
-  LeadInput,
-  Match,
-  Requirement,
-  RequirementInput,
-  Source,
-  TokenInspection,
-} from './types.ts'
+import type { Asset, AssetFilters, Lead, LeadInput, Source } from './types.ts'
 
-export { resetDemoStore } from './demo-instance.ts'
+export const getAssets = (filters: AssetFilters = {}): Promise<Asset[]> => getRemoteAssets(filters)
 
-export async function getAssets(filters: AssetFilters = {}): Promise<Asset[]> {
-  if (dataSource() === 'api') return getRemoteAssets(filters)
-  const store = demoStore()
-  return structuredClone(filterAssets(visibleAssets(store), filters))
-}
+export const getAsset = (id: string): Promise<Asset | null> => getRemoteAsset(id)
 
-export async function getAsset(id: string): Promise<Asset | null> {
-  if (dataSource() === 'api') return getRemoteAsset(id)
-  const store = demoStore()
-  const asset = visibleAssets(store).find((a) => a.id === id)
-  return asset ? structuredClone(asset) : null
-}
-
+// El catálogo del API no lista fuentes: el nombre viene en cada publicación del detalle.
 export async function getSources(): Promise<Source[]> {
-  // El catálogo del API no lista fuentes: el nombre viene en cada publicación del detalle.
-  if (dataSource() === 'api') return []
-  const store = demoStore()
-  return structuredClone(store.sources)
+  return []
 }
 
-export async function createRequirement(input: RequirementInput): Promise<Requirement> {
-  assertMockSource()
-  const store = demoStore()
-  return structuredClone(addRequirement(store, input))
-}
-
-export async function getMatches(requirementId: string): Promise<Match[]> {
-  assertMockSource()
-  const store = demoStore()
-  const req = store.requirements.find((r) => r.id === requirementId)
-  if (!req) throw new Error('Requerimiento no encontrado')
-  return structuredClone(matchRequirement(req, visibleAssets(store)))
-}
-
-export async function createLead(input: LeadInput): Promise<Lead> {
-  if (dataSource() === 'api') return createRemoteLead(input)
-  const store = demoStore()
-  return structuredClone(addLead(store, input))
-}
-
-export async function confirmAvailability(input: ConfirmationInput): Promise<ConfirmationResult> {
-  assertMockSource()
-  const store = demoStore()
-  return structuredClone(applyConfirmation(store, input))
-}
-
-export async function getConfirmationTarget(token: string): Promise<TokenInspection> {
-  assertMockSource()
-  return structuredClone(inspectToken(demoStore(), token))
-}
+export const createLead = (input: LeadInput): Promise<Lead> => createRemoteLead(input)
