@@ -11,7 +11,8 @@ Los bloques A–D ya tienen casi todo lo de base (esquema, auth, fuentes, import
 
 | Prioridad | Qué | Pendientes |
 |---|---|---|
-| 1 | Búsqueda y ficha (§5 paso 3) | api #49, #57, #58, #67 · web #6, #7, #98 |
+| Catálogo (§5 paso 1) | Decisión de duplicados (solo propone; decide un operador) | api #68 |
+| 1 | Búsqueda y ficha (§5 paso 3) | api #49, #57, #58, #67 · web #6, #7 |
 | 2 | Requerimiento y su registro privado (paso 4) | api #11, #60, #61 · web #8 |
 | 3 | Matching por reglas con explicación y veredicto (paso 5) | api #12, #62, #63 · web #11 |
 | 4 | Lead con estados y confirmación en un clic (paso 6) | web #9 · api #66, #76 |
@@ -19,7 +20,9 @@ Los bloques A–D ya tienen casi todo lo de base (esquema, auth, fuentes, import
 | 6 | Producción y aceptación | api #40, #41 · web #58 |
 | Bloqueos no-código | Decisiones y legal | api #19 (decisiones #5 y #7), #20, #48 · web #57 |
 
-**No es prioridad para el MVP:** IA asistiva (api #22, #77–#80 · web #15, #56), WhatsApp y alertas (api #74, #75 · web #55), rendimiento a 5k activos (api #59), SSR/SEO (web #99–#102), mapa (web #53), filtros por tipo (web #52, bloqueado por decisión #7), medición de dedup (api #69). Fase 2 (Liquidez) si hay espacio: lista corta (api #64 · web #54), correo (api #18), auditoría y colas de demanda (api #70, #71).
+**Seguimiento (épica MVP):** api #21.
+
+**No es prioridad para el MVP:** IA asistiva (api #22, #77, #78, #79, #80 · web #15, #56), WhatsApp y alertas (api #74, #75 · web #55), rendimiento a 5k activos (api #59), SSR/SEO (web #99, #100, #101, #102), mapa (web #53), filtros por tipo (web #52, bloqueado por decisión #7), medición de dedup (api #69). Fase 2 (Liquidez) si hay espacio: lista corta (api #64 · web #54), correo (api #18), auditoría y colas de demanda (api #70, #71).
 
 ## 0. Estado actual (auditoría 2026-11-20)
 

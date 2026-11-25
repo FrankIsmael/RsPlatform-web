@@ -1,10 +1,3 @@
-<!-- BEGIN:nextjs-agent-rules -->
-# This is NOT the Next.js you know
-
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
-<!-- END:nextjs-agent-rules -->
-
-
 # Plataforma Inmobiliaria Industrial, Comercial y Terrenos — Web
 
 > Source of truth: the **Planteamiento** (internal plan), summarized in `prd.md`. If an issue, plan or this file contradicts it, the Planteamiento wins. Priorities: `docs/update-plan.md` («Prioridad actual»). The old referral/commission model is **deprecated**.
