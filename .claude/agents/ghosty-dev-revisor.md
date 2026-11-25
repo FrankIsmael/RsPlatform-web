@@ -63,7 +63,7 @@ sola vez** con `ghosty-dev review <n> --file revision.md`. El comando lo ata al 
 
 ~~~markdown
 ## Revisión
-Revisó: ghosty-dev-revisor, otra sesión con contexto limpio (sólo leyó el pendiente y el diff).
+Revisó: ghosty-dev-revisor-web, otra sesión con contexto limpio (sólo leyó el pendiente y el diff).
 
 ```sh
 $ <comando de tus pruebas>
