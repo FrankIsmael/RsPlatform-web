@@ -234,7 +234,7 @@ export interface DuplicateCaseView extends DuplicateCase {
 export type SourceAction = 'APPROVE' | 'REJECT' | 'PAUSE'
 
 export interface SourceQueueItem extends Source {
-  listingCount: number
+  listingCount: number | null
 }
 
 export type OpsQueue = 'IMPORT_ERRORS' | 'CONFIRMATIONS' | 'LEADS' | 'REPORTS' | 'WITHDRAWALS'

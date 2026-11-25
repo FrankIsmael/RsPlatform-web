@@ -4,12 +4,19 @@ import Link from 'next/link'
 import { QUEUE_ACTIONS } from '@/lib/api/backoffice-store'
 import type { OpsQueue } from '@/lib/api/types'
 import { useApplyOpsAction, useOpsQueue } from '@/lib/hooks/backoffice'
-import { CASE_STATUS_LABELS, OPS_ACTION_LABELS, QUEUE_LABELS } from '@/lib/utils/backoffice-labels'
+import {
+  backofficeErrorMessage,
+  CASE_STATUS_LABELS,
+  DESTRUCTIVE_OPS_ACTIONS,
+  OPS_ACTION_LABELS,
+  QUEUE_LABELS,
+} from '@/lib/utils/backoffice-labels'
 import { formatDate } from '@/lib/utils/listing-format'
+import ConfirmButton from './confirm-button'
 import QueueState from './queue-state'
 
 export default function OpsQueueSection({ queue }: { queue: OpsQueue }) {
-  const { data: cases, isLoading, isError, refetch } = useOpsQueue(queue)
+  const { data: cases, isLoading, isError, error, refetch } = useOpsQueue(queue)
   const apply = useApplyOpsAction()
   const { title, empty } = QUEUE_LABELS[queue]
   const headingId = `titulo-${queue.toLowerCase()}`
@@ -17,7 +24,7 @@ export default function OpsQueueSection({ queue }: { queue: OpsQueue }) {
     <section id={`cola-${queue.toLowerCase()}`} aria-labelledby={headingId} className="scroll-mt-4">
       <h2 id={headingId} className="text-xl font-semibold text-ink">{title}</h2>
       <div className="mt-3">
-        <QueueState isLoading={isLoading} isError={isError} isEmpty={cases?.length === 0} label={title.toLowerCase()} empty={empty} onRetry={() => refetch()} />
+        <QueueState isLoading={isLoading} isError={isError} error={error} isEmpty={cases?.length === 0} label={title.toLowerCase()} empty={empty} onRetry={() => refetch()} />
         {cases && cases.length > 0 && (
           <ul className="space-y-3">
             {cases.map((c) => {
@@ -43,19 +50,17 @@ export default function OpsQueueSection({ queue }: { queue: OpsQueue }) {
                   {actions.length > 0 && (
                     <div className="mt-2 flex flex-wrap gap-2">
                       {actions.map((r) => (
-                        <button
+                        <ConfirmButton
                           key={r.action}
-                          type="button"
+                          label={OPS_ACTION_LABELS[r.action]}
+                          confirm={DESTRUCTIVE_OPS_ACTIONS.includes(r.action)}
                           disabled={apply.isPending && mine}
-                          onClick={() => apply.mutate({ caseId: c.id, action: r.action, queue })}
-                          className="rounded-md border border-forest px-3 py-1.5 text-sm font-semibold text-forest hover:bg-forest hover:text-paper disabled:opacity-50"
-                        >
-                          {OPS_ACTION_LABELS[r.action]}
-                        </button>
+                          onConfirm={() => apply.mutate({ caseId: c.id, action: r.action, queue })}
+                        />
                       ))}
                     </div>
                   )}
-                  {apply.isError && mine && <p role="alert" className="mt-2 text-sm text-red-800">{apply.error.message}</p>}
+                  {apply.isError && mine && <p role="alert" className="mt-2 text-sm text-red-800">{backofficeErrorMessage(apply.error)}</p>}
                 </li>
               )
             })}

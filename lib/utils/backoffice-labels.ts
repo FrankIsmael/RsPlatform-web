@@ -1,3 +1,4 @@
+import { ApiError } from '../api/http.ts'
 import type {
   DuplicateVerdict,
   OpsAction,
@@ -72,3 +73,19 @@ export const OPS_ACTION_LABELS: Record<OpsAction, string> = {
   WITHDRAW: 'Retirar publicación',
   REJECT: 'Rechazar retiro',
 }
+
+export const FORBIDDEN_MESSAGE = 'Sin permiso'
+export const CONFLICT_MESSAGE = 'Otro operador ya resolvió este caso. Actualizamos la cola.'
+
+export const isForbidden = (error: unknown): boolean => error instanceof ApiError && error.status === 403
+
+// Un 403 nunca se presenta como cola vacía ni como falla genérica; un 409 explica el choque con otro operador.
+export function backofficeErrorMessage(error: unknown): string {
+  if (isForbidden(error)) return FORBIDDEN_MESSAGE
+  if (error instanceof ApiError && error.status === 409) return CONFLICT_MESSAGE
+  return error instanceof Error ? error.message : 'Ocurrió un error inesperado.'
+}
+
+// Acciones que quitan una fuente o descartan un caso: la UI pide confirmar antes de enviarlas.
+export const DESTRUCTIVE_SOURCE_ACTIONS: readonly SourceAction[] = ['REJECT']
+export const DESTRUCTIVE_OPS_ACTIONS: readonly OpsAction[] = ['DISMISS', 'MARK_SPAM', 'WITHDRAW', 'REJECT', 'MARK_EXPIRED']

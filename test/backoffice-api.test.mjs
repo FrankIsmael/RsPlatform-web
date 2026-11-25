@@ -1,10 +1,12 @@
-// Backoffice contra el API real (#79). Correr con: node --test test/backoffice-api.test.mjs
+// Backoffice contra el API real (#79, #13). Correr con: node --test test/backoffice-api.test.mjs
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createHttp } from '../lib/api/http.ts'
+import { ApiError, createHttp } from '../lib/api/http.ts'
 import {
   applyRemoteOpsAction, decideRemoteDuplicate, decideRemoteSource, getRemoteDuplicateQueue, getRemoteOpsQueue, getRemoteSourceQueue,
+  MAX_NOTE_LENGTH, sanitizeNote,
 } from '../lib/api/backoffice-remote.ts'
+import { backofficeErrorMessage, CONFLICT_MESSAGE, FORBIDDEN_MESSAGE, isForbidden } from '../lib/utils/backoffice-labels.ts'
 import { applyOpsAction, getOpsQueue } from '../lib/api/backoffice.api.ts'
 
 function fakeApi(handlers) {
@@ -95,4 +97,56 @@ test('con NEXT_PUBLIC_DATA_SOURCE=api la fachada exige la cola y no toca el demo
     delete process.env.NEXT_PUBLIC_DATA_SOURCE
   }
   assert.ok((await getOpsQueue('LEADS')).length >= 1)
+})
+
+// Respuesta de error del API simulada, como la que lanza axios.
+function failingApi(key, status) {
+  const client = createHttp('http://localhost:3001')
+  client.defaults.adapter = async (config) => {
+    const response = { status, statusText: '', headers: {}, config, data: { message: 'error' } }
+    if (`${config.method} ${config.url}` !== key) return { ...response, status: 200, data: {} }
+    throw Object.assign(new Error('fail'), { isAxiosError: true, config, response })
+  }
+  return client
+}
+
+test('la nota del operador viaja limpia y con tope en la transición de una fuente (#13)', async () => {
+  const { client, calls } = fakeApi({ 'post /sources/s1/transition': { id: 's1', name: 'Fuente', status: 'BLOCKED' } })
+  await decideRemoteSource('s1', 'REJECT', client, '<b>Sin permiso</b> de la fuente')
+  assert.deepEqual(calls[0].data, { to: 'BLOCKED', note: 'Sin permiso de la fuente' })
+  await decideRemoteSource('s1', 'REJECT', client)
+  assert.deepEqual(calls[1].data, { to: 'BLOCKED' })
+})
+
+test('las notas del operador no llevan HTML y tienen tope (#13)', () => {
+  assert.equal(sanitizeNote('<script>alert(1)</script>hola'), 'alert(1)hola')
+  assert.equal(sanitizeNote('x'.repeat(MAX_NOTE_LENGTH + 50)).length, MAX_NOTE_LENGTH)
+  assert.equal(sanitizeNote('a <img src=x onerror=1'), 'a')
+})
+
+test('un 403 del API se dice «Sin permiso» y no una cola vacía (#13)', async () => {
+  const client = failingApi('get /backoffice/queues/sources-in-review', 403)
+  const error = await getRemoteSourceQueue(client).catch((e) => e)
+  assert.ok(error instanceof ApiError)
+  assert.equal(isForbidden(error), true)
+  assert.equal(backofficeErrorMessage(error), FORBIDDEN_MESSAGE)
+  assert.equal(FORBIDDEN_MESSAGE, 'Sin permiso')
+})
+
+test('un 409 del API avisa que otro operador ya resolvió el caso (#13)', async () => {
+  const client = failingApi('post /sources/s1/transition', 409)
+  const error = await decideRemoteSource('s1', 'APPROVE', client).catch((e) => e)
+  assert.equal(error.status, 409)
+  assert.equal(backofficeErrorMessage(error), CONFLICT_MESSAGE)
+})
+
+test('la URL de términos de una fuente solo admite http(s) (#13)', async () => {
+  const row = (id, terms_url) => ({ id, name: id, status: 'IN_REVIEW', terms_url })
+  const { client } = fakeApi({
+    'get /backoffice/queues/sources-in-review': page([
+      row('a', 'https://norte.example/terminos'), row('b', 'javascript:alert(1)'), row('c', 'data:text/html,x'), row('d', ' JaVaScRiPt:alert(1)'),
+    ]),
+  })
+  const queue = await getRemoteSourceQueue(client)
+  assert.deepEqual(queue.map((s) => s.url), ['https://norte.example/terminos', '', '', ''])
 })

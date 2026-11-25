@@ -28,6 +28,8 @@ import type {
   SourceQueueItem,
 } from './types.ts'
 
+export const isRemoteBackoffice = (): boolean => dataSource() === 'api'
+
 // Backoffice del operador: demo (#31) con NEXT_PUBLIC_DATA_SOURCE=mock, API real con =api.
 export async function getOperatorName(): Promise<string> {
   if (dataSource() === 'api') return getRemoteOperatorName()
@@ -39,8 +41,8 @@ export async function getSourceQueue(): Promise<SourceQueueItem[]> {
   return structuredClone(listSourceQueue(demoStore()))
 }
 
-export async function decideSource(sourceId: string, action: SourceAction): Promise<SourceQueueItem> {
-  if (dataSource() === 'api') return decideRemoteSource(sourceId, action)
+export async function decideSource(sourceId: string, action: SourceAction, note?: string): Promise<SourceQueueItem | null> {
+  if (dataSource() === 'api') return decideRemoteSource(sourceId, action, undefined, note)
   return structuredClone(decideSourceCase(demoStore(), sourceId, action))
 }
 

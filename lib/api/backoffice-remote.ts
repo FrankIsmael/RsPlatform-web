@@ -18,10 +18,23 @@ import type {
   SourceStatus,
 } from './types.ts'
 
+export const MAX_NOTE_LENGTH = 500
+
 const PAGE_LIMIT = 100
 const MAX_PAGES = 5
 const MISSING = 'Por confirmar'
 const ASSET_TYPES: readonly string[] = ['INDUSTRIAL_WAREHOUSE', 'RETAIL', 'LAND', 'OFFICE']
+
+// Las notas son texto plano: se quitan etiquetas y se aplica el tope antes de enviar.
+export function sanitizeNote(raw: string): string {
+  return raw.replace(/<[^>]*>?/g, '').replace(/[<>]/g, '').trim().slice(0, MAX_NOTE_LENGTH)
+}
+
+// terms_url se pinta como enlace: solo http(s), nunca javascript: u otros esquemas.
+function safeUrl(v: unknown): string {
+  const value = text(v)
+  return /^https?:\/\//i.test(value) ? value : ''
+}
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
@@ -68,7 +81,7 @@ function toSource(row: Record<string, unknown>): SourceQueueItem | null {
   return {
     id,
     name: text(row.name) || MISSING,
-    url: text(row.terms_url),
+    url: safeUrl(row.terms_url),
     status: SOURCE_STATUSES[text(row.status)] ?? 'IN_REVIEW',
     permission: row.allowed_media === true ? 'LICENSED' : 'UNDECLARED',
     reviewedAt: textOrNull(row.reviewed_at),
@@ -81,10 +94,16 @@ export async function getRemoteSourceQueue(client: AxiosInstance = http()): Prom
   return rows.flatMap((r) => toSource(r) ?? [])
 }
 
-export async function decideRemoteSource(sourceId: string, action: SourceAction, client: AxiosInstance = http()): Promise<SourceQueueItem> {
+export async function decideRemoteSource(
+  sourceId: string,
+  action: SourceAction,
+  client: AxiosInstance = http(),
+  note?: string,
+): Promise<SourceQueueItem> {
   const to = SOURCE_TARGETS[action]
   if (!to) throw new Error('Acción no válida')
-  const res = await client.post(`/sources/${encodeURIComponent(sourceId)}/transition`, { to })
+  const clean = note ? sanitizeNote(note) : ''
+  const res = await client.post(`/sources/${encodeURIComponent(sourceId)}/transition`, clean ? { to, note: clean } : { to })
   const source = isRecord(res.data) ? toSource(res.data) : null
   if (!source) throw new Error('Respuesta inesperada del servidor')
   return source

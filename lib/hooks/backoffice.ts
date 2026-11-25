@@ -10,21 +10,28 @@ import {
   getOpsQueue,
   getSourceQueue,
 } from '../api/backoffice.api.ts'
+import { ApiError } from '../api/http.ts'
 import { track } from '../analytics.ts'
 import type { DuplicateVerdict, OpsAction, OpsQueue, SourceAction } from '../api/types.ts'
 
 // Cualquier decisión puede cambiar lo que ve el público o el panel: se refresca todo lo que depende del store.
 const PUBLIC_KEYS = [['assets'], ['asset'], ['corridors'], ['sources'], ['panel']]
 
+// Un 403 no se arregla reintentando.
+const retryUnlessForbidden = (count: number, error: unknown): boolean =>
+  !(error instanceof ApiError && error.status === 403) && count < 2
+
 export const useOperatorName = () =>
   useQuery({ queryKey: ['backoffice', 'operator'], queryFn: getOperatorName, staleTime: Infinity })
 
-export const useSourceQueue = () => useQuery({ queryKey: ['backoffice', 'sources'], queryFn: getSourceQueue })
+export const useSourceQueue = () =>
+  useQuery({ queryKey: ['backoffice', 'sources'], queryFn: getSourceQueue, retry: retryUnlessForbidden })
 
-export const useDuplicateQueue = () => useQuery({ queryKey: ['backoffice', 'duplicates'], queryFn: getDuplicateQueue })
+export const useDuplicateQueue = () =>
+  useQuery({ queryKey: ['backoffice', 'duplicates'], queryFn: getDuplicateQueue, retry: retryUnlessForbidden })
 
-export const useOpsQueue = (queue: OpsQueue) =>
-  useQuery({ queryKey: ['backoffice', 'ops', queue], queryFn: () => getOpsQueue(queue) })
+export const useOpsQueue = (queue: OpsQueue, enabled = true) =>
+  useQuery({ queryKey: ['backoffice', 'ops', queue], queryFn: () => getOpsQueue(queue), enabled, retry: retryUnlessForbidden })
 
 function useInvalidateAll() {
   const qc = useQueryClient()
@@ -34,13 +41,20 @@ function useInvalidateAll() {
   }
 }
 
+// Un conflicto (otro operador ya movió el caso) deja la cola desactualizada: se recarga para mostrar el estado real.
+const isConflict = (error: unknown): boolean => error instanceof ApiError && (error.status === 409 || error.status === 400)
+
 export function useDecideSource() {
   const invalidate = useInvalidateAll()
   return useMutation({
-    mutationFn: ({ sourceId, action }: { sourceId: string; action: SourceAction }) => decideSource(sourceId, action),
-    onSuccess: (source, { action }) => {
-      if (action === 'PAUSE') track('source_paused', { sourceId: source.id })
+    mutationFn: ({ sourceId, action, note }: { sourceId: string; action: SourceAction; note?: string }) =>
+      decideSource(sourceId, action, note),
+    onSuccess: (_source, { sourceId, action }) => {
+      if (action === 'PAUSE') track('source_paused', { sourceId })
       invalidate()
+    },
+    onError: (error) => {
+      if (isConflict(error)) invalidate()
     },
   })
 }
@@ -50,6 +64,9 @@ export function useDecideDuplicate() {
   return useMutation({
     mutationFn: ({ caseId, verdict }: { caseId: string; verdict: DuplicateVerdict }) => decideDuplicate(caseId, verdict),
     onSuccess: invalidate,
+    onError: (error) => {
+      if (isConflict(error)) invalidate()
+    },
   })
 }
 
@@ -59,5 +76,8 @@ export function useApplyOpsAction() {
     mutationFn: ({ caseId, action, queue }: { caseId: string; action: OpsAction; queue: OpsQueue }) =>
       applyOpsAction(caseId, action, queue),
     onSuccess: invalidate,
+    onError: (error) => {
+      if (isConflict(error)) invalidate()
+    },
   })
 }
