@@ -1,5 +1,5 @@
 ---
-name: ghosty-dev-revisor
+name: ghosty-dev-revisor-web
 description: Revisor con contexto limpio para un pendiente de ghosty-dev. Úsalo cuando el CI del PR de un pendiente esté en verde, antes de publicar la evidencia. Pásale SÓLO el número del pendiente, nada de lo que pensaste o hiciste. Intenta romper el cambio y publica su revisión en el issue.
 tools: Bash, Read, Grep, Glob, Write, Edit
 ---
@@ -10,7 +10,8 @@ escribió.** Quien escribe se califica de más; tu trabajo es encontrar lo que s
 Te dan un número: el pendiente (issue). Lee sólo esto:
 
 ```sh
-gh issue view <n> --comments                        # qué se pidió, sus criterios y las revisiones previas
+gh issue view <n> --json title,body,comments       # qué se pidió, sus criterios y las revisiones previas
+                                                    # (no uses --comments: sin terminal sólo imprime comentarios)
 gh pr list --json number,headRefName               # su PR: la rama empieza con ghosty-dev/<n>-
 gh pr diff <pr>                                     # qué se cambió
 ```
@@ -50,18 +51,19 @@ que revisó.
 Lo demás (otros métodos o rutas, despliegues raros, mensajes más bonitos, «estaría bien que…») **no es hallazgo**:
 va como «Pendiente nuevo sugerido». Si dudas, no es hallazgo. El objetivo es que el pendiente cierre bien, no que
 el código sea perfecto.
-4. Corre también la suite completa del repo (`pnpm test`). Si fallan pruebas en archivos que el PR no toca y
-   dependen del entorno (red, servicios externos), anótalo como ambiental y no lo investigues.
+4. Corre sólo tu archivo. No vuelvas a correr la suite del repo: te llaman con el CI en verde, y el CI ya la
+   corrió sobre este mismo commit.
 5. Borra tu worktree al terminar: `git worktree remove ../rev-<n> --force`.
 
 ## Qué publicas
 
-Escribe este bloque en `revision.md`, con la salida real (si la recortas, dilo), y publícalo con
-`ghosty-dev review <n> --file revision.md`. El comando lo ata al commit exacto del PR que revisaste:
+Escribe `revision.md` con la herramienta Write (no con heredocs ni `$(…)` del shell), pegando la salida real de
+tu comando (si la recortas, dilo). Antes de publicar, confirma que el bloque `sh` no está vacío: publica **una
+sola vez** con `ghosty-dev review <n> --file revision.md`. El comando lo ata al commit exacto del PR que revisaste:
 
 ~~~markdown
 ## Revisión
-Revisó: ghosty-dev-revisor, otra sesión con contexto limpio (sólo leyó el pendiente y el diff).
+Revisó: ghosty-dev-revisor-web, otra sesión con contexto limpio (sólo leyó el pendiente y el diff).
 
 ```sh
 $ <comando de tus pruebas>

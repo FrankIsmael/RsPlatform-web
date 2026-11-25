@@ -73,7 +73,8 @@ export function useDecideDuplicate() {
 export function useApplyOpsAction() {
   const invalidate = useInvalidateAll()
   return useMutation({
-    mutationFn: ({ caseId, action }: { caseId: string; action: OpsAction }) => applyOpsAction(caseId, action),
+    mutationFn: ({ caseId, action, queue }: { caseId: string; action: OpsAction; queue: OpsQueue }) =>
+      applyOpsAction(caseId, action, queue),
     onSuccess: invalidate,
     onError: (error) => {
       if (isConflict(error)) invalidate()

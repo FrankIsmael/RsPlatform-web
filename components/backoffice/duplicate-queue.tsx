@@ -1,7 +1,6 @@
 'use client'
 
 import type { DuplicateSide, DuplicateVerdict } from '@/lib/api/types'
-import { canDecideInBackoffice } from '@/lib/api/backoffice.api'
 import { useDecideDuplicate, useDuplicateQueue } from '@/lib/hooks/backoffice'
 import { backofficeErrorMessage, VERDICT_LABELS } from '@/lib/utils/backoffice-labels'
 import { availabilityText, formatArea, formatDate, formatPrice } from '@/lib/utils/listing-format'
@@ -31,7 +30,6 @@ function Side({ side, label }: { side: DuplicateSide; label: string }) {
 export default function DuplicateQueue() {
   const { data: cases, isLoading, isError, error, refetch } = useDuplicateQueue()
   const decide = useDecideDuplicate()
-  const canDecide = canDecideInBackoffice()
   return (
     <section id="cola-duplicados" aria-labelledby="titulo-duplicados" className="scroll-mt-4">
       <h2 id="titulo-duplicados" className="text-xl font-semibold text-ink">Posibles duplicados</h2>
@@ -54,9 +52,8 @@ export default function DuplicateQueue() {
                       ? `Decisión: ${VERDICT_LABELS[c.verdict]}${c.decidedAt ? ` (${c.decidedBy}, ${formatDate(c.decidedAt)})` : ''}`
                       : 'Sin decisión todavía.'}
                   </p>
-                  {!canDecide && <p className="mt-2 text-sm text-slate">Decidir duplicados aún no está disponible en el API.</p>}
                   <div className="mt-2 flex flex-wrap gap-2">
-                    {canDecide && VERDICTS.map((v) => (
+                    {VERDICTS.map((v) => (
                       <button
                         key={v}
                         type="button"

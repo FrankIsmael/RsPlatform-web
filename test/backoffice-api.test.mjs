@@ -1,87 +1,131 @@
-// Backoffice contra el API real (#13). Correr con: node --test test/backoffice-api.test.mjs
+// Backoffice contra el API real (#79, #13). Correr con: node --test test/backoffice-api.test.mjs
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createHttp, ApiError } from '../lib/api/http.ts'
+import { ApiError, createHttp } from '../lib/api/http.ts'
 import {
-  decideRemoteSource, getRemoteDuplicateQueue, getRemoteOpsQueue, getRemoteSourceQueue, sanitizeNote, MAX_NOTE_LENGTH,
+  applyRemoteOpsAction, decideRemoteDuplicate, decideRemoteSource, getRemoteDuplicateQueue, getRemoteOpsQueue, getRemoteSourceQueue,
+  MAX_NOTE_LENGTH, sanitizeNote,
 } from '../lib/api/backoffice-remote.ts'
 import { backofficeErrorMessage, CONFLICT_MESSAGE, FORBIDDEN_MESSAGE, isForbidden } from '../lib/utils/backoffice-labels.ts'
-import { canDecideInBackoffice, isOpsQueueAvailable, decideDuplicate, applyOpsAction } from '../lib/api/backoffice.api.ts'
+import { applyOpsAction, getOpsQueue } from '../lib/api/backoffice.api.ts'
 
-// `reply` puede ser un objeto (200) o { status, data } para simular errores del API.
-function fakeApi(replies) {
+function fakeApi(handlers) {
   const calls = []
   const client = createHttp('http://localhost:3001')
   client.defaults.adapter = async (config) => {
     const key = `${config.method} ${config.url}`
-    calls.push({ key, params: config.params, body: config.data ? JSON.parse(config.data) : undefined })
-    const reply = replies[key]
-    const status = reply?.status ?? 200
-    const response = { status, statusText: '', headers: {}, config, data: status >= 400 ? reply.data : reply }
-    if (status >= 400) throw Object.assign(new Error('fail'), { isAxiosError: true, config, response })
-    return response
+    calls.push({ key, data: config.data ? JSON.parse(config.data) : undefined, params: config.params })
+    return { status: 200, statusText: 'OK', headers: {}, config, data: handlers[key] }
   }
   return { client, calls }
 }
 
-const SRC = 'c0000000-0000-4000-8000-000000000001'
+const page = (data) => ({ data, meta: { limit: 100, offset: 0, total: data.length } })
 
-test('la cola de fuentes se lee de /backoffice/queues/sources-in-review', async () => {
-  const { client, calls } = fakeApi({
-    'get /backoffice/queues/sources-in-review': {
-      data: [
-        { id: SRC, name: 'Broker Norte', status: 'IN_REVIEW', terms_url: 'https://norte.example/terminos', allowed_media: false, reviewed_at: null },
-        { id: 'x', name: 'Mala', status: 'IN_REVIEW', terms_url: 'javascript:alert(1)' },
-      ],
-      meta: { limit: 100, offset: 0, total: 2 },
-    },
+const QUEUES = {
+  IMPORT_ERRORS: ['/backoffice/queues/import-errors', { id: 'e1', review_status: 'OPEN', rows_error: 2, rows_total: 10, source: { id: 's', name: 'Fuente A' }, created_at: '2026-01-01T00:00:00Z' }, 'OPEN'],
+  CONFIRMATIONS: ['/backoffice/queues/confirmations', { id: 'c1', state: 'REMINDED', recipient: 'a@b.mx', asset: { id: 'x', title: 'Nave 1' }, listing_id: 'l1', created_at: '2026-01-01T00:00:00Z' }, 'REMINDED'],
+  LEADS: ['/backoffice/queues/leads', { id: 'ld1', status: 'NEW', contact_name: 'Ana', channel: 'whatsapp', purpose: 'Visita', listing_id: 'l1', created_at: '2026-01-01T00:00:00Z' }, 'PENDING'],
+  REPORTS: ['/backoffice/queues/reports', { id: 'r1', status: 'OPEN', reason: 'UNAVAILABLE', message: 'Ya se rentó', asset: { id: 'x', title: 'Nave 1' }, created_at: '2026-01-01T00:00:00Z' }, 'OPEN'],
+  WITHDRAWALS: ['/backoffice/queues/withdrawals', { id: 'w1', status: 'PENDING', requester: 'dueño', reason: 'Vendida', listing_id: 'l1', listing: { id: 'l1', source: { id: 's', name: 'Fuente A' } }, created_at: '2026-01-01T00:00:00Z' }, 'PENDING'],
+}
+
+for (const [queue, [path, row, status]] of Object.entries(QUEUES)) {
+  test(`la cola ${queue} se lee de GET ${path}`, async () => {
+    const { client, calls } = fakeApi({ [`get ${path}`]: page([row, { sin: 'id' }]) })
+    const cases = await getRemoteOpsQueue(queue, client)
+    assert.deepEqual(calls.map((c) => c.key), [`get ${path}`])
+    assert.equal(cases.length, 1)
+    assert.equal(cases[0].id, row.id)
+    assert.equal(cases[0].status, status)
+    assert.equal(cases[0].confirmationToken, null)
+    assert.ok(cases[0].title && cases[0].detail)
   })
-  const queue = await getRemoteSourceQueue(client)
-  assert.equal(calls[0].key, 'get /backoffice/queues/sources-in-review')
-  assert.equal(queue[0].name, 'Broker Norte')
-  assert.equal(queue[0].permission, 'LINK_ONLY')
-  assert.equal(queue[0].listingCount, null)
-  assert.equal(queue[1].url, '')
-  assert.equal(queue[1].permission, 'UNDECLARED')
-})
+}
 
-test('los duplicados y los errores de importación salen de sus colas del API', async () => {
-  const { client, calls } = fakeApi({
-    'get /backoffice/queues/pending-duplicates': {
-      data: [{ id: 'd1', score: 0.91, created_at: '2026-01-01T00:00:00Z', listing_a: { id: 'la', asset: { id: 'a1', title: 'Nave 1' } }, listing_b: { id: 'lb', asset: null } }],
-    },
-    'get /backoffice/queues/import-errors': {
-      data: [{ id: 'j1', rows_total: 10, rows_error: 3, created_at: '2026-01-01T00:00:00Z', source: { id: 's', name: 'Broker Norte' } }],
-    },
+test('la cola de fuentes y la de duplicados salen del API', async () => {
+  const { client } = fakeApi({
+    'get /backoffice/queues/sources-in-review': page([{ id: 's1', name: 'Fuente', status: 'IN_REVIEW', allowed_media: false, listing_count: 4 }]),
+    'get /backoffice/queues/pending-duplicates': page([{
+      id: 'd1', listing_a_id: 'a', listing_b_id: 'b', score: 0.9, signals: { distance_m: 30 }, decision: 'PENDING',
+      listing_a: { id: 'a', source: { id: 's', name: 'F1' }, price: '100', currency: 'USD', operation: 'RENT', asset: { id: 'x', title: 'Nave', city: 'Apodaca', state: 'NL', land_m2: '500', availability: 'UNCONFIRMED' } },
+      listing_b: { id: 'b', source: { id: 's2', name: 'F2' }, asset: null },
+    }]),
   })
-  const dups = await getRemoteDuplicateQueue(client)
-  assert.equal(dups[0].a.asset.title, 'Nave 1')
-  assert.equal(dups[0].b.asset.title, 'Por confirmar')
-  assert.match(dups[0].reason, /91 %/)
-  const errors = await getRemoteOpsQueue('IMPORT_ERRORS', client)
-  assert.equal(errors[0].detail, '3 de 10 filas con error.')
-  assert.equal(errors[0].status, 'OPEN')
-  assert.deepEqual(calls.map((c) => c.key), ['get /backoffice/queues/pending-duplicates', 'get /backoffice/queues/import-errors'])
-  await assert.rejects(getRemoteOpsQueue('LEADS', client), /aún no está disponible/)
+  const [source] = await getRemoteSourceQueue(client)
+  assert.equal(source.listingCount, 4)
+  assert.equal(source.permission, 'UNDECLARED')
+  const [dup] = await getRemoteDuplicateQueue(client)
+  assert.equal(dup.verdict, null)
+  assert.equal(dup.a.asset.areaM2, 500)
+  assert.equal(dup.a.asset.type, null)
+  assert.equal(dup.b.asset.title, 'Por confirmar')
+  assert.match(dup.reason, /30 m/)
 })
 
-test('aprobar y rechazar una fuente llaman a POST /sources/:id/transition con nota limpia', async () => {
-  const { client, calls } = fakeApi({ [`post /sources/${SRC}/transition`]: {} })
-  await decideRemoteSource(SRC, 'APPROVE', undefined, client)
-  await decideRemoteSource(SRC, 'REJECT', '<b>Sin permiso</b> de la fuente', client)
-  assert.deepEqual(calls[0].body, { to: 'APPROVED' })
-  assert.deepEqual(calls[1].body, { to: 'BLOCKED', note: 'Sin permiso de la fuente' })
-  await assert.rejects(decideRemoteSource(SRC, 'PAUSE', undefined, client), /aún no está disponible/)
+test('decidir duplicado, fuente y casos llaman a su endpoint', async () => {
+  const { client, calls } = fakeApi({
+    'post /backoffice/duplicates/d1/decision': { id: 'd1', listing_a_id: 'a', listing_b_id: 'b', decision: 'SAME_ASSET' },
+    'post /sources/s1/transition': { id: 's1', name: 'F', status: 'BLOCKED' },
+  })
+  const dup = await decideRemoteDuplicate('d1', 'SAME_PROPERTY', client)
+  assert.equal(dup.verdict, 'SAME_PROPERTY')
+  assert.equal((await decideRemoteSource('s1', 'REJECT', client)).status, 'REJECTED')
+  const expected = [
+    ['IMPORT_ERRORS', 'e1', 'MARK_FIXED', 'post /backoffice/import-errors/e1/resolve', { status: 'FIXED' }, 'FIXED'],
+    ['CONFIRMATIONS', 'c1', 'MARK_EXPIRED', 'post /backoffice/confirmations/c1/expire', {}, 'EXPIRED'],
+    ['LEADS', 'ld1', 'QUALIFY', 'post /backoffice/leads/ld1/qualify', {}, 'QUALIFIED'],
+    ['LEADS', 'ld1', 'MARK_SPAM', 'post /backoffice/leads/ld1/spam', {}, 'SPAM'],
+    ['REPORTS', 'r1', 'DISMISS', 'post /backoffice/reports/r1/resolve', { status: 'DISMISSED' }, 'DISMISSED'],
+    ['WITHDRAWALS', 'w1', 'WITHDRAW', 'post /backoffice/withdrawals/w1/decision', { decision: 'WITHDRAW' }, 'WITHDRAWN'],
+  ]
+  for (const [queue, id, action, key, body, status] of expected) {
+    const before = calls.length
+    const done = await applyRemoteOpsAction(queue, id, action, { post: (url, data) => client.post(url, data) })
+    assert.equal(done.status, status)
+    assert.equal(calls[before].key, key)
+    assert.deepEqual(calls[before].data ?? {}, body)
+  }
+  await assert.rejects(applyRemoteOpsAction('REPORTS', 'r1', 'WITHDRAW', client), /no existe en esta cola/)
 })
 
-test('las notas del operador no llevan HTML y tienen tope', () => {
+test('con NEXT_PUBLIC_DATA_SOURCE=api la fachada exige la cola y no toca el demo', async () => {
+  process.env.NEXT_PUBLIC_DATA_SOURCE = 'api'
+  try {
+    await assert.rejects(applyOpsAction('c1', 'RESOLVE'), /Falta la cola/)
+  } finally {
+    delete process.env.NEXT_PUBLIC_DATA_SOURCE
+  }
+  assert.ok((await getOpsQueue('LEADS')).length >= 1)
+})
+
+// Respuesta de error del API simulada, como la que lanza axios.
+function failingApi(key, status) {
+  const client = createHttp('http://localhost:3001')
+  client.defaults.adapter = async (config) => {
+    const response = { status, statusText: '', headers: {}, config, data: { message: 'error' } }
+    if (`${config.method} ${config.url}` !== key) return { ...response, status: 200, data: {} }
+    throw Object.assign(new Error('fail'), { isAxiosError: true, config, response })
+  }
+  return client
+}
+
+test('la nota del operador viaja limpia y con tope en la transición de una fuente (#13)', async () => {
+  const { client, calls } = fakeApi({ 'post /sources/s1/transition': { id: 's1', name: 'Fuente', status: 'BLOCKED' } })
+  await decideRemoteSource('s1', 'REJECT', client, '<b>Sin permiso</b> de la fuente')
+  assert.deepEqual(calls[0].data, { to: 'BLOCKED', note: 'Sin permiso de la fuente' })
+  await decideRemoteSource('s1', 'REJECT', client)
+  assert.deepEqual(calls[1].data, { to: 'BLOCKED' })
+})
+
+test('las notas del operador no llevan HTML y tienen tope (#13)', () => {
   assert.equal(sanitizeNote('<script>alert(1)</script>hola'), 'alert(1)hola')
   assert.equal(sanitizeNote('x'.repeat(MAX_NOTE_LENGTH + 50)).length, MAX_NOTE_LENGTH)
   assert.equal(sanitizeNote('a <img src=x onerror=1'), 'a')
 })
 
-test('un 403 del API se dice «Sin permiso» y no una cola vacía', async () => {
-  const { client } = fakeApi({ 'get /backoffice/queues/sources-in-review': { status: 403, data: { message: 'Forbidden' } } })
+test('un 403 del API se dice «Sin permiso» y no una cola vacía (#13)', async () => {
+  const client = failingApi('get /backoffice/queues/sources-in-review', 403)
   const error = await getRemoteSourceQueue(client).catch((e) => e)
   assert.ok(error instanceof ApiError)
   assert.equal(isForbidden(error), true)
@@ -89,25 +133,9 @@ test('un 403 del API se dice «Sin permiso» y no una cola vacía', async () => 
   assert.equal(FORBIDDEN_MESSAGE, 'Sin permiso')
 })
 
-test('un 409 del API avisa que otro operador ya resolvió el caso', async () => {
-  const { client } = fakeApi({ [`post /sources/${SRC}/transition`]: { status: 409, data: {} } })
-  const error = await decideRemoteSource(SRC, 'APPROVE', undefined, client).catch((e) => e)
+test('un 409 del API avisa que otro operador ya resolvió el caso (#13)', async () => {
+  const client = failingApi('post /sources/s1/transition', 409)
+  const error = await decideRemoteSource('s1', 'APPROVE', client).catch((e) => e)
   assert.equal(error.status, 409)
   assert.equal(backofficeErrorMessage(error), CONFLICT_MESSAGE)
-})
-
-test('en modo api las colas sin endpoint se declaran no disponibles y no hay acciones sin endpoint', async () => {
-  const previous = process.env.NEXT_PUBLIC_DATA_SOURCE
-  process.env.NEXT_PUBLIC_DATA_SOURCE = 'api'
-  try {
-    assert.equal(isOpsQueueAvailable('IMPORT_ERRORS'), true)
-    for (const q of ['CONFIRMATIONS', 'LEADS', 'REPORTS', 'WITHDRAWALS']) assert.equal(isOpsQueueAvailable(q), false)
-    assert.equal(canDecideInBackoffice(), false)
-    await assert.rejects(decideDuplicate('d1', 'DIFFERENT'), /no está disponible/)
-    await assert.rejects(applyOpsAction('c1', 'QUALIFY'), /no está disponible/)
-  } finally {
-    if (previous === undefined) delete process.env.NEXT_PUBLIC_DATA_SOURCE
-    else process.env.NEXT_PUBLIC_DATA_SOURCE = previous
-  }
-  assert.equal(isOpsQueueAvailable('LEADS'), true)
 })

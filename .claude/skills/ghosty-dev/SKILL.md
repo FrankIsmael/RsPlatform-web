@@ -50,7 +50,7 @@ con su prueba en el PR. Lo que tú atrapes no cuesta una ronda.
 
 Quien escribe se califica de más. Antes de la evidencia, **otro agente con contexto limpio** revisa tu PR:
 
-- **En Claude Code:** lanza el subagente `ghosty-dev-revisor` y pásale **sólo** «Revisa el pendiente #<n>». Nada
+- **En Claude Code:** lanza el subagente `ghosty-dev-revisor-web` y pásale **sólo** «Revisa el pendiente #<n>». Nada
   de lo que pensaste, probaste o decidiste: si se lo cuentas, ya no es una revisión limpia.
 - **Sin subagentes (Codex u otro):** corre `ghosty-dev review <n>` y pídele a la persona que pegue ese encargo
   en **otra sesión** (mejor si es otro modelo).
@@ -67,7 +67,7 @@ commit actual** con `Hallazgos abiertos: 0`.
   commit.
 - **Sin hallazgos en el commit actual:** NO pidas otra revisión. Si la puerta falla, lee qué renglón falla: una
   revisión del commit actual con 0 hallazgos ya cumple; casi siempre lo que falta es la evidencia. Antes de
-  revisar otra vez, confirma con `gh issue view <n> --comments` que no hay ya una revisión de `git rev-parse HEAD`.
+  revisar otra vez, confirma con `gh issue view <n> --json title,body,comments` que no hay ya una revisión de `git rev-parse HEAD`.
 - **Tope: 3 rondas** (cuenta los comentarios `ghosty-dev:revision` del issue). Si a la tercera sigue con
   hallazgos, no lances una cuarta: detente, abre pendientes para lo que falte si no es del alcance, y explícale
   a la persona qué falta.
