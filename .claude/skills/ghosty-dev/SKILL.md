@@ -67,7 +67,7 @@ commit actual** con `Hallazgos abiertos: 0`.
   commit.
 - **Sin hallazgos en el commit actual:** NO pidas otra revisión. Si la puerta falla, lee qué renglón falla: una
   revisión del commit actual con 0 hallazgos ya cumple; casi siempre lo que falta es la evidencia. Antes de
-  revisar otra vez, confirma con `gh issue view <n> --comments` que no hay ya una revisión de `git rev-parse HEAD`.
+  revisar otra vez, confirma con `gh issue view <n> --json title,body,comments` que no hay ya una revisión de `git rev-parse HEAD`.
 - **Tope: 3 rondas** (cuenta los comentarios `ghosty-dev:revision` del issue). Si a la tercera sigue con
   hallazgos, no lances una cuarta: detente, abre pendientes para lo que falte si no es del alcance, y explícale
   a la persona qué falta.
