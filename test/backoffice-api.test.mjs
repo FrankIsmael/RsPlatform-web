@@ -1,0 +1,98 @@
+// Backoffice contra el API real (#79). Correr con: node --test test/backoffice-api.test.mjs
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { createHttp } from '../lib/api/http.ts'
+import {
+  applyRemoteOpsAction, decideRemoteDuplicate, decideRemoteSource, getRemoteDuplicateQueue, getRemoteOpsQueue, getRemoteSourceQueue,
+} from '../lib/api/backoffice-remote.ts'
+import { applyOpsAction, getOpsQueue } from '../lib/api/backoffice.api.ts'
+
+function fakeApi(handlers) {
+  const calls = []
+  const client = createHttp('http://localhost:3001')
+  client.defaults.adapter = async (config) => {
+    const key = `${config.method} ${config.url}`
+    calls.push({ key, data: config.data ? JSON.parse(config.data) : undefined, params: config.params })
+    return { status: 200, statusText: 'OK', headers: {}, config, data: handlers[key] }
+  }
+  return { client, calls }
+}
+
+const page = (data) => ({ data, meta: { limit: 100, offset: 0, total: data.length } })
+
+const QUEUES = {
+  IMPORT_ERRORS: ['/backoffice/queues/import-errors', { id: 'e1', review_status: 'OPEN', rows_error: 2, rows_total: 10, source: { id: 's', name: 'Fuente A' }, created_at: '2026-01-01T00:00:00Z' }, 'OPEN'],
+  CONFIRMATIONS: ['/backoffice/queues/confirmations', { id: 'c1', state: 'REMINDED', recipient: 'a@b.mx', asset: { id: 'x', title: 'Nave 1' }, listing_id: 'l1', created_at: '2026-01-01T00:00:00Z' }, 'REMINDED'],
+  LEADS: ['/backoffice/queues/leads', { id: 'ld1', status: 'NEW', contact_name: 'Ana', channel: 'whatsapp', purpose: 'Visita', listing_id: 'l1', created_at: '2026-01-01T00:00:00Z' }, 'PENDING'],
+  REPORTS: ['/backoffice/queues/reports', { id: 'r1', status: 'OPEN', reason: 'UNAVAILABLE', message: 'Ya se rentó', asset: { id: 'x', title: 'Nave 1' }, created_at: '2026-01-01T00:00:00Z' }, 'OPEN'],
+  WITHDRAWALS: ['/backoffice/queues/withdrawals', { id: 'w1', status: 'PENDING', requester: 'dueño', reason: 'Vendida', listing_id: 'l1', listing: { id: 'l1', source: { id: 's', name: 'Fuente A' } }, created_at: '2026-01-01T00:00:00Z' }, 'PENDING'],
+}
+
+for (const [queue, [path, row, status]] of Object.entries(QUEUES)) {
+  test(`la cola ${queue} se lee de GET ${path}`, async () => {
+    const { client, calls } = fakeApi({ [`get ${path}`]: page([row, { sin: 'id' }]) })
+    const cases = await getRemoteOpsQueue(queue, client)
+    assert.deepEqual(calls.map((c) => c.key), [`get ${path}`])
+    assert.equal(cases.length, 1)
+    assert.equal(cases[0].id, row.id)
+    assert.equal(cases[0].status, status)
+    assert.equal(cases[0].confirmationToken, null)
+    assert.ok(cases[0].title && cases[0].detail)
+  })
+}
+
+test('la cola de fuentes y la de duplicados salen del API', async () => {
+  const { client } = fakeApi({
+    'get /backoffice/queues/sources-in-review': page([{ id: 's1', name: 'Fuente', status: 'IN_REVIEW', allowed_media: false, listing_count: 4 }]),
+    'get /backoffice/queues/pending-duplicates': page([{
+      id: 'd1', listing_a_id: 'a', listing_b_id: 'b', score: 0.9, signals: { distance_m: 30 }, decision: 'PENDING',
+      listing_a: { id: 'a', source: { id: 's', name: 'F1' }, price: '100', currency: 'USD', operation: 'RENT', asset: { id: 'x', title: 'Nave', city: 'Apodaca', state: 'NL', land_m2: '500', availability: 'UNCONFIRMED' } },
+      listing_b: { id: 'b', source: { id: 's2', name: 'F2' }, asset: null },
+    }]),
+  })
+  const [source] = await getRemoteSourceQueue(client)
+  assert.equal(source.listingCount, 4)
+  assert.equal(source.permission, 'UNDECLARED')
+  const [dup] = await getRemoteDuplicateQueue(client)
+  assert.equal(dup.verdict, null)
+  assert.equal(dup.a.asset.areaM2, 500)
+  assert.equal(dup.a.asset.type, null)
+  assert.equal(dup.b.asset.title, 'Por confirmar')
+  assert.match(dup.reason, /30 m/)
+})
+
+test('decidir duplicado, fuente y casos llaman a su endpoint', async () => {
+  const { client, calls } = fakeApi({
+    'post /backoffice/duplicates/d1/decision': { id: 'd1', listing_a_id: 'a', listing_b_id: 'b', decision: 'SAME_ASSET' },
+    'post /sources/s1/transition': { id: 's1', name: 'F', status: 'BLOCKED' },
+  })
+  const dup = await decideRemoteDuplicate('d1', 'SAME_PROPERTY', client)
+  assert.equal(dup.verdict, 'SAME_PROPERTY')
+  assert.equal((await decideRemoteSource('s1', 'REJECT', client)).status, 'REJECTED')
+  const expected = [
+    ['IMPORT_ERRORS', 'e1', 'MARK_FIXED', 'post /backoffice/import-errors/e1/resolve', { status: 'FIXED' }, 'FIXED'],
+    ['CONFIRMATIONS', 'c1', 'MARK_EXPIRED', 'post /backoffice/confirmations/c1/expire', {}, 'EXPIRED'],
+    ['LEADS', 'ld1', 'QUALIFY', 'post /backoffice/leads/ld1/qualify', {}, 'QUALIFIED'],
+    ['LEADS', 'ld1', 'MARK_SPAM', 'post /backoffice/leads/ld1/spam', {}, 'SPAM'],
+    ['REPORTS', 'r1', 'DISMISS', 'post /backoffice/reports/r1/resolve', { status: 'DISMISSED' }, 'DISMISSED'],
+    ['WITHDRAWALS', 'w1', 'WITHDRAW', 'post /backoffice/withdrawals/w1/decision', { decision: 'WITHDRAW' }, 'WITHDRAWN'],
+  ]
+  for (const [queue, id, action, key, body, status] of expected) {
+    const before = calls.length
+    const done = await applyRemoteOpsAction(queue, id, action, { post: (url, data) => client.post(url, data) })
+    assert.equal(done.status, status)
+    assert.equal(calls[before].key, key)
+    assert.deepEqual(calls[before].data ?? {}, body)
+  }
+  await assert.rejects(applyRemoteOpsAction('REPORTS', 'r1', 'WITHDRAW', client), /no existe en esta cola/)
+})
+
+test('con NEXT_PUBLIC_DATA_SOURCE=api la fachada exige la cola y no toca el demo', async () => {
+  process.env.NEXT_PUBLIC_DATA_SOURCE = 'api'
+  try {
+    await assert.rejects(applyOpsAction('c1', 'RESOLVE'), /Falta la cola/)
+  } finally {
+    delete process.env.NEXT_PUBLIC_DATA_SOURCE
+  }
+  assert.ok((await getOpsQueue('LEADS')).length >= 1)
+})

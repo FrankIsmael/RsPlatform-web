@@ -47,7 +47,7 @@ export default function OpsQueueSection({ queue }: { queue: OpsQueue }) {
                           key={r.action}
                           type="button"
                           disabled={apply.isPending && mine}
-                          onClick={() => apply.mutate({ caseId: c.id, action: r.action })}
+                          onClick={() => apply.mutate({ caseId: c.id, action: r.action, queue })}
                           className="rounded-md border border-forest px-3 py-1.5 text-sm font-semibold text-forest hover:bg-forest hover:text-paper disabled:opacity-50"
                         >
                           {OPS_ACTION_LABELS[r.action]}

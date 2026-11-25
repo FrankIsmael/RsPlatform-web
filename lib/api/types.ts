@@ -221,7 +221,7 @@ export interface DuplicateCase {
 }
 
 export interface DuplicateSide {
-  asset: Pick<Asset, 'id' | 'title' | 'type' | 'zone' | 'corridor' | 'areaM2'>
+  asset: Pick<Asset, 'id' | 'title' | 'zone' | 'corridor' | 'areaM2'> & { type: AssetType | null }
   listing: Listing
   sourceName: string
 }

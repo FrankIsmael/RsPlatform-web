@@ -15,7 +15,7 @@ function Side({ side, label }: { side: DuplicateSide; label: string }) {
       <p className="text-xs font-semibold uppercase tracking-wide text-slate">{label}</p>
       <p className="mt-1 font-semibold text-ink">{side.asset.title}</p>
       <dl className="mt-1 grid grid-cols-[6.5rem_1fr] gap-x-2 gap-y-0.5 text-sm">
-        <dt className="text-slate">Tipo</dt><dd className="text-ink">{TYPE_LABELS[side.asset.type]}</dd>
+        <dt className="text-slate">Tipo</dt><dd className="text-ink">{side.asset.type ? TYPE_LABELS[side.asset.type] : 'Por confirmar'}</dd>
         <dt className="text-slate">Zona</dt><dd className="text-ink">{side.asset.zone} · {side.asset.corridor}</dd>
         <dt className="text-slate">Superficie</dt><dd className="text-ink">{formatArea(side.asset.areaM2)}</dd>
         <dt className="text-slate">Precio</dt><dd className="text-ink">{formatPrice(side.listing)}</dd>
