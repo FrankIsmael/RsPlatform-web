@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { TextField } from '@/components/ui/text-field'
 import { toAuthFormErrors } from '@/lib/auth/auth-errors'
-import { safeNextPath } from '@/lib/auth/route-guard'
+import { resolveAfterLogin } from '@/lib/auth/route-guard'
 import { loginSchema, type LoginValues } from '@/lib/auth/auth-schemas'
 import { useLogin } from '@/lib/hooks/session'
 import { zodResolver } from '@/lib/utils/zod-resolver'
@@ -25,8 +25,8 @@ export default function LoginPage() {
   async function onSubmit(values: LoginValues) {
     setGeneral(undefined)
     try {
-      await mutateAsync(values)
-      router.push(safeNextPath(new URLSearchParams(window.location.search).get('next')))
+      const user = await mutateAsync(values)
+      router.push(resolveAfterLogin(new URLSearchParams(window.location.search).get('next'), user?.role ?? null))
     } catch (error) {
       const result = toAuthFormErrors(error, 'login')
       for (const [name, message] of Object.entries(result.fields)) setError(name as keyof LoginValues, { message })

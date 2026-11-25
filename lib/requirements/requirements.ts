@@ -22,3 +22,7 @@ export async function getMatches(requirementId: string): Promise<Match[]> {
   if (!req) throw new Error('Requerimiento no encontrado')
   return matchRequirement(req, await getAssets())
 }
+
+export async function listRequirements(): Promise<Requirement[]> {
+  return structuredClone([...requirements.values()])
+}

@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { TextField } from '@/components/ui/text-field'
 import { toAuthFormErrors } from '@/lib/auth/auth-errors'
-import { safeNextPath } from '@/lib/auth/route-guard'
+import { resolveAfterLogin } from '@/lib/auth/route-guard'
 import { registerSchema, type RegisterValues } from '@/lib/auth/auth-schemas'
 import { useRegister } from '@/lib/hooks/session'
 import { zodResolver } from '@/lib/utils/zod-resolver'
@@ -25,8 +25,8 @@ export default function RegisterPage() {
   async function onSubmit({ email, password }: RegisterValues) {
     setGeneral(undefined)
     try {
-      await mutateAsync({ email, password })
-      router.push(safeNextPath(new URLSearchParams(window.location.search).get('next')))
+      const user = await mutateAsync({ email, password })
+      router.push(resolveAfterLogin(new URLSearchParams(window.location.search).get('next'), user?.role ?? null))
     } catch (error) {
       const result = toAuthFormErrors(error, 'register')
       for (const [name, message] of Object.entries(result.fields)) setError(name as keyof RegisterValues, { message })

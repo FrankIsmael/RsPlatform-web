@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
-import { decideRoute, safeNextPath, DEFAULT_AFTER_LOGIN } from '../lib/auth/route-guard.ts'
+import { decideRoute, safeNextPath, resolveAfterLogin, homeForRole, DEFAULT_AFTER_LOGIN } from '../lib/auth/route-guard.ts'
 import { createHttp } from '../lib/api/http.ts'
 import { getSessionForCookie, PROXY_SESSION_TIMEOUT_MS } from '../lib/api/auth.api.ts'
 
@@ -44,7 +44,7 @@ test('/confirmar/[token] y páginas públicas nunca quedan detrás del proxy', (
     assert.deepEqual(api(pathname, { hasSessionCookie: false }), { type: 'next' }, pathname)
   }
   const proxy = readFileSync(new URL('../proxy.ts', import.meta.url), 'utf8')
-  assert.match(proxy, /matcher: \['\/panel\/:path\*', '\/backoffice\/:path\*'\]/)
+  assert.match(proxy, /matcher: \['\/panel\/:path\*', '\/backoffice\/:path\*', '\/cuenta\/:path\*'\]/)
   assert.doesNotMatch(proxy, /confirmar/)
 })
 
@@ -115,5 +115,31 @@ test('sin NEXT_PUBLIC_API_URL, /panel con cookie redirige a /login en vez de dar
     assert.deepEqual(api('/panel', { role: user?.role ?? null }), { type: 'redirect', to: '/login?next=%2Fpanel' })
   } finally {
     if (saved !== undefined) process.env.NEXT_PUBLIC_API_URL = saved
+  }
+})
+
+test('destino por rol tras el login (#92)', () => {
+  const expected = { SEEKER: '/cuenta', CORPORATE: '/cuenta', BROKER: '/panel', OWNER: '/panel', OPERATOR: '/backoffice', ADMIN: '/backoffice' }
+  for (const role of ROLES) {
+    assert.equal(homeForRole(role), expected[role], role)
+    assert.equal(resolveAfterLogin(null, role), expected[role], role)
+  }
+})
+
+test('?next= se respeta solo si la ruta es válida para el rol', () => {
+  assert.equal(resolveAfterLogin('/panel/leads', 'BROKER'), '/panel/leads')
+  assert.equal(resolveAfterLogin('/panel', 'ADMIN'), '/panel')
+  assert.equal(resolveAfterLogin('/backoffice', 'BROKER'), '/panel')
+  assert.equal(resolveAfterLogin('/cuenta', 'OPERATOR'), '/backoffice')
+  assert.equal(resolveAfterLogin('/buscar?zone=x', 'SEEKER'), '/buscar?zone=x')
+  assert.equal(resolveAfterLogin('//evil.com', 'SEEKER'), '/cuenta')
+  assert.equal(resolveAfterLogin('/login', 'ADMIN'), '/backoffice')
+})
+
+test('/cuenta exige sesión y rol SEEKER o CORPORATE; /dashboard ya no es una ruta', () => {
+  assert.deepEqual(api('/cuenta', { hasSessionCookie: false }), { type: 'redirect', to: '/login?next=%2Fcuenta' })
+  for (const role of ROLES) {
+    const ok = role === 'SEEKER' || role === 'CORPORATE'
+    assert.deepEqual(api('/cuenta', { role }), ok ? { type: 'next' } : { type: 'redirect', to: '/' }, role)
   }
 })
