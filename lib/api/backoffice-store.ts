@@ -128,6 +128,19 @@ export function applyOpsCaseAction(store: DemoStore, caseId: string, action: Ops
     listing.updatedAt = at
     listing.version += 1
   }
+  const lead = c.leadId ? store.leads.find((l) => l.id === c.leadId) : undefined
+  // Solo un lead aún pendiente cambia: si el broker ya lo trabaja, su historial no se toca.
+  if (lead && lead.review === 'PENDING' && (action === 'QUALIFY' || action === 'MARK_SPAM')) {
+    lead.reviewedAt = at
+    if (action === 'QUALIFY') {
+      lead.review = 'QUALIFIED'
+      lead.stage = 'NEW'
+    } else {
+      lead.review = 'SPAM'
+      lead.stage = 'LOST'
+      lead.stageUpdatedAt = at
+    }
+  }
   c.status = rule.to
   c.decidedAt = at
   c.decidedBy = OPERATOR_NAME

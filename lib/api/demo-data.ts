@@ -322,6 +322,7 @@ export function buildDemoLeads(): Lead[] {
       id: 'lead-4', name: 'Grupo Bajío', channel: 'contacto@example.com',
       assetId: 'a-terreno-queretaro', listingId: 'l-terreno-queretaro-1', origin: 'CONTACT', stage: 'NEW',
       listingVersion: 1, createdAt: '2026-11-14T11:00:00.000Z', stageUpdatedAt: '2026-11-14T11:00:00.000Z',
+      review: 'PENDING', reviewedAt: null,
     },
   ]
 }

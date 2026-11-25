@@ -8,6 +8,7 @@ import type {
   ImportResult,
   ImportRow,
   ImportRowData,
+  Lead,
   LeadStage,
   Operation,
   PanelListing,
@@ -88,9 +89,13 @@ export function confirmOwnListing(
   return row
 }
 
+// Pendiente de calificar o marcado como spam: el broker aún no lo ve.
+const isAwaitingReview = (lead: Lead) => lead.review === 'PENDING' || lead.review === 'SPAM'
+
 export function listAssignedLeads(store: DemoStore, profile: PanelProfile): AssignedLead[] {
   return store.leads
     .flatMap((lead) => {
+      if (isAwaitingReview(lead)) return []
       const own = ownListing(store, profile, lead.listingId)
       return own ? [{ ...lead, assetTitle: own.asset.title }] : []
     })
@@ -100,7 +105,7 @@ export function listAssignedLeads(store: DemoStore, profile: PanelProfile): Assi
 export function setLeadStage(store: DemoStore, profile: PanelProfile, leadId: string, stage: LeadStage, now = new Date()): AssignedLead {
   if (!LEAD_STAGES.includes(stage)) throw new Error('Etapa no válida')
   const lead = store.leads.find((l) => l.id === leadId)
-  const own = lead && ownListing(store, profile, lead.listingId)
+  const own = lead && !isAwaitingReview(lead) && ownListing(store, profile, lead.listingId)
   if (!lead || !own) throw new Error('Lead no encontrado')
   lead.stage = stage
   lead.stageUpdatedAt = now.toISOString()

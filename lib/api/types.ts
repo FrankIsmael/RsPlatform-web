@@ -128,8 +128,12 @@ export interface LeadInput {
   listingVersion?: number
 }
 
+export type LeadReview = 'PENDING' | 'QUALIFIED' | 'SPAM'
+
 export interface Lead extends LeadInput {
   id: string
+  review?: LeadReview
+  reviewedAt?: string | null
   origin: LeadOrigin
   stage: LeadStage
   listingVersion: number
