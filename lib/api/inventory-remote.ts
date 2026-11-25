@@ -157,7 +157,7 @@ export async function getRemoteAsset(id: string, client: AxiosInstance = http())
   }
 }
 
-const LEAD_STAGES: Record<string, LeadStage> = { NEW: 'NEW', CONTACTED: 'CONTACTED', VISIT: 'VISIT_SCHEDULED' }
+const LEAD_STAGES: Record<string, LeadStage> = { NEW: 'NEW', CONTACTED: 'CONTACTED', VISIT: 'VISIT' }
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const LEAD_PURPOSE = 'Solicitud de contacto desde la ficha de la propiedad'
 

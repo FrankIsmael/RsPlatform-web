@@ -314,7 +314,7 @@ export function buildDemoLeads(): Lead[] {
     },
     {
       id: 'lead-3', name: 'Andrés Ruiz', channel: '+52 55 1111 1111',
-      assetId: 'a-nave-cuautitlan', listingId: 'l-nave-cuautitlan-1', origin: 'WHATSAPP', stage: 'VISIT_SCHEDULED',
+      assetId: 'a-nave-cuautitlan', listingId: 'l-nave-cuautitlan-1', origin: 'WHATSAPP', stage: 'VISIT',
       listingVersion: 1, createdAt: '2026-11-08T18:00:00.000Z', stageUpdatedAt: '2026-11-10T12:00:00.000Z',
     },
     // De otra fuente: no debe salir en el panel del broker de ejemplo.

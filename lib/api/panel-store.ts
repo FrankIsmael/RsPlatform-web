@@ -14,7 +14,20 @@ import type {
   PanelProfile,
 } from './types.ts'
 
-export const LEAD_STAGES: readonly LeadStage[] = ['NEW', 'CONTACTED', 'VISIT_SCHEDULED', 'NEGOTIATING', 'WON', 'LOST']
+export const LEAD_STAGES: readonly LeadStage[] = ['NEW', 'CONTACTED', 'QUALIFIED', 'VISIT', 'PROPOSAL', 'NEGOTIATION', 'WON', 'LOST', 'NOT_VIABLE']
+
+// Espejo de LEAD_TRANSITIONS del API: solo ofrece lo que el API aceptaría; el API sigue siendo quien decide.
+export const LEAD_TRANSITIONS: Record<LeadStage, readonly LeadStage[]> = {
+  NEW: ['CONTACTED', 'QUALIFIED', 'LOST', 'NOT_VIABLE'],
+  CONTACTED: ['QUALIFIED', 'LOST', 'NOT_VIABLE'],
+  QUALIFIED: ['VISIT', 'PROPOSAL', 'LOST', 'NOT_VIABLE'],
+  VISIT: ['PROPOSAL', 'NEGOTIATION', 'LOST', 'NOT_VIABLE'],
+  PROPOSAL: ['NEGOTIATION', 'WON', 'LOST', 'NOT_VIABLE'],
+  NEGOTIATION: ['WON', 'LOST', 'NOT_VIABLE'],
+  WON: [],
+  LOST: [],
+  NOT_VIABLE: [],
+}
 const OUTCOMES: readonly AvailabilityOutcome[] = ['AVAILABLE', 'UNAVAILABLE', 'PRICE_CHANGED']
 
 export const IMPORT_COLUMNS = ['titulo', 'tipo', 'operacion', 'zona', 'corredor', 'm2', 'precio', 'moneda'] as const

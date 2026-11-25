@@ -2,8 +2,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHttp } from '../lib/api/http.ts'
-import { confirmRemoteAvailability, getRemoteLeads, getRemoteListings } from '../lib/api/panel-remote.ts'
-import { updateLeadStage } from '../lib/api/panel.api.ts'
+import { confirmRemoteAvailability, getRemoteLeads, getRemoteListings, transitionRemoteLead } from '../lib/api/panel-remote.ts'
+import { LEAD_STAGES, LEAD_TRANSITIONS } from '../lib/api/panel-store.ts'
 
 function fakeApi(handlers) {
   const calls = []
@@ -40,7 +40,7 @@ test('los leads asignados salen de GET /panel/leads', async () => {
     'get /panel/leads': [{ id: 'l1', status: 'VISIT', origin_action: 'WHATSAPP', contact_name: 'Ana', channel: 'whatsapp', asset_id: ASSET, listing_id: LISTING, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-02T00:00:00Z' }],
   })
   const [lead] = await getRemoteLeads(client)
-  assert.equal(lead.stage, 'VISIT_SCHEDULED')
+  assert.equal(lead.stage, 'VISIT')
   assert.equal(lead.origin, 'WHATSAPP')
   assert.equal(lead.name, 'Ana')
 })
@@ -61,13 +61,34 @@ test('una respuesta que no es lista no rompe el panel', async () => {
   assert.deepEqual(await getRemoteLeads(client), [])
 })
 
-test('en modo api el cambio de etapa dice que aún no existe, sin llamar al API', async () => {
-  const prev = process.env.NEXT_PUBLIC_DATA_SOURCE
-  try {
-    process.env.NEXT_PUBLIC_DATA_SOURCE = 'api'
-    await assert.rejects(updateLeadStage('l1', 'WON'), /aún no está disponible/)
-  } finally {
-    if (prev === undefined) delete process.env.NEXT_PUBLIC_DATA_SOURCE
-    else process.env.NEXT_PUBLIC_DATA_SOURCE = prev
+test('cambiar la etapa llama POST /leads/:id/transition con el estado del API', async () => {
+  const { client, calls } = fakeApi({ 'post /leads/l1/transition': { id: 'l1', status: 'QUALIFIED' } })
+  assert.equal(await transitionRemoteLead('l1', 'QUALIFIED', undefined, client), 'QUALIFIED')
+  assert.deepEqual(JSON.parse(calls[0].data), { to: 'QUALIFIED' })
+})
+
+test('pasar a WON envía closed_amount y closed_at, y exige el monto', async () => {
+  const { client, calls } = fakeApi({ 'post /leads/l1/transition': { id: 'l1', status: 'WON' } })
+  await transitionRemoteLead('l1', 'WON', { amount: 1500000.5, closedAt: '2026-03-01T00:00:00.000Z' }, client)
+  assert.deepEqual(JSON.parse(calls[0].data), { to: 'WON', closed_amount: 1500000.5, closed_at: '2026-03-01T00:00:00.000Z' })
+  await assert.rejects(transitionRemoteLead('l1', 'WON', undefined, client), /monto de cierre/)
+  assert.equal(calls.length, 1)
+})
+
+test('una transición inválida (409) muestra un mensaje claro', async () => {
+  const client = createHttp('http://localhost:3001')
+  client.defaults.adapter = async (config) => {
+    const error = new Error('conflict')
+    error.isAxiosError = true
+    error.config = config
+    error.response = { status: 409, statusText: 'Conflict', headers: {}, config, data: { message: 'x' } }
+    throw error
   }
+  await assert.rejects(transitionRemoteLead('l1', 'LOST', undefined, client), /no es válido/)
+})
+
+test('el selector solo ofrece transiciones que el API acepta', () => {
+  assert.deepEqual(LEAD_TRANSITIONS.NEW, ['CONTACTED', 'QUALIFIED', 'LOST', 'NOT_VIABLE'])
+  assert.deepEqual(LEAD_TRANSITIONS.WON, [])
+  assert.equal(LEAD_STAGES.length, 9)
 })

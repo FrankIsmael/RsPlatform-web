@@ -260,6 +260,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/leads/{id}/transition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["LeadsController_transition"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/assets/{id}/confirmations": {
         parameters: {
             query?: never;
@@ -676,6 +692,15 @@ export interface components {
             channel: string;
             purpose: string;
             consent: boolean;
+        };
+        TransitionLeadDto: {
+            /** @enum {string} */
+            to: "NEW" | "CONTACTED" | "QUALIFIED" | "VISIT" | "PROPOSAL" | "NEGOTIATION" | "WON" | "LOST" | "NOT_VIABLE";
+            note?: string;
+            /** @description Obligatorio al pasar a WON */
+            closed_amount?: number;
+            /** @description Obligatorio al pasar a WON (ISO 8601) */
+            closed_at?: string;
         };
         CreateConfirmationDto: {
             recipient: string;
@@ -1111,6 +1136,31 @@ export interface operations {
         };
         responses: {
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+        };
+    };
+    LeadsController_transition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransitionLeadDto"];
+            };
+        };
+        responses: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
