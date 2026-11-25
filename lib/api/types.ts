@@ -298,3 +298,9 @@ export interface SessionUser {
   email: string
   role: UserRole
 }
+
+export interface UserSearchResult {
+  id: string
+  email: string
+  role: UserRole
+}

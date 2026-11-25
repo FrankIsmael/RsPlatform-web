@@ -6,8 +6,9 @@ import {
   applyRemoteOpsAction, decideRemoteDuplicate, decideRemoteSource, getRemoteDuplicateQueue, getRemoteOpsQueue, getRemoteSourceQueue,
   MAX_NOTE_LENGTH, sanitizeNote,
 } from '../lib/api/backoffice-remote.ts'
-import { backofficeErrorMessage, CONFLICT_MESSAGE, FORBIDDEN_MESSAGE, isForbidden } from '../lib/utils/backoffice-labels.ts'
+import { backofficeErrorMessage, roleChangeErrorMessage, CONFLICT_MESSAGE, FORBIDDEN_MESSAGE, isForbidden } from '../lib/utils/backoffice-labels.ts'
 import { applyOpsAction } from '../lib/api/backoffice.api.ts'
+import { searchRemoteUsers, updateRemoteUserRole } from '../lib/api/users-remote.ts'
 
 function fakeApi(handlers) {
   const calls = []
@@ -143,4 +144,25 @@ test('la URL de términos de una fuente solo admite http(s) (#13)', async () => 
   })
   const queue = await getRemoteSourceQueue(client)
   assert.deepEqual(queue.map((s) => s.url), ['https://norte.example/terminos', '', '', ''])
+})
+
+test('buscar usuarios llama GET /users?email= y descarta filas inválidas', async () => {
+  const { client, calls } = fakeApi({ 'get /users': [{ id: 'u1', email: 'a@b.mx', role: 'BROKER', createdAt: 'x' }, { id: 'u2', email: 'c@d.mx', role: 'NOPE' }, 7] })
+  const users = await searchRemoteUsers('  a@b ', client)
+  assert.deepEqual(calls[0].params, { email: 'a@b' })
+  assert.deepEqual(users, [{ id: 'u1', email: 'a@b.mx', role: 'BROKER' }])
+})
+
+test('asignar rol llama PATCH /users/:id/role con el rol', async () => {
+  const { client, calls } = fakeApi({})
+  await updateRemoteUserRole('u1', 'OPERATOR', client)
+  assert.deepEqual(calls.map((c) => [c.key, c.data]), [['patch /users/u1/role', { role: 'OPERATOR' }]])
+})
+
+test('los 409 del rol se explican en español', () => {
+  const err = (detail) => new ApiError(409, 'x', [], detail)
+  assert.match(roleChangeErrorMessage(err('Administrators cannot change their own role')), /propio rol/)
+  assert.match(roleChangeErrorMessage(err('The last administrator cannot be demoted')), /último administrador/)
+  assert.match(roleChangeErrorMessage(err('Concurrent role update; retry the request')), /Intenta de nuevo/)
+  assert.match(roleChangeErrorMessage(new ApiError(403, 'x')), /administrador/)
 })

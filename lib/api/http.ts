@@ -17,12 +17,15 @@ export class ApiError extends Error {
   readonly status: number | null
   // Nombres de campo que el API rechazó en un 400; nunca el texto crudo del API.
   readonly fields: readonly string[]
+  // Texto del API en un 409, solo para reconocer el motivo; nunca se muestra.
+  readonly detail: string
 
-  constructor(status: number | null, message: string, fields: readonly string[] = []) {
+  constructor(status: number | null, message: string, fields: readonly string[] = [], detail = '') {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.fields = fields
+    this.detail = detail
   }
 }
 
@@ -35,6 +38,10 @@ function rejectedFields(data: unknown): string[] {
   return [...new Set(names)]
 }
 
+function conflictDetail(data: unknown): string {
+  return typeof data === 'object' && data !== null && 'message' in data && typeof data.message === 'string' ? data.message : ''
+}
+
 export function toApiError(error: unknown): ApiError {
   if (error instanceof ApiError) return error
   if (axios.isAxiosError(error)) {
@@ -44,7 +51,7 @@ export function toApiError(error: unknown): ApiError {
       return new ApiError(null, timedOut ? 'El servidor tardó demasiado en responder.' : 'No pudimos conectar con el servidor.')
     }
     const message = MESSAGES[status] ?? (status >= 500 ? 'Algo falló de nuestro lado. Intenta de nuevo.' : 'No pudimos completar la solicitud.')
-    return new ApiError(status, message, status === 400 ? rejectedFields(error.response?.data) : [])
+    return new ApiError(status, message, status === 400 ? rejectedFields(error.response?.data) : [], status === 409 ? conflictDetail(error.response?.data) : '')
   }
   return new ApiError(null, 'Ocurrió un error inesperado.')
 }

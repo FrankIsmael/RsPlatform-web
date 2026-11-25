@@ -4,6 +4,7 @@ import { useOperatorName } from '@/lib/hooks/backoffice'
 import { OPS_QUEUES, QUEUE_LABELS } from '@/lib/utils/backoffice-labels'
 import DuplicateQueue from './duplicate-queue'
 import OpsQueueSection from './ops-queue'
+import RoleAssignment from './role-assignment'
 import SourceQueue from './source-queue'
 
 export default function BackofficeView() {
@@ -24,6 +25,7 @@ export default function BackofficeView() {
       <SourceQueue />
       <DuplicateQueue />
       {OPS_QUEUES.map((q) => <OpsQueueSection key={q} queue={q} />)}
+      <RoleAssignment />
     </div>
   )
 }

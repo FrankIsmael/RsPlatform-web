@@ -7,6 +7,7 @@ import type {
   SourceAction,
   SourcePermission,
   SourceStatus,
+  UserRole,
 } from '../api/types.ts'
 
 export const SOURCE_STATUS_LABELS: Record<SourceStatus, string> = {
@@ -120,4 +121,28 @@ export const QUEUE_ACTIONS: Record<OpsQueue, readonly ActionRule[]> = {
     { action: 'WITHDRAW', from: ['PENDING'], to: 'WITHDRAWN' },
     { action: 'REJECT', from: ['PENDING'], to: 'REJECTED' },
   ],
+}
+
+export const ROLE_LABELS: Record<UserRole, string> = {
+  SEEKER: 'Buscador',
+  CORPORATE: 'Corporativo',
+  BROKER: 'Corredor',
+  OWNER: 'Propietario',
+  OPERATOR: 'Operador',
+  ADMIN: 'Administrador',
+}
+
+// El API responde en inglés: se reconoce el motivo del 409 y se muestra un mensaje propio.
+export function roleChangeErrorMessage(error: unknown): string {
+  if (!(error instanceof ApiError)) return 'Ocurrió un error inesperado.'
+  if (error.status === 403) return 'Solo un administrador puede asignar roles.'
+  if (error.status === 404) return 'Ese usuario ya no existe.'
+  if (error.status === 409) {
+    const detail = error.detail.toLowerCase()
+    if (detail.includes('own role')) return 'No puedes cambiar tu propio rol.'
+    if (detail.includes('last administrator')) return 'No se puede degradar al último administrador.'
+    if (detail.includes('concurrent')) return 'Otro cambio se cruzó con este. Intenta de nuevo.'
+    return 'El cambio choca con el estado actual del usuario.'
+  }
+  return error.message
 }
