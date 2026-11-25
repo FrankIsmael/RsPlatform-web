@@ -20,7 +20,7 @@ export async function logout(client: AxiosInstance = http()): Promise<void> {
   await client.post('/auth/logout')
 }
 
-const isRole = (value: unknown): value is UserRole => USER_ROLES.includes(value as UserRole)
+export const isRole = (value: unknown): value is UserRole => USER_ROLES.includes(value as UserRole)
 
 // Se copian solo id, email y rol: un hash u otro campo extra nunca llega al estado.
 export function toSessionUser(data: unknown): SessionUser | null {
