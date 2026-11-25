@@ -134,6 +134,11 @@ test('?next= se respeta solo si la ruta es válida para el rol', () => {
   assert.equal(resolveAfterLogin('/buscar?zone=x', 'SEEKER'), '/buscar?zone=x')
   assert.equal(resolveAfterLogin('//evil.com', 'SEEKER'), '/cuenta')
   assert.equal(resolveAfterLogin('/login', 'ADMIN'), '/backoffice')
+  assert.equal(resolveAfterLogin('/dashboard', 'SEEKER'), '/cuenta')
+  assert.equal(resolveAfterLogin('/dashboard/x?a=1', 'BROKER'), '/panel')
+  assert.equal(resolveAfterLogin('/dashboard', 'ADMIN'), '/backoffice')
+  assert.equal(safeNextPath('/dashboard'), DEFAULT_AFTER_LOGIN)
+  assert.equal(resolveAfterLogin('/dashboardx', 'SEEKER'), '/dashboardx')
 })
 
 test('/cuenta exige sesión y rol SEEKER o CORPORATE; /dashboard ya no es una ruta', () => {

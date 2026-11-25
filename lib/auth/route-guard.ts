@@ -30,12 +30,13 @@ export function rolesFor(pathname: string): readonly UserRole[] | null {
 }
 
 // Evita la redirección abierta: solo rutas relativas del propio sitio, y nunca /login ni
-// /register (eso haría un bucle tras iniciar sesión).
+// /register (eso haría un bucle tras iniciar sesión). /dashboard ya no existe: los marcadores
+// viejos caerían en 404.
 export function safeNextPath(raw: string | null | undefined): string {
   if (!raw || !raw.startsWith('/') || raw.startsWith('//') || raw.startsWith('/\\')) return DEFAULT_AFTER_LOGIN
   if (/[\u0000-\u001f\\]/.test(raw)) return DEFAULT_AFTER_LOGIN
   const path = raw.split(/[?#]/)[0]
-  if (inZone(path, '/login') || inZone(path, '/register')) return DEFAULT_AFTER_LOGIN
+  if (inZone(path, '/login') || inZone(path, '/register') || inZone(path, '/dashboard')) return DEFAULT_AFTER_LOGIN
   return raw
 }
 
