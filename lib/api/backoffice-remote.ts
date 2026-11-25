@@ -30,6 +30,12 @@ export function sanitizeNote(raw: string): string {
   return raw.replace(/<[^>]*>?/g, '').replace(/[<>]/g, '').trim().slice(0, MAX_NOTE_LENGTH)
 }
 
+// terms_url se pinta como enlace: solo http(s), nunca javascript: u otros esquemas.
+function safeUrl(v: unknown): string {
+  const value = text(v)
+  return /^https?:\/\//i.test(value) ? value : ''
+}
+
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
 const textOrNull = (v: unknown): string | null => text(v) || null
@@ -75,7 +81,7 @@ function toSource(row: Record<string, unknown>): SourceQueueItem | null {
   return {
     id,
     name: text(row.name) || MISSING,
-    url: text(row.terms_url),
+    url: safeUrl(row.terms_url),
     status: SOURCE_STATUSES[text(row.status)] ?? 'IN_REVIEW',
     permission: row.allowed_media === true ? 'LICENSED' : 'UNDECLARED',
     reviewedAt: textOrNull(row.reviewed_at),

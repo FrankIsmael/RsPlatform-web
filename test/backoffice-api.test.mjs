@@ -139,3 +139,14 @@ test('un 409 del API avisa que otro operador ya resolvió el caso (#13)', async 
   assert.equal(error.status, 409)
   assert.equal(backofficeErrorMessage(error), CONFLICT_MESSAGE)
 })
+
+test('la URL de términos de una fuente solo admite http(s) (#13)', async () => {
+  const row = (id, terms_url) => ({ id, name: id, status: 'IN_REVIEW', terms_url })
+  const { client } = fakeApi({
+    'get /backoffice/queues/sources-in-review': page([
+      row('a', 'https://norte.example/terminos'), row('b', 'javascript:alert(1)'), row('c', 'data:text/html,x'), row('d', ' JaVaScRiPt:alert(1)'),
+    ]),
+  })
+  const queue = await getRemoteSourceQueue(client)
+  assert.deepEqual(queue.map((s) => s.url), ['https://norte.example/terminos', '', '', ''])
+})
