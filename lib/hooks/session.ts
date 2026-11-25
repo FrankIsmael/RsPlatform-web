@@ -20,7 +20,7 @@ function useAuthMutation(fn: (credentials: AuthCredentials) => Promise<void>) {
       await fn(credentials)
       return getSession()
     },
-    onSuccess: (user) => queryClient.setQueryData(SESSION_KEY, user),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: SESSION_KEY }),
   })
 }
 
