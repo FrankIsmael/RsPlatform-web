@@ -6,6 +6,7 @@ import {
 } from '../lib/api/backoffice.api.ts'
 import { getAssets, getAsset, getSources, resetDemoStore } from '../lib/api/inventory.api.ts'
 import { OPS_QUEUES } from '../lib/api/backoffice-store.ts'
+import { formatDate, formatDecisionStamp } from '../lib/utils/listing-format.ts'
 
 const allListingIds = async () => (await getAssets()).flatMap((a) => a.listings.map((l) => l.id))
 
@@ -116,4 +117,9 @@ test('todo el backoffice funciona sin red', async () => {
     for (const q of OPS_QUEUES) await getOpsQueue(q)
   } finally { globalThis.fetch = real }
   assert.equal(calls, 0)
+})
+
+test('la decisión sin decidedBy (modo api) muestra solo la fecha', () => {
+  assert.equal(formatDecisionStamp(null, '2026-03-05T10:00:00Z'), formatDate('2026-03-05T10:00:00Z'))
+  assert.equal(formatDecisionStamp('Ana', '2026-03-05T10:00:00Z'), `Ana, ${formatDate('2026-03-05T10:00:00Z')}`)
 })

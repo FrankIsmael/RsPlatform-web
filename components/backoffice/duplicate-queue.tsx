@@ -3,7 +3,7 @@
 import type { DuplicateSide, DuplicateVerdict } from '@/lib/api/types'
 import { useDecideDuplicate, useDuplicateQueue } from '@/lib/hooks/backoffice'
 import { backofficeErrorMessage, VERDICT_LABELS } from '@/lib/utils/backoffice-labels'
-import { availabilityText, formatArea, formatDate, formatPrice } from '@/lib/utils/listing-format'
+import { availabilityText, formatArea, formatDate, formatDecisionStamp, formatPrice } from '@/lib/utils/listing-format'
 import { TYPE_LABELS } from '@/lib/utils/search-filters'
 import QueueState from './queue-state'
 
@@ -49,7 +49,7 @@ export default function DuplicateQueue() {
                   </div>
                   <p className="mt-3 text-sm text-ink" aria-live="polite">
                     {c.verdict
-                      ? `Decisión: ${VERDICT_LABELS[c.verdict]}${c.decidedAt ? ` (${c.decidedBy}, ${formatDate(c.decidedAt)})` : ''}`
+                      ? `Decisión: ${VERDICT_LABELS[c.verdict]}${c.decidedAt ? ` (${formatDecisionStamp(c.decidedBy, c.decidedAt)})` : ''}`
                       : 'Sin decisión todavía.'}
                   </p>
                   <div className="mt-2 flex flex-wrap gap-2">
