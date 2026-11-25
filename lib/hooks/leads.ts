@@ -9,7 +9,7 @@ export const useCreateLead = () =>
   useMutation({
     mutationFn: (input: LeadInput) => createLead(input),
     onSuccess: (lead) =>
-      track('contact_requested', {
+      track(lead.action === 'VISIT' ? 'visit_requested' : 'contact_requested', {
         assetId: lead.assetId,
         listingId: lead.listingId,
         listingVersion: lead.listingVersion,

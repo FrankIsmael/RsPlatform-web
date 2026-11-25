@@ -258,12 +258,17 @@ function opsCopy(queue: OpsQueue, row: Record<string, unknown>): Pick<OpsCaseVie
         leadId: null,
       }
     case 'LEADS':
+    {
+      const action = text(row.origin_action) === 'VISIT' ? 'Solicitud de visita' : 'Solicitud de contacto'
+      const property = text(asset.title) || text(listing.title) || MISSING
+      const version = numberOrNull(row.listing_version)
       return {
         title: text(row.contact_name) || 'Contacto sin nombre',
-        detail: [text(row.channel), text(row.purpose)].filter(Boolean).join(' · ') || MISSING,
+        detail: [action, property, `Versión ${version !== null && version >= 1 ? version : 'por confirmar'}`].join(' · '),
         listingId: textOrNull(row.listing_id),
         leadId: textOrNull(row.id),
       }
+    }
     case 'REPORTS':
       return {
         title: text(asset.title) || MISSING,

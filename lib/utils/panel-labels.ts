@@ -14,6 +14,7 @@ export const STAGE_LABELS: Record<LeadStage, string> = {
 
 export const ORIGIN_LABELS: Record<LeadOrigin, string> = {
   CONTACT: 'Formulario de contacto',
+  VISIT: 'Solicitud de visita',
   REQUIREMENT_MATCH: 'Coincidencia con requerimiento',
   WHATSAPP: 'WhatsApp',
 }

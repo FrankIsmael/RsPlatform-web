@@ -26,7 +26,7 @@ const page = (data) => ({ data, meta: { limit: 100, offset: 0, total: data.lengt
 const QUEUES = {
   IMPORT_ERRORS: ['/backoffice/queues/import-errors', { id: 'e1', review_status: 'OPEN', rows_error: 2, rows_total: 10, source: { id: 's', name: 'Fuente A' }, created_at: '2026-01-01T00:00:00Z' }, 'OPEN'],
   CONFIRMATIONS: ['/backoffice/queues/confirmations', { id: 'c1', state: 'REMINDED', recipient: 'a@b.mx', asset: { id: 'x', title: 'Nave 1' }, listing_id: 'l1', created_at: '2026-01-01T00:00:00Z' }, 'REMINDED'],
-  LEADS: ['/backoffice/queues/leads', { id: 'ld1', status: 'NEW', contact_name: 'Ana', channel: 'whatsapp', purpose: 'Visita', listing_id: 'l1', created_at: '2026-01-01T00:00:00Z' }, 'PENDING'],
+  LEADS: ['/backoffice/queues/leads', { id: 'ld1', status: 'NEW', origin_action: 'VISIT', listing_version: 4, contact_name: 'Ana', channel: 'whatsapp', purpose: 'Visita', listing_id: 'l1', asset: { title: 'Nave Uno' }, created_at: '2026-01-01T00:00:00Z' }, 'PENDING'],
   REPORTS: ['/backoffice/queues/reports', { id: 'r1', status: 'OPEN', reason: 'UNAVAILABLE', message: 'Ya se rentó', asset: { id: 'x', title: 'Nave 1' }, created_at: '2026-01-01T00:00:00Z' }, 'OPEN'],
   WITHDRAWALS: ['/backoffice/queues/withdrawals', { id: 'w1', status: 'PENDING', requester: 'dueño', reason: 'Vendida', listing_id: 'l1', listing: { id: 'l1', source: { id: 's', name: 'Fuente A' } }, created_at: '2026-01-01T00:00:00Z' }, 'PENDING'],
 }
@@ -62,6 +62,15 @@ test('la cola de fuentes y la de duplicados salen del API', async () => {
   assert.equal(dup.a.asset.type, null)
   assert.equal(dup.b.asset.title, 'Por confirmar')
   assert.match(dup.reason, /30 m/)
+})
+
+test('la cola de leads expone acción, propiedad y versión sin mostrar datos de contacto', async () => {
+  const { client } = fakeApi({ 'get /backoffice/queues/leads': page([QUEUES.LEADS[1]]) })
+  const [lead] = await getRemoteOpsQueue('LEADS', client)
+  assert.match(lead.detail, /Solicitud de visita/)
+  assert.match(lead.detail, /Nave Uno/)
+  assert.match(lead.detail, /Versión 4/)
+  assert.doesNotMatch(lead.detail, /whatsapp|Visita/)
 })
 
 test('decidir duplicado, fuente y casos llaman a su endpoint', async () => {

@@ -110,10 +110,11 @@ test('createLead llama POST /leads con acción, propiedad y versión', async () 
   assert.deepEqual(calls[0].body, {
     origin_action: 'VISIT', asset_id: ASSET, listing_id: LISTING, listing_version: 3,
     contact_name: 'Ana', contact_email: 'ana@example.com', channel: 'web',
-    purpose: 'Solicitud de contacto desde la ficha de la propiedad', consent: true,
+    purpose: 'Solicitud de visita desde la ficha de la propiedad', consent: true,
   })
   assert.equal(lead.id, 'l1')
   assert.equal(lead.stage, 'NEW')
+  assert.equal(lead.origin, 'VISIT')
 })
 
 test('un teléfono va como contact_phone y sin versión conocida no se manda listing_version', () => {

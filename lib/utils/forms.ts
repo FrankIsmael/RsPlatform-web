@@ -4,12 +4,13 @@ const isEmail = (v: string) => z.email().safeParse(v).success
 const isPhone = (v: string) => /^\+?[\d\s().-]{8,}$/.test(v) && v.replace(/\D/g, '').length >= 8
 
 export const contactSchema = z.object({
-  name: z.string().trim().min(2, 'Escribe tu nombre'),
+  name: z.string().trim().min(2, 'Escribe tu nombre').max(100, 'El nombre no puede superar 100 caracteres').refine((v) => !/[<>]/.test(v), 'Quita las etiquetas HTML'),
   channel: z
     .string()
     .trim()
+    .max(254, 'El medio de contacto no puede superar 254 caracteres')
     .min(1, 'Indica cómo contactarte')
-    .refine((v) => isEmail(v) || isPhone(v), 'Escribe un correo o un teléfono válido'),
+    .refine((v) => (isEmail(v) && !/[<>]/.test(v)) || (isPhone(v) && !/[<>]/.test(v)), 'Escribe un correo o un teléfono válido'),
 })
 
 export type ContactValues = z.infer<typeof contactSchema>

@@ -3,11 +3,12 @@
 import { useForm } from 'react-hook-form'
 import { useCreateLead } from '@/lib/hooks/leads'
 import { contactSchema, type ContactValues } from '@/lib/utils/forms'
+import { LEAD_CONFIRMATION } from '@/lib/utils/lead-confirmation'
 import { zodResolver } from '@/lib/utils/zod-resolver'
 
 const input = 'mt-1 w-full rounded-md border border-ink/15 bg-paper px-3 py-2.5 text-base text-ink focus:border-forest focus:outline-none'
 
-export default function ContactForm({ assetId, listingId, listingVersion }: { assetId: string; listingId: string; listingVersion?: number }) {
+export default function ContactForm({ assetId, listingId, listingVersion, action = 'CONTACT' }: { assetId: string; listingId: string; listingVersion?: number; action?: 'CONTACT' | 'VISIT' }) {
   const { register, handleSubmit, formState: { errors } } = useForm<ContactValues>({
     resolver: zodResolver(contactSchema),
     defaultValues: { name: '', channel: '' },
@@ -17,14 +18,14 @@ export default function ContactForm({ assetId, listingId, listingVersion }: { as
   if (isSuccess) {
     return (
       <p role="status" className="rounded-lg bg-ivory p-4 text-ink">
-        Recibimos tu solicitud. La persona a cargo de la publicación te contactará por el medio que indicaste.
+        {LEAD_CONFIRMATION[action]}
       </p>
     )
   }
 
   return (
     <form
-      onSubmit={handleSubmit((v) => mutate({ name: v.name, channel: v.channel, assetId, listingId, action: 'CONTACT', listingVersion }))}
+      onSubmit={handleSubmit((v) => mutate({ name: v.name, channel: v.channel, assetId, listingId, action, listingVersion }))}
       noValidate
       className="space-y-3"
     >
@@ -47,7 +48,7 @@ export default function ContactForm({ assetId, listingId, listingVersion }: { as
         disabled={isPending}
         className="w-full rounded-md bg-forest px-6 py-3 text-base font-semibold text-paper hover:bg-forest-deep disabled:opacity-60"
       >
-        {isPending ? 'Enviando…' : 'Enviar solicitud de contacto'}
+        {isPending ? 'Enviando…' : action === 'VISIT' ? 'Solicitar visita' : 'Enviar solicitud de contacto'}
       </button>
     </form>
   )

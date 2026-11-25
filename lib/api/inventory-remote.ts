@@ -159,7 +159,10 @@ export async function getRemoteAsset(id: string, client: AxiosInstance = http())
 
 const LEAD_STAGES: Record<string, LeadStage> = { NEW: 'NEW', CONTACTED: 'CONTACTED', VISIT: 'VISIT' }
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const LEAD_PURPOSE = 'Solicitud de contacto desde la ficha de la propiedad'
+const LEAD_PURPOSE: Record<NonNullable<LeadInput['action']>, string> = {
+  CONTACT: 'Solicitud de contacto desde la ficha de la propiedad',
+  VISIT: 'Solicitud de visita desde la ficha de la propiedad',
+}
 
 // El nombre y el medio de contacto solo viajan en el cuerpo: nunca a analítica ni a logs.
 export function toLeadBody(input: LeadInput): Record<string, unknown> {
@@ -173,7 +176,7 @@ export function toLeadBody(input: LeadInput): Record<string, unknown> {
     contact_name: input.name.trim(),
     ...(EMAIL.test(contact) ? { contact_email: contact } : { contact_phone: contact }),
     channel: 'web',
-    purpose: LEAD_PURPOSE,
+    purpose: LEAD_PURPOSE[action],
     consent: true,
   }
 }
@@ -185,7 +188,7 @@ export async function createRemoteLead(input: LeadInput, client: AxiosInstance =
   return {
     ...input,
     id: text(row.id),
-    origin: 'CONTACT',
+    origin: input.action === 'VISIT' ? 'VISIT' : 'CONTACT',
     stage: LEAD_STAGES[text(row.status)] ?? 'NEW',
     listingVersion: input.listingVersion ?? 0,
     createdAt: at,
