@@ -70,6 +70,12 @@ test('sin permiso no se puede enviar', () => {
   assert.equal(toRequirementInput({ ...ready(), consent: true }).consent, true)
 })
 
+test('«Todavía no lo sé» en privacidad deja el requerimiento confidencial', () => {
+  const cleared = clearStepValues({ ...ready(), confidential: false }, 'privacy')
+  assert.equal(cleared.confidential, true)
+  assert.equal(cleared.zone, 'Lerma')
+})
+
 test('los valores iniciales siguen el parámetro privado', () => {
   assert.equal(defaultFormValues().confidential, false)
   assert.equal(defaultFormValues({ confidential: true }).confidential, true)

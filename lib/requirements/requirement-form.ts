@@ -200,6 +200,8 @@ export function clearStepValues(values: RequirementFormValues, stepId: Requireme
   if (!step) return values
   const next = { ...values }
   for (const field of step.fields) (next as Record<string, unknown>)[field] = blank[field]
+  // Omitir la privacidad nunca deja el requerimiento público.
+  if (stepId === 'privacy') next.confidential = true
   return next
 }
 
