@@ -33,7 +33,7 @@ export type AttributePriority = 'ESSENTIAL' | 'DESIRABLE' | 'NONE'
 
 export interface RequirementFormValues {
   type: AssetType | ''
-  operation: Operation | ''
+  operation: 'SALE' | 'RENT' | ''
   zone: string
   minArea: string
   maxArea: string

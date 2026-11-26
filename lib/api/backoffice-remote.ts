@@ -17,6 +17,7 @@ import type {
   SourceStatus,
 } from './types.ts'
 import { toAssetType } from './asset-type.ts'
+import { toOperation } from './operation.ts'
 
 export const MAX_NOTE_LENGTH = 500
 
@@ -126,7 +127,7 @@ function toDuplicateSide(raw: unknown, assetFallbackId: string): DuplicateSide {
     assetId,
     sourceId: text(source.id),
     sourceName: text(source.name) || undefined,
-    operation: row.operation === 'RENT' ? 'RENT' : 'SALE',
+    operation: toOperation(row.operation),
     price: numberOrNull(row.price),
     currency: row.currency === 'USD' ? 'USD' : 'MXN',
     version: 0,

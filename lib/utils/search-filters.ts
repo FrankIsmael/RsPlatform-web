@@ -44,7 +44,15 @@ export const TYPE_LABELS: Record<AssetType, string> = {
 
 export const typeLabel = (type: AssetType | null): string => (type ? TYPE_LABELS[type] : 'Tipo por confirmar')
 
-export const OPERATION_LABELS: Record<Operation, string> = { RENT: 'Renta', SALE: 'Compra' }
+export const OPERATION_LABELS: Record<Operation, string> = {
+  RENT: 'Renta',
+  SALE: 'Compra',
+  BTS: 'Construcción a la medida (BTS)',
+  SUBLEASE: 'Subarriendo',
+}
+
+export const operationLabel = (operation: Operation | null): string =>
+  operation ? OPERATION_LABELS[operation] : 'Operación: Por confirmar'
 
 type RawParams = Record<string, string | string[] | undefined>
 

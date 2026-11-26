@@ -14,6 +14,7 @@ import type {
   Listing,
 } from './types.ts'
 import { isAssetType, toAssetType } from './asset-type.ts'
+import { toOperation } from './operation.ts'
 
 const ATTRIBUTE_LABELS: Record<AttributeKey, string> = {
   CLEAR_HEIGHT_M: 'Altura libre',
@@ -76,7 +77,7 @@ function toListing(row: Record<string, unknown>, assetId: string, assetFields: P
     assetId,
     sourceId: text(row.source_id) || text(source?.id),
     sourceName: text(source?.name) || undefined,
-    operation: row.operation === 'RENT' ? 'RENT' : 'SALE',
+    operation: toOperation(row.operation),
     price: nonNegative(numberOrNull(row.price)),
     currency: row.currency === 'USD' ? 'USD' : 'MXN',
     // El catálogo aún no expone la versión: 0 significa «desconocida» y el API la fija al registrar un lead.

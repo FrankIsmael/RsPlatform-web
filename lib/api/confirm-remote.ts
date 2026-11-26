@@ -1,6 +1,7 @@
 import { resolveApiBaseUrl } from './http.ts'
 import { parseConfirmedPrice } from '../utils/confirm-price.ts'
 import type { AvailabilityOutcome, Listing, TokenInspection } from './types.ts'
+import { toOperation } from './operation.ts'
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>
 
@@ -46,7 +47,7 @@ function toInspection(body: unknown, status: 'VALID'): TokenInspection | null {
     id: l && typeof l.id === 'string' ? l.id : '',
     assetId: asset.id,
     sourceId: '',
-    operation: l?.operation === 'RENT' ? 'RENT' : 'SALE',
+    operation: toOperation(l?.operation),
     price: price !== null && Number.isFinite(price) ? price : null,
     currency: l?.currency === 'USD' ? 'USD' : 'MXN',
     version: 0,

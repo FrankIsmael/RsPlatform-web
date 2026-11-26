@@ -40,10 +40,14 @@ export function matchRequirement(req: MatchableRequirement, assets: Asset[]): Ma
 
     if (req.type) put(asset.type === null ? 'unknown' : asset.type === req.type ? 'confirmed' : 'unmet', { key: 'TYPE', label: 'Tipo de propiedad' })
     if (req.operation)
-      put(asset.listings.some((l) => l.operation === req.operation) ? 'confirmed' : 'unmet', {
-        key: 'OPERATION',
-        label: 'Operación',
-      })
+      put(
+        asset.listings.some((l) => l.operation === req.operation)
+          ? 'confirmed'
+          : asset.listings.some((l) => l.operation === null)
+            ? 'unknown'
+            : 'unmet',
+        { key: 'OPERATION', label: 'Operación' },
+      )
     if (req.zone)
       put(same(asset.zone, req.zone) || same(asset.corridor, req.zone) ? 'confirmed' : 'unmet', {
         key: 'ZONE',

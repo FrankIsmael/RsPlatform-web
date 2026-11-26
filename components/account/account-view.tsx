@@ -5,13 +5,15 @@ import { MatchResults } from '@/components/requirement/match-results'
 import { useMyRequirements } from '@/lib/hooks/requirements'
 import { useSession } from '@/lib/hooks/session'
 import { ASSET_TYPE_OPTIONS, OPERATION_OPTIONS, REQUIREMENT_STATUS_LABELS } from '@/lib/requirements/requirement-form'
+import { operationLabel } from '@/lib/utils/search-filters'
 import type { RequirementSummary } from '@/lib/api/types'
 
 const ROLE_LABELS = { SEEKER: 'Buscador', CORPORATE: 'Empresa' } as const
 
 function requirementTitle(req: RequirementSummary): string {
   const type = ASSET_TYPE_OPTIONS.find((o) => o.value === req.type)?.label ?? 'Propiedad por definir'
-  const operation = OPERATION_OPTIONS.find((o) => o.value === req.operation)?.label
+  const operation =
+    OPERATION_OPTIONS.find((o) => o.value === req.operation)?.label ?? (req.operation ? operationLabel(req.operation) : undefined)
   return [type, operation, req.zone].filter(Boolean).join(' · ')
 }
 

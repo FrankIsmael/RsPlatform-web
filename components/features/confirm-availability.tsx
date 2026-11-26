@@ -7,7 +7,7 @@ import type { AvailabilityOutcome, ConfirmationInput, ConfirmationResult, Listin
 import type { RemoteInspection } from '@/lib/api/confirm-remote'
 import { parseConfirmedPrice } from '@/lib/utils/confirm-price'
 import { submitAvailability } from '@/app/confirmar/[token]/actions'
-import { OPERATION_LABELS } from '@/lib/utils/search-filters'
+import { operationLabel } from '@/lib/utils/search-filters'
 import {
   availabilityText, confirmedByText, formatPrice, TOKEN_PROBLEM_TEXT,
 } from '@/lib/utils/listing-format'
@@ -24,7 +24,7 @@ function ListingSummary({ title, listing }: { title: string; listing: Listing })
   return (
     <div className="mt-4 rounded-xl border border-ink/15 bg-paper p-4">
       <p className="font-semibold text-ink">{title}</p>
-      <p className="mt-1 text-sm text-ink">{OPERATION_LABELS[listing.operation]} · {formatPrice(listing)}</p>
+      <p className="mt-1 text-sm text-ink">{operationLabel(listing.operation)} · {formatPrice(listing)}</p>
       <div className="mt-3"><AvailabilityBadge status={listing.status} /></div>
       <p className="mt-2 text-sm text-slate">{availabilityText(listing)}</p>
       {by && <p className="text-sm text-slate">{by}</p>}
