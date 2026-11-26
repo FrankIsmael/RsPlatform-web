@@ -277,6 +277,8 @@ Sistema visual preliminar **[P]**: verde bosque `#315C43` (encabezados, nav, CTA
 
 `search_submitted`, `result_viewed`, `property_viewed`, `requirement_started`, `requirement_completed`, `match_shown`, `match_saved`, `contact_requested`, `whatsapp_opened`, `visit_requested`, `lead_assigned`, `lead_contacted`, `availability_confirmed`, `listing_updated`, `source_paused`.
 
+`listing_updated` = cambio de precio, estado o disponibilidad de la oferta. Mover una publicación a otra propiedad al deduplicar no lo emite.
+
 ## 11. KPIs
 
 | Dimensión | Métrica |
