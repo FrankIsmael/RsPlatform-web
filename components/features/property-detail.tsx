@@ -10,14 +10,17 @@ import {
   availabilityText, compareListings, confirmedByText, formatArea, formatAttributeValue, formatDate,
   formatPrice, groupAttributes, sortListings,
 } from '@/lib/utils/listing-format'
+import { buildWhatsappShareUrl, describeProperty } from '@/lib/utils/property-share'
 import AvailabilityBadge from './availability-badge'
 import ContactForm from './contact-form'
+import ReportErrorForm from './report-error-form'
 
 export default function PropertyDetail({ id }: { id: string }) {
   const { data: asset, isLoading, isError, refetch } = useAsset(id)
   const { data: sources = [] } = useSources()
   const [contactOpen, setContactOpen] = useState(false)
   const [leadAction, setLeadAction] = useState<'CONTACT' | 'VISIT'>('CONTACT')
+  const [reportOpen, setReportOpen] = useState(false)
 
   useEffect(() => {
     if (asset) track('property_viewed', { assetId: asset.id })
@@ -157,6 +160,33 @@ export default function PropertyDetail({ id }: { id: string }) {
               Solicitar contacto o visita
             </button>
           )}
+        </section>
+      )}
+
+      <section className="mt-6 flex flex-wrap gap-3" aria-label="Compartir y reportar">
+        <button
+          type="button"
+          onClick={() => {
+            track('whatsapp_opened', { assetId: asset.id })
+            window.open(buildWhatsappShareUrl(`Mira esta propiedad: ${describeProperty(asset)}.`, window.location.href), '_blank', 'noopener,noreferrer')
+          }}
+          className="rounded-full border border-ink/20 px-4 py-2 text-sm font-semibold text-ink"
+        >
+          Compartir por WhatsApp
+        </button>
+        <button
+          type="button"
+          aria-expanded={reportOpen}
+          onClick={() => setReportOpen((open) => !open)}
+          className="rounded-full border border-ink/20 px-4 py-2 text-sm font-semibold text-ink"
+        >
+          Reportar error
+        </button>
+      </section>
+      {reportOpen && (
+        <section className="mt-4 rounded-xl border border-ink/15 bg-paper p-4" aria-labelledby="reportar">
+          <h2 id="reportar" className="mb-3 text-lg font-semibold text-ink">Reportar un error</h2>
+          <ReportErrorForm assetId={asset.id} listings={listings} />
         </section>
       )}
     </article>

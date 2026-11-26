@@ -27,3 +27,34 @@ export const filterSchema = z
 
 export type FilterValues = z.infer<typeof filterSchema>
 
+export const ERROR_REPORT_REASONS = ['WRONG_DATA', 'WRONG_PRICE', 'UNAVAILABLE', 'DUPLICATE', 'OTHER'] as const
+
+export const ERROR_REPORT_REASON_LABELS: Record<(typeof ERROR_REPORT_REASONS)[number], string> = {
+  WRONG_DATA: 'Datos incorrectos',
+  WRONG_PRICE: 'Precio incorrecto',
+  UNAVAILABLE: 'Ya no está disponible',
+  DUPLICATE: 'Es una propiedad repetida',
+  OTHER: 'Otro motivo',
+}
+
+// Los saltos de línea se permiten: el cliente de la API los compacta antes de enviar.
+const HTML_OR_CONTROL = /[<>\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/
+
+export const errorReportSchema = z.object({
+  reason: z.enum(ERROR_REPORT_REASONS, { message: 'Elige un motivo' }),
+  listingId: z.string(),
+  message: z
+    .string()
+    .trim()
+    .min(5, 'Describe qué está mal con al menos 5 caracteres')
+    .max(1000, 'El mensaje no puede superar 1000 caracteres')
+    .refine((v) => !HTML_OR_CONTROL.test(v), 'Quita las etiquetas HTML y caracteres no válidos'),
+  reporterContact: z
+    .string()
+    .trim()
+    .max(254, 'El correo no puede superar 254 caracteres')
+    .refine((v) => v === '' || (isEmail(v) && !/[<>]/.test(v)), 'Escribe un correo válido'),
+})
+
+export type ErrorReportValues = z.infer<typeof errorReportSchema>
+

@@ -292,6 +292,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/requirements/{id}/matches/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MatchingController_run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/matches/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["MatchesController_setVerdict"];
+        trace?: never;
+    };
     "/assets": {
         parameters: {
             query?: never;
@@ -402,38 +434,6 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
-        trace?: never;
-    };
-    "/requirements/{id}/matches/run": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["MatchingController_run"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/matches/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch: operations["MatchesController_setVerdict"];
         trace?: never;
     };
     "/assets/{id}/confirmations": {
@@ -898,6 +898,12 @@ export interface components {
             /** Format: uuid */
             source_id?: string;
         };
+        UpdateMatchVerdictDto: {
+            /** @enum {string} */
+            verdict: "ACCEPTED" | "REJECTED";
+            reject_reason?: Record<string, never>;
+            rejected_note?: string;
+        };
         Object: Record<string, never>;
         CreateErrorReportDto: {
             reason: Record<string, never>;
@@ -943,12 +949,6 @@ export interface components {
         AssignLeadDto: {
             /** @description Usuario OPERATOR o BROKER */
             assigned_to_id: string;
-        };
-        UpdateMatchVerdictDto: {
-            /** @enum {string} */
-            verdict: "ACCEPTED" | "REJECTED";
-            reject_reason?: Record<string, never>;
-            rejected_note?: string;
         };
         CreateConfirmationDto: {
             recipient: string;
@@ -1461,6 +1461,50 @@ export interface operations {
             };
         };
     };
+    MatchingController_run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+        };
+    };
+    MatchesController_setVerdict: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMatchVerdictDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     CatalogController_search: {
         parameters: {
             query?: {
@@ -1640,50 +1684,6 @@ export interface operations {
                 content: {
                     "application/json": Record<string, never>;
                 };
-            };
-        };
-    };
-    MatchingController_run: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
-        };
-    };
-    MatchesController_setVerdict: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateMatchVerdictDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };
