@@ -7,7 +7,7 @@ import {
   OPERATION_OPTIONS,
   TIMELINE_OPTIONS,
   type RequirementFormValues,
-  type RequirementStepId,
+  type RequirementStep,
 } from '@/lib/requirements/requirement-form'
 
 interface StepProps {
@@ -99,13 +99,15 @@ function RadioCards({
   )
 }
 
-export function RequirementStepFields({ stepId, register, errors }: StepProps & { stepId: RequirementStepId }) {
-  switch (stepId) {
+export function RequirementStepFields({ step, register, errors }: StepProps & { step: RequirementStep }) {
+  switch (step.id) {
     case 'type':
       return (
         <div className="space-y-6">
           <RadioCards name="type" legend="Tipo de propiedad" options={ASSET_TYPE_OPTIONS} register={register} />
-          <RadioCards name="operation" legend="Operación" options={OPERATION_OPTIONS} register={register} />
+          {step.fields.includes('operation') && (
+            <RadioCards name="operation" legend="Operación" options={OPERATION_OPTIONS} register={register} />
+          )}
         </div>
       )
     case 'zone':
@@ -189,19 +191,54 @@ export function RequirementStepFields({ stepId, register, errors }: StepProps & 
             register={register}
             errors={errors}
           />
+          <ConsentField register={register} errors={errors} />
+        </div>
+      )
+    case 'consent':
+      return (
+        <div className="space-y-4">
+          <PrivacyField register={register} />
+          <ConsentField register={register} errors={errors} />
         </div>
       )
     case 'privacy':
-      return (
-        <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-ink/30 bg-paper p-4">
-          <input type="checkbox" className="mt-1 h-5 w-5 accent-forest" {...register('confidential')} />
-          <span>
-            <span className="block text-base font-semibold">Mantener mi requerimiento confidencial</span>
-            <span className="block text-sm text-slate">
-              Recomendado. Tu requerimiento no aparece en ningún listado público, esté o no marcada esta opción.
-            </span>
-          </span>
-        </label>
-      )
+      return <PrivacyField register={register} />
+    default:
+      return null
   }
+}
+
+function ConsentField({ register, errors }: StepProps) {
+  const error = errors.consent?.message
+  return (
+    <div>
+      <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-ink/30 bg-paper p-4">
+        <input
+          type="checkbox"
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? 'consent-error' : undefined}
+          className="mt-1 h-5 w-5 accent-forest"
+          {...register('consent')}
+        />
+        <span className="text-base">
+          Acepto que guardemos mi requerimiento y compartamos mi nombre y contacto con quien confirme una coincidencia.
+        </span>
+      </label>
+      <FieldError id="consent-error" message={error} />
+    </div>
+  )
+}
+
+function PrivacyField({ register }: Pick<StepProps, 'register'>) {
+  return (
+    <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-ink/30 bg-paper p-4">
+      <input type="checkbox" className="mt-1 h-5 w-5 accent-forest" {...register('confidential')} />
+      <span>
+        <span className="block text-base font-semibold">Mantener mi requerimiento confidencial</span>
+        <span className="block text-sm text-slate">
+          Recomendado. Tu requerimiento no aparece en ningún listado público, esté o no marcada esta opción.
+        </span>
+      </span>
+    </label>
+  )
 }

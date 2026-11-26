@@ -43,7 +43,12 @@ export interface RequirementFormValues {
   contactName: string
   contactChannel: string
   confidential: boolean
+  consent: boolean
 }
+
+export type RequirementMode = 'completa' | 'rapida'
+
+export type RequirementSubmission = RequirementInput & { consent: boolean }
 
 export type RequirementStepId =
   | 'type'
@@ -54,6 +59,7 @@ export type RequirementStepId =
   | 'timeline'
   | 'contact'
   | 'privacy'
+  | 'consent'
 
 export interface RequirementStep {
   id: RequirementStepId
@@ -70,9 +76,31 @@ export const REQUIREMENT_STEPS: RequirementStep[] = [
   { id: 'budget', title: '¿Cuál es tu presupuesto?', fields: ['budget'], skippable: true },
   { id: 'attributes', title: '¿Qué es esencial y qué es deseable?', fields: ['attributes'], skippable: true },
   { id: 'timeline', title: '¿Para cuándo la necesitas?', fields: ['timeline'], skippable: true },
-  { id: 'contact', title: '¿Cómo te contactamos?', fields: ['contactName', 'contactChannel'], skippable: false },
+  { id: 'contact', title: '¿Cómo te contactamos?', fields: ['contactName', 'contactChannel', 'consent'], skippable: false },
   { id: 'privacy', title: '¿Quieres que tu requerimiento sea confidencial?', fields: ['confidential'], skippable: true },
 ]
+
+// Modo rápido: solo tipo, zona y superficie; el último paso junta privacidad y permiso.
+export const QUICK_REQUIREMENT_STEPS: RequirementStep[] = [
+  { ...REQUIREMENT_STEPS[0], fields: ['type'] },
+  REQUIREMENT_STEPS[1],
+  REQUIREMENT_STEPS[2],
+  { id: 'consent', title: 'Antes de enviar', fields: ['confidential', 'consent'], skippable: false },
+]
+
+export function stepsForMode(mode: RequirementMode): RequirementStep[] {
+  return mode === 'rapida' ? QUICK_REQUIREMENT_STEPS : REQUIREMENT_STEPS
+}
+
+type QueryParams = Record<string, string | string[] | undefined>
+
+// Solo el valor exacto «1» activa una opción: repetidos, «true» o «0» no cuentan.
+export function parseRequirementParams(params: QueryParams): { mode: RequirementMode; confidential: boolean } {
+  return {
+    mode: params.modo === 'rapido' ? 'rapida' : 'completa',
+    confidential: params.privado === '1',
+  }
+}
 
 const ATTRIBUTE_KEYS = ATTRIBUTE_OPTIONS.map((a) => a.key)
 
@@ -80,7 +108,7 @@ export function emptyAttributes(): Record<AttributeKey, AttributePriority> {
   return Object.fromEntries(ATTRIBUTE_KEYS.map((k) => [k, 'NONE'])) as Record<AttributeKey, AttributePriority>
 }
 
-export function defaultFormValues(): RequirementFormValues {
+export function defaultFormValues(options: { confidential?: boolean } = {}): RequirementFormValues {
   return {
     type: '',
     operation: '',
@@ -92,15 +120,29 @@ export function defaultFormValues(): RequirementFormValues {
     timeline: '',
     contactName: '',
     contactChannel: '',
-    confidential: true,
+    confidential: options.confidential ?? false,
+    consent: false,
   }
 }
 
-const positiveNumber = (message: string) =>
+// Topes y decimales que acepta el API.
+const MAX_AREA_M2 = 10_000_000
+const MAX_BUDGET = 999_999_999_999.99
+
+const positiveNumber = (message: string, max: number) =>
   z
     .string()
     .trim()
     .refine((v) => v === '' || (Number.isFinite(Number(v)) && Number(v) > 0), message)
+    .refine((v) => !(Number(v) > max), 'El número es demasiado grande')
+    .refine((v) => v === '' || !Number.isFinite(Number(v)) || Number(Number(v).toFixed(2)) === Number(v), 'Usa máximo 2 decimales')
+
+const plainText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, `Máximo ${max} caracteres`)
+    .regex(/^[^<>\p{Cc}\p{Cs}]*$/u, 'No uses los signos < > ni caracteres especiales de control')
 
 const priority = z.enum(['ESSENTIAL', 'DESIRABLE', 'NONE'])
 
@@ -108,18 +150,20 @@ export const requirementSchema = z
   .object({
     type: z.enum(['INDUSTRIAL_WAREHOUSE', 'RETAIL', 'LAND', 'OFFICE', '']),
     operation: z.enum(['SALE', 'RENT', '']),
-    zone: z.string().trim().max(80, 'Máximo 80 caracteres'),
-    minArea: positiveNumber('Escribe una superficie mayor a 0'),
-    maxArea: positiveNumber('Escribe una superficie mayor a 0'),
-    budget: positiveNumber('Escribe un presupuesto mayor a 0'),
+    zone: plainText(80),
+    minArea: positiveNumber('Escribe una superficie mayor a 0', MAX_AREA_M2),
+    maxArea: positiveNumber('Escribe una superficie mayor a 0', MAX_AREA_M2),
+    budget: positiveNumber('Escribe un presupuesto mayor a 0', MAX_BUDGET),
     attributes: z.object(Object.fromEntries(ATTRIBUTE_KEYS.map((k) => [k, priority])) as Record<AttributeKey, typeof priority>),
     timeline: z.string(),
-    contactName: z.string().trim().max(120, 'Máximo 120 caracteres'),
+    contactName: plainText(120),
     contactChannel: z
       .string()
       .trim()
+      .max(254, 'Máximo 254 caracteres')
       .refine(isValidContactChannel, 'Escribe un correo o un teléfono válido'),
     confidential: z.boolean(),
+    consent: z.boolean().refine((v) => v, 'Necesitamos tu permiso para guardar tu requerimiento'),
   })
   .superRefine((v, ctx) => {
     if (v.minArea !== '' && v.maxArea !== '' && Number(v.minArea) > Number(v.maxArea)) {
@@ -144,9 +188,10 @@ export function isReadyToSubmit(values: RequirementFormValues): boolean {
 const toNumberOrNull = (v: string): number | null => (v.trim() === '' ? null : Number(v))
 const toTextOrNull = (v: string): string | null => (v.trim() === '' ? null : v.trim())
 
-export function toRequirementInput(values: RequirementFormValues): RequirementInput {
+export function toRequirementInput(values: RequirementFormValues): RequirementSubmission {
   const keysWith = (p: AttributePriority) => ATTRIBUTE_KEYS.filter((k) => values.attributes[k] === p)
   return {
+    consent: values.consent,
     type: values.type === '' ? null : values.type,
     operation: values.operation === '' ? null : values.operation,
     zone: toTextOrNull(values.zone),
@@ -169,6 +214,8 @@ export function clearStepValues(values: RequirementFormValues, stepId: Requireme
   if (!step) return values
   const next = { ...values }
   for (const field of step.fields) (next as Record<string, unknown>)[field] = blank[field]
+  // Omitir la privacidad nunca deja el requerimiento público.
+  if (stepId === 'privacy') next.confidential = true
   return next
 }
 
