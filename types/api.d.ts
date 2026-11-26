@@ -908,6 +908,11 @@ export interface components {
             label: string;
         };
         UpdateRequirementDto: {
+            /**
+             * @description WHATSAPP ya no es un canal. Sólo se tolera, sin cambiar nada, al reenviarlo en un requerimiento que ya lo tenía guardado y sin un contact_value distinto; en cualquier otro caso responde 400.
+             * @enum {string}
+             */
+            contact_channel?: "EMAIL" | "PHONE";
             asset_type?: Record<string, never>;
             operation?: Record<string, never>;
             zone?: components["schemas"]["ZoneDto"];
@@ -919,8 +924,6 @@ export interface components {
             musts?: string[];
             nice_to_have?: string[];
             needed_by?: string;
-            /** @enum {string} */
-            contact_channel?: "EMAIL" | "PHONE";
             contact_value?: string;
             contact_confidential?: boolean;
             status?: Record<string, never>;
