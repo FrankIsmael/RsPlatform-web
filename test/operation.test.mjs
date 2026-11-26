@@ -71,15 +71,15 @@ test('el precio solo dice «al mes» cuando la operación es renta', () => {
 })
 
 test('matching: operación desconocida queda por confirmar; una distinta no cumple', () => {
-  const req = { id: 'r', type: null, operation: 'SALE', zone: null, minAreaM2: null, maxAreaM2: null, budget: null, essentials: [] }
+  const req = { id: 'r', type: null, operation: 'SALE', zone: null, minAreaM2: null, maxAreaM2: null, budget: 500, essentials: [] }
   const matchFor = (...operations) => matchRequirement(req, [{
     id: 'a', type: 'LAND', zone: '', corridor: '', areaM2: null, attributes: [],
     listings: operations.map((operation, i) => ({ id: `l${i}`, operation, price: 100 })),
   }])[0]
   const keys = (items) => items.map((c) => c.key)
-  assert.deepEqual(keys(matchFor(null).unknown), ['OPERATION'])
+  assert.deepEqual(keys(matchFor(null).unknown), ['OPERATION', 'BUDGET'])
   assert.deepEqual(keys(matchFor('BTS').unmet), ['OPERATION'])
-  assert.deepEqual(keys(matchFor('SUBLEASE', null).unknown), ['OPERATION'])
+  assert.deepEqual(keys(matchFor('SUBLEASE', null).unknown), ['OPERATION', 'BUDGET'])
   assert.ok(keys(matchFor(null, 'SALE').confirmed).includes('OPERATION'))
 })
 
