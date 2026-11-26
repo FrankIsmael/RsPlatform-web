@@ -93,3 +93,11 @@ test('sin NEXT_PUBLIC_API_URL no se envía ni lanza', () => {
   assert.doesNotThrow(() => track('search_submitted'))
   assert.equal(sent.length, 0)
 })
+
+test('un rechazo se respeta aunque el almacenamiento falle', () => {
+  const broken = { getItem: () => { throw new Error('denied') }, setItem: () => { throw new Error('denied') } }
+  globalThis.window.localStorage = broken
+  setAnalyticsConsent('REJECTED', broken)
+  track('search_submitted')
+  assert.equal(sent.length, 0)
+})

@@ -2,6 +2,9 @@ const CONSENT_KEY = 'rs_analytics_consent'
 
 export type AnalyticsConsent = 'ACCEPTED' | 'REJECTED'
 
+// Sólo se usa cuando el almacenamiento no puede guardar la decisión: así un rechazo no se pierde.
+let unsavedDecision: AnalyticsConsent | null = null
+
 const storageOf = (): Storage | undefined => {
   try {
     return typeof window === 'undefined' ? undefined : window.localStorage
@@ -13,17 +16,20 @@ const storageOf = (): Storage | undefined => {
 export function getAnalyticsConsent(storage: Storage | undefined = storageOf()): AnalyticsConsent | null {
   try {
     const value = storage?.getItem(CONSENT_KEY)
-    return value === 'ACCEPTED' || value === 'REJECTED' ? value : null
+    if (value === 'ACCEPTED' || value === 'REJECTED') return value
   } catch {
-    return null
+    // Sin lectura se usa la decisión en memoria.
   }
+  return unsavedDecision
 }
 
 export function setAnalyticsConsent(value: AnalyticsConsent, storage: Storage | undefined = storageOf()): void {
   try {
-    storage?.setItem(CONSENT_KEY, value)
+    if (!storage) throw new Error('sin almacenamiento')
+    storage.setItem(CONSENT_KEY, value)
+    unsavedDecision = null
   } catch {
-    // Sin almacenamiento disponible el visitante queda sin decisión guardada.
+    unsavedDecision = value
   }
 }
 
