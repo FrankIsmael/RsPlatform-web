@@ -89,6 +89,30 @@ export interface Requirement {
 
 export type RequirementInput = Omit<Requirement, 'id' | 'createdAt'>
 
+export type RequirementStatus =
+  | 'DRAFT'
+  | 'CAPTURED'
+  | 'QUALIFYING'
+  | 'ACTIVE'
+  | 'MATCHED'
+  | 'VISITS_NEGOTIATION'
+  | 'CLOSED'
+  | 'CANCELLED'
+
+export interface RequirementSummary {
+  id: string
+  status: RequirementStatus
+  type: AssetType | null
+  operation: Operation | null
+  zone: string | null
+  minAreaM2: number | null
+  maxAreaM2: number | null
+  budget: number | null
+  essentials: AttributeKey[]
+  desirables: AttributeKey[]
+  createdAt: string
+}
+
 export type CriterionKey = 'TYPE' | 'OPERATION' | 'ZONE' | 'AREA' | 'BUDGET' | AttributeKey
 
 export interface Criterion {

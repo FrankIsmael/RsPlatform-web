@@ -1,6 +1,6 @@
 import type { AxiosInstance } from 'axios'
 import { http } from './http.ts'
-import type { Requirement, RequirementInput } from './types.ts'
+import type { AssetType, AttributeKey, Operation, Requirement, RequirementInput, RequirementStatus, RequirementSummary } from './types.ts'
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 
@@ -64,5 +64,48 @@ export async function createRemoteRequirement(
     desirables: [...input.desirables],
     id,
     createdAt: new Date().toISOString(),
+  }
+}
+
+const ATTRIBUTE_KEY_VALUES: readonly string[] = ['CLEAR_HEIGHT_M', 'LOADING_DOCKS', 'POWER_KVA', 'PARKING_SPACES', 'ZONING', 'RAIL_ACCESS']
+
+const attributeKeys = (v: unknown): AttributeKey[] =>
+  Array.isArray(v) ? v.filter((k): k is AttributeKey => typeof k === 'string' && ATTRIBUTE_KEY_VALUES.includes(k)) : []
+
+const numberOrNull = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+
+// El API guarda la zona como JSON `{ label }` (así la escribe toRequirementBody).
+function zoneLabel(v: unknown): string | null {
+  if (!isRecord(v) || typeof v.label !== 'string' || v.label === '') return null
+  return v.label
+}
+
+export function fromRequirementView(row: Record<string, unknown>): RequirementSummary {
+  return {
+    id: typeof row.id === 'string' ? row.id : '',
+    status: typeof row.status === 'string' ? (row.status as RequirementStatus) : 'DRAFT',
+    type: typeof row.asset_type === 'string' ? (row.asset_type as AssetType) : null,
+    operation: typeof row.operation === 'string' ? (row.operation as Operation) : null,
+    zone: zoneLabel(row.zone),
+    minAreaM2: numberOrNull(row.min_m2),
+    maxAreaM2: numberOrNull(row.max_m2),
+    budget: numberOrNull(row.budget_max),
+    essentials: attributeKeys(row.musts),
+    desirables: attributeKeys(row.nice_to_have),
+    createdAt: typeof row.created_at === 'string' ? row.created_at : '',
+  }
+}
+
+// Sigue el cursor hasta agotar las páginas; el API solo devuelve los del usuario de la sesión.
+export async function listMyRemoteRequirements(client: AxiosInstance = http()): Promise<RequirementSummary[]> {
+  const items: RequirementSummary[] = []
+  let cursor: string | null = null
+  for (;;) {
+    const response: { data: unknown } = await client.get<unknown>('/me/requirements', { params: cursor ? { cursor } : undefined })
+    const page: Record<string, unknown> = isRecord(response.data) ? response.data : {}
+    const rows: unknown[] = Array.isArray(page.items) ? page.items : []
+    items.push(...rows.filter(isRecord).map(fromRequirementView))
+    cursor = typeof page.next_cursor === 'string' ? page.next_cursor : null
+    if (cursor === null) return items
   }
 }

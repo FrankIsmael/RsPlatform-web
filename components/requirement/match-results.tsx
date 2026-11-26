@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react'
 import { track } from '@/lib/analytics'
 import { useMatchedAsset, useRequirementMatches } from '@/lib/hooks/requirements'
+import { matchVerdict } from '@/lib/requirements/match'
 import { matchSummary } from '@/lib/requirements/requirement-form'
 import type { Criterion, Match } from '@/lib/api/types'
 
@@ -27,6 +28,7 @@ function CriteriaList({ title, marker, items }: { title: string; marker: string;
 
 function MatchCard({ match }: { match: Match }) {
   const { data: asset } = useMatchedAsset(match.assetId)
+  const verdict = matchVerdict(match)
   return (
     <li className="rounded-xl border border-ink/20 bg-paper p-4">
       <h3 className="text-lg font-semibold text-forest">{asset?.title ?? 'Propiedad'}</h3>
@@ -36,6 +38,9 @@ function MatchCard({ match }: { match: Match }) {
         </p>
       )}
       <p className="mt-2 font-semibold text-ink">{matchSummary(match.confirmed.length, match.totalRequired)}</p>
+      <p className="mt-1 text-sm text-ink">
+        <span className="font-semibold">{verdict.label}.</span> {verdict.reason}
+      </p>
       <div className="mt-3 grid gap-3 sm:grid-cols-3">
         <CriteriaList title="Confirmado" marker="✓" items={match.confirmed} />
         <CriteriaList title="Por confirmar" marker="?" items={match.unknown} />

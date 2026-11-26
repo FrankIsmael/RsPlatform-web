@@ -1,5 +1,9 @@
 import type { Asset, Attribute, AttributeKey, Criterion, Match, Requirement } from '../api/types.ts'
 
+export type MatchableRequirement = Pick<Requirement, 'id' | 'type' | 'operation' | 'zone' | 'minAreaM2' | 'maxAreaM2' | 'budget' | 'essentials'>
+
+export type MatchVerdictLabel = 'Cumple' | 'Por confirmar' | 'No cumple'
+
 const ATTRIBUTE_LABELS: Record<AttributeKey, string> = {
   CLEAR_HEIGHT_M: 'Altura libre',
   LOADING_DOCKS: 'Andenes',
@@ -16,7 +20,7 @@ function attributeVerdict(attr: Attribute | undefined): 'confirmed' | 'unknown' 
   return attr.value === false ? 'unmet' : 'confirmed'
 }
 
-export function matchRequirement(req: Requirement, assets: Asset[]): Match[] {
+export function matchRequirement(req: MatchableRequirement, assets: Asset[]): Match[] {
   const matches: Match[] = []
   for (const asset of assets) {
     const listing =
@@ -64,4 +68,11 @@ export function matchRequirement(req: Requirement, assets: Asset[]): Match[] {
     })
   }
   return matches.sort((a, b) => b.confirmed.length - a.confirmed.length || a.unmet.length - b.unmet.length)
+}
+
+export function matchVerdict(match: Match): { label: MatchVerdictLabel; reason: string } {
+  const names = (items: Criterion[]) => items.map((c) => c.label).join(', ')
+  if (match.unmet.length > 0) return { label: 'No cumple', reason: `No cumple: ${names(match.unmet)}` }
+  if (match.unknown.length > 0) return { label: 'Por confirmar', reason: `Falta confirmar: ${names(match.unknown)}` }
+  return { label: 'Cumple', reason: 'Cumple todos los criterios obligatorios' }
 }

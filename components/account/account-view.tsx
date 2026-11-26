@@ -4,12 +4,12 @@ import Link from 'next/link'
 import { MatchResults } from '@/components/requirement/match-results'
 import { useMyRequirements } from '@/lib/hooks/requirements'
 import { useSession } from '@/lib/hooks/session'
-import { ASSET_TYPE_OPTIONS, OPERATION_OPTIONS } from '@/lib/requirements/requirement-form'
-import type { Requirement } from '@/lib/api/types'
+import { ASSET_TYPE_OPTIONS, OPERATION_OPTIONS, REQUIREMENT_STATUS_LABELS } from '@/lib/requirements/requirement-form'
+import type { RequirementSummary } from '@/lib/api/types'
 
 const ROLE_LABELS = { SEEKER: 'Buscador', CORPORATE: 'Empresa' } as const
 
-function requirementTitle(req: Requirement): string {
+function requirementTitle(req: RequirementSummary): string {
   const type = ASSET_TYPE_OPTIONS.find((o) => o.value === req.type)?.label ?? 'Propiedad por definir'
   const operation = OPERATION_OPTIONS.find((o) => o.value === req.operation)?.label
   return [type, operation, req.zone].filter(Boolean).join(' · ')
@@ -45,7 +45,8 @@ function Requirements() {
     <ul className="space-y-8">
       {data.map((req) => (
         <li key={req.id}>
-          <h3 className="mb-3 text-lg font-semibold text-forest">{requirementTitle(req)}</h3>
+          <h3 className="text-lg font-semibold text-forest">{requirementTitle(req)}</h3>
+          <p className="mb-3 text-sm text-slate">Estado: {REQUIREMENT_STATUS_LABELS[req.status]}</p>
           <MatchResults requirementId={req.id} />
         </li>
       ))}

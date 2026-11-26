@@ -2,7 +2,8 @@ import type { Metadata } from 'next'
 import AppHeader from '@/components/features/app-header'
 import AccountView from '@/components/account/account-view'
 
-export const metadata: Metadata = { title: 'Mi cuenta' }
+// Los requerimientos son privados: esta página no se indexa.
+export const metadata: Metadata = { title: 'Mi cuenta', robots: { index: false, follow: false } }
 
 export default function AccountPage() {
   return (
