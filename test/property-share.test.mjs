@@ -42,4 +42,7 @@ test('el origen sale de los encabezados de la petición y tiene respaldo local',
   assert.equal(siteOriginFrom('localhost:3000', null), 'http://localhost:3000')
   assert.equal(siteOriginFrom('evil.example/path', 'https'), 'http://localhost:3000')
   assert.equal(siteOriginFrom('rsplatform.mx', 'javascript'), 'https://rsplatform.mx')
+  assert.equal(siteOriginFrom('rsplatform.mx:99999', 'https'), 'http://localhost:3000')
+  assert.equal(siteOriginFrom('a.1', 'https'), 'http://localhost:3000')
+  assert.equal(siteOriginFrom('1.2.3.4.5', 'https'), 'http://localhost:3000')
 })
