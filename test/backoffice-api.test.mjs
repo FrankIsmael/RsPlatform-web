@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { ApiError, createHttp } from '../lib/api/http.ts'
 import {
-  applyRemoteOpsAction, decideRemoteDuplicate, decideRemoteSource, getRemoteDuplicateQueue, getRemoteOpsQueue, getRemoteSourceQueue,
+  applyRemoteOpsAction, decideRemoteDuplicate, decideRemoteSource, getRemoteDuplicateQueue, getRemoteOpsQueue, getRemoteSources,
   MAX_NOTE_LENGTH, sanitizeNote,
 } from '../lib/api/backoffice-remote.ts'
 import { backofficeErrorMessage, roleChangeErrorMessage, CONFLICT_MESSAGE, FORBIDDEN_MESSAGE, isForbidden } from '../lib/utils/backoffice-labels.ts'
@@ -46,14 +46,14 @@ for (const [queue, [path, row, status]] of Object.entries(QUEUES)) {
 
 test('la cola de fuentes y la de duplicados salen del API', async () => {
   const { client } = fakeApi({
-    'get /backoffice/queues/sources-in-review': page([{ id: 's1', name: 'Fuente', status: 'IN_REVIEW', allowed_media: false, listing_count: 4 }]),
+    'get /sources': [{ id: 's1', name: 'Fuente', status: 'IN_REVIEW', allowed_media: false, listing_count: 4 }],
     'get /backoffice/queues/pending-duplicates': page([{
       id: 'd1', listing_a_id: 'a', listing_b_id: 'b', score: 0.9, signals: { distance_m: 30 }, decision: 'PENDING',
       listing_a: { id: 'a', source: { id: 's', name: 'F1' }, price: '100', currency: 'USD', operation: 'RENT', asset: { id: 'x', title: 'Nave', city: 'Apodaca', state: 'NL', land_m2: '500', availability: 'UNCONFIRMED' } },
       listing_b: { id: 'b', source: { id: 's2', name: 'F2' }, asset: null },
     }]),
   })
-  const [source] = await getRemoteSourceQueue(client)
+  const [source] = await getRemoteSources(client)
   assert.equal(source.listingCount, 4)
   assert.equal(source.permission, 'UNDECLARED')
   const [dup] = await getRemoteDuplicateQueue(client)
@@ -129,8 +129,8 @@ test('las notas del operador no llevan HTML y tienen tope (#13)', () => {
 })
 
 test('un 403 del API se dice «Sin permiso» y no una cola vacía (#13)', async () => {
-  const client = failingApi('get /backoffice/queues/sources-in-review', 403)
-  const error = await getRemoteSourceQueue(client).catch((e) => e)
+  const client = failingApi('get /sources', 403)
+  const error = await getRemoteSources(client).catch((e) => e)
   assert.ok(error instanceof ApiError)
   assert.equal(isForbidden(error), true)
   assert.equal(backofficeErrorMessage(error), FORBIDDEN_MESSAGE)
@@ -147,11 +147,11 @@ test('un 409 del API avisa que otro operador ya resolvió el caso (#13)', async 
 test('la URL de términos de una fuente solo admite http(s) (#13)', async () => {
   const row = (id, terms_url) => ({ id, name: id, status: 'IN_REVIEW', terms_url })
   const { client } = fakeApi({
-    'get /backoffice/queues/sources-in-review': page([
+    'get /sources': [
       row('a', 'https://norte.example/terminos'), row('b', 'javascript:alert(1)'), row('c', 'data:text/html,x'), row('d', ' JaVaScRiPt:alert(1)'),
-    ]),
+    ],
   })
-  const queue = await getRemoteSourceQueue(client)
+  const queue = await getRemoteSources(client)
   assert.deepEqual(queue.map((s) => s.url), ['https://norte.example/terminos', '', '', ''])
 })
 

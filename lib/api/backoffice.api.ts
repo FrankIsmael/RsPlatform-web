@@ -1,11 +1,13 @@
 import {
   applyRemoteOpsAction,
+  assignRemoteSourceOwner,
+  createRemoteSource,
   decideRemoteDuplicate,
   decideRemoteSource,
   getRemoteDuplicateQueue,
   getRemoteOperatorName,
   getRemoteOpsQueue,
-  getRemoteSourceQueue,
+  getRemoteSources,
 } from './backoffice-remote.ts'
 import type {
   DuplicateCaseView,
@@ -20,7 +22,12 @@ import type {
 
 export const getOperatorName = (): Promise<string> => getRemoteOperatorName()
 
-export const getSourceQueue = (): Promise<SourceQueueItem[]> => getRemoteSourceQueue()
+export const getSources = (): Promise<SourceQueueItem[]> => getRemoteSources()
+
+export const createSource = (payload: Record<string, string | boolean | string[]>): Promise<SourceQueueItem> =>
+  createRemoteSource(payload)
+
+export const assignSourceOwner = (sourceId: string, ownerId: string): Promise<void> => assignRemoteSourceOwner(sourceId, ownerId)
 
 export const decideSource = (sourceId: string, action: SourceAction, note?: string): Promise<SourceQueueItem | null> =>
   decideRemoteSource(sourceId, action, undefined, note)

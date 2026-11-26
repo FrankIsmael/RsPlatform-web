@@ -3,12 +3,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   applyOpsAction,
+  assignSourceOwner,
+  createSource,
   decideDuplicate,
   decideSource,
   getDuplicateQueue,
   getOperatorName,
   getOpsQueue,
-  getSourceQueue,
+  getSources,
 } from '../api/backoffice.api.ts'
 import { ApiError } from '../api/http.ts'
 import type { DuplicateVerdict, OpsAction, OpsQueue, SourceAction } from '../api/types.ts'
@@ -23,8 +25,8 @@ const retryUnlessForbidden = (count: number, error: unknown): boolean =>
 export const useOperatorName = () =>
   useQuery({ queryKey: ['backoffice', 'operator'], queryFn: getOperatorName, staleTime: Infinity })
 
-export const useSourceQueue = () =>
-  useQuery({ queryKey: ['backoffice', 'sources'], queryFn: getSourceQueue, retry: retryUnlessForbidden })
+export const useBackofficeSources = () =>
+  useQuery({ queryKey: ['backoffice', 'sources'], queryFn: getSources, retry: retryUnlessForbidden })
 
 export const useDuplicateQueue = () =>
   useQuery({ queryKey: ['backoffice', 'duplicates'], queryFn: getDuplicateQueue, retry: retryUnlessForbidden })
@@ -52,6 +54,19 @@ export function useDecideSource() {
     onError: (error) => {
       if (isConflict(error)) invalidate()
     },
+  })
+}
+
+export function useCreateSource() {
+  const invalidate = useInvalidateAll()
+  return useMutation({ mutationFn: createSource, onSuccess: invalidate })
+}
+
+export function useAssignSourceOwner() {
+  const invalidate = useInvalidateAll()
+  return useMutation({
+    mutationFn: ({ sourceId, ownerId }: { sourceId: string; ownerId: string }) => assignSourceOwner(sourceId, ownerId),
+    onSuccess: invalidate,
   })
 }
 

@@ -278,6 +278,8 @@ export type SourceAction = 'APPROVE' | 'REJECT' | 'PAUSE'
 
 export interface SourceQueueItem extends Source {
   listingCount: number | null
+  // El API solo entrega el id del dueño, no su correo.
+  ownerId: string | null
 }
 
 export type OpsQueue = 'IMPORT_ERRORS' | 'CONFIRMATIONS' | 'LEADS' | 'REPORTS' | 'WITHDRAWALS'
