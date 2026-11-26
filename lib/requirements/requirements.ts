@@ -1,5 +1,5 @@
 import { getAssets } from '../api/inventory.api.ts'
-import { createRemoteRequirement, listMyRemoteRequirements } from '../api/requirements-remote.ts'
+import { createRemoteRequirement, listMyRemoteRequirements, type PendingRequirementRef } from '../api/requirements-remote.ts'
 import type { Match, Requirement, RequirementSummary } from '../api/types.ts'
 import { matchRequirement, type MatchableRequirement } from './match.ts'
 import type { RequirementSubmission } from './requirement-form.ts'
@@ -11,10 +11,10 @@ const sent = new Map<string, Requirement>()
 
 const isApiSource = () => process.env.NEXT_PUBLIC_DATA_SOURCE === 'api'
 
-export async function createRequirement(input: RequirementSubmission): Promise<Requirement> {
+export async function createRequirement(input: RequirementSubmission, pending?: PendingRequirementRef): Promise<Requirement> {
   if (!input.consent) throw new Error('Falta el consentimiento')
   if (isApiSource()) {
-    const remote = await createRemoteRequirement(input)
+    const remote = await createRemoteRequirement(input, undefined, pending)
     sent.set(remote.id, remote)
     return structuredClone(remote)
   }

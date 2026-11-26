@@ -131,3 +131,53 @@ test('en modo api, tras crear se pueden pedir las coincidencias', async () => {
     server.close()
   }
 })
+
+function flakyPatchClient() {
+  const calls = []
+  let failNextPatch = true
+  return {
+    calls,
+    client: {
+      post: async (url, body) => {
+        calls.push({ method: 'POST', url, body })
+        return { data: { id: `req-${calls.length}`, status: 'DRAFT', edit_token: `tok-${calls.length}` } }
+      },
+      patch: async (url, body, config) => {
+        calls.push({ method: 'PATCH', url, body, headers: config?.headers })
+        if (failNextPatch) {
+          failNextPatch = false
+          throw new Error('red caída')
+        }
+        return { data: { status: 'CAPTURED' } }
+      },
+    },
+  }
+}
+
+test('un reintento tras un PATCH fallido completa el mismo requerimiento sin otro POST', async () => {
+  const { calls, client } = flakyPatchClient()
+  const pending = { current: null }
+  await assert.rejects(createRemoteRequirement(submission(), client, pending), /red caída/)
+  const retried = await createRemoteRequirement(submission(), client, pending)
+  assert.equal(calls.filter((c) => c.method === 'POST').length, 1)
+  assert.equal(calls[2].url, '/requirements/req-1')
+  assert.deepEqual(calls[2].headers, { 'x-requirement-token': 'tok-1' })
+  assert.equal(retried.id, 'req-1')
+  assert.equal(pending.current, null)
+})
+
+test('no reusa un alta pendiente si cambia la confidencialidad', async () => {
+  const { calls, client } = flakyPatchClient()
+  const pending = { current: null }
+  await assert.rejects(createRemoteRequirement(submission({ confidential: true }), client, pending), /red caída/)
+  await createRemoteRequirement(submission({ confidential: false }), client, pending)
+  assert.equal(calls.filter((c) => c.method === 'POST').length, 2)
+  assert.deepEqual(calls[2].body, { consent: true, confidential: false })
+})
+
+test('un alta nueva sin reintento no reusa el estado de otra llamada', async () => {
+  const { calls, client } = fakeClient()
+  await createRemoteRequirement(submission(), client)
+  await createRemoteRequirement(submission(), client)
+  assert.equal(calls.filter((c) => c.method === 'POST').length, 2)
+})

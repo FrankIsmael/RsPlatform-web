@@ -45,21 +45,36 @@ export function toRequirementBody(input: RequirementInput, now: Date = new Date(
   return Object.fromEntries(Object.entries(body).filter(([, v]) => v !== null && v !== undefined))
 }
 
-export async function createRemoteRequirement(
-  input: RequirementInput & { consent: boolean },
-  client: AxiosInstance = http(),
-): Promise<Requirement> {
-  if (input.consent !== true) throw new Error('Falta el consentimiento')
-  const { consent, ...fields } = input
+export type PendingRequirement = { id: string; token: string; confidential: boolean }
+export type PendingRequirementRef = { current: PendingRequirement | null }
+
+async function postRequirementDraft(consent: boolean, confidential: boolean, client: AxiosInstance): Promise<PendingRequirement> {
   // El alta solo registra el permiso y entrega la llave; los datos entran con el PATCH.
-  const { data } = await client.post<unknown>('/requirements', { consent, confidential: input.confidential })
+  const { data } = await client.post<unknown>('/requirements', { consent, confidential })
   const row = isRecord(data) ? data : {}
   const id = typeof row.id === 'string' ? row.id : ''
   const token = typeof row.edit_token === 'string' ? row.edit_token : ''
   if (!id || !token) throw new Error('El API no devolvió el requerimiento')
+  return { id, token, confidential }
+}
+
+// `pending` lo guarda quien llama (el formulario), no el módulo: así no pasa entre sesiones ni usuarios.
+export async function createRemoteRequirement(
+  input: RequirementInput & { consent: boolean },
+  client: AxiosInstance = http(),
+  pending: PendingRequirementRef = { current: null },
+): Promise<Requirement> {
+  if (input.consent !== true) throw new Error('Falta el consentimiento')
+  const { consent, ...fields } = input
+  const earlier = pending.current
+  const draft =
+    earlier !== null && earlier.confidential === input.confidential ? earlier : await postRequirementDraft(consent, input.confidential, client)
+  pending.current = draft
+  const { id, token } = draft
   await client.patch(`/requirements/${encodeURIComponent(id)}`, toRequirementBody(fields), {
     headers: { 'x-requirement-token': token },
   })
+  pending.current = null
   return {
     ...fields,
     essentials: [...input.essentials],
