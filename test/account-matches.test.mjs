@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { listMyRemoteRequirements, fromRequirementView } from '../lib/api/requirements-remote.ts'
 import { matchSummary } from '../lib/requirements/requirement-form.ts'
-import { matchVerdict } from '../lib/requirements/match.ts'
+import { matchRequirement, matchVerdict } from '../lib/requirements/match.ts'
 
 const root = (p) => readFileSync(fileURLToPath(new URL(`../${p}`, import.meta.url)), 'utf8')
 
@@ -94,3 +94,29 @@ test('listMyRemoteRequirements corta con error si el cursor no termina', async (
   await assert.rejects(listMyRemoteRequirements(client), /demasiadas páginas/)
   assert.equal(calls, 50)
 })
+test('un andén en 0 no cumple un criterio esencial: queda por confirmar', () => {
+  const req = { id: 'r', type: null, operation: null, zone: null, minAreaM2: null, maxAreaM2: null, budget: null, essentials: ['LOADING_DOCKS'] }
+  const asset = {
+    id: 'a',
+    type: 'INDUSTRIAL',
+    zone: 'Zona',
+    corridor: null,
+    listings: [],
+    attributes: [{ key: 'LOADING_DOCKS', label: 'Andenes', state: 'PROVIDED', value: 0 }],
+  }
+  const [match] = matchRequirement(req, [asset])
+  assert.deepEqual(match.confirmed, [])
+  assert.deepEqual(match.unknown, [{ key: 'LOADING_DOCKS', label: 'Andenes' }])
+  assert.equal(matchVerdict(match).label, 'Por confirmar')
+})
+
+test('un andén en "0" como texto tampoco cumple un criterio esencial', () => {
+  const req = { id: 'r', type: null, operation: null, zone: null, minAreaM2: null, maxAreaM2: null, budget: null, essentials: ['LOADING_DOCKS'] }
+  for (const value of ['0', '0.0']) {
+    const asset = { id: 'a', type: 'INDUSTRIAL', zone: 'Zona', corridor: null, listings: [], attributes: [{ key: 'LOADING_DOCKS', label: 'Andenes', state: 'PROVIDED', value }] }
+    const [match] = matchRequirement(req, [asset])
+    assert.deepEqual(match.confirmed, [], value)
+    assert.equal(match.unknown.length, 1, value)
+  }
+})
+
