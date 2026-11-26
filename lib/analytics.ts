@@ -33,6 +33,9 @@ const MAX_PROPS_BYTES = 2048
 // El enlace de confirmación es un secreto de un solo uso: nunca sale en la ruta que se manda a analítica.
 export const sanitizePath = (pathname: string): string => pathname.replace(/^\/confirmar\/.*$/, '/confirmar/:token')
 
+// La API sólo acepta claves snake_case (^[a-z][a-z0-9_]{0,39}$).
+const toSnakeKey = (key: string): string => key.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase()
+
 const fitsApiLimits = (props: AnalyticsProperties): boolean => {
   const entries = Object.entries(props)
   if (entries.length > MAX_PROP_KEYS) return false
@@ -47,7 +50,10 @@ export function track(name: AnalyticsEventName, properties: AnalyticsProperties 
     if (!(ANALYTICS_EVENTS as readonly string[]).includes(name)) return
     if (!isAnalyticsAllowed()) return
 
-    const props: AnalyticsProperties = { ...properties, path: sanitizePath(window.location.pathname) }
+    const props: AnalyticsProperties = Object.fromEntries(
+      Object.entries(properties).map(([key, value]) => [toSnakeKey(key), value]),
+    )
+    props.path = sanitizePath(window.location.pathname)
     if (!fitsApiLimits(props)) return
 
     void fetch(`${baseUrl}${ENDPOINT_PATH}`, {

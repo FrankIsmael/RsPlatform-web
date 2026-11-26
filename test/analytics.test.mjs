@@ -37,13 +37,19 @@ test('track envía a POST /events con el cuerpo que espera la API', () => {
   track('property_viewed', { assetId: 'a1' })
   assert.equal(sent.length, 1)
   assert.equal(sent[0].url, `${API}/events`)
-  assert.deepEqual(sent[0].body, { name: 'property_viewed', props: { assetId: 'a1', path: '/propiedad/abc' } })
+  assert.deepEqual(sent[0].body, { name: 'property_viewed', props: { asset_id: 'a1', path: '/propiedad/abc' } })
 })
 
 test('un nombre fuera de ANALYTICS_EVENTS no se envía', () => {
   track('password_changed')
   track('confirm_token_leaked')
   assert.equal(sent.length, 0)
+})
+
+test('las claves se envían en snake_case, como las acepta la API', () => {
+  track('availability_confirmed', { listingId: 'l1', assetId: 'a1', resultCount: 2 })
+  assert.deepEqual(sent[0].body.props, { listing_id: 'l1', asset_id: 'a1', result_count: 2, path: '/propiedad/abc' })
+  for (const key of Object.keys(sent[0].body.props)) assert.match(key, /^[a-z][a-z0-9_]{0,39}$/)
 })
 
 test('si el visitante rechazó la analítica, track no envía nada', () => {
