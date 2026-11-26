@@ -13,7 +13,8 @@ export function closingRefs(body = '') {
 }
 
 // Markdown que controla a los agentes o resume el Planteamiento: aunque sea texto, cambia lo que se construye.
-const NOT_DOCS = [/^\.(github|claude)(\/|$)/i, /(^|\/)(agents|claude|claude\.local|prd)\.md$/i];
+// En cualquier carpeta: Claude Code también carga .claude/ y CLAUDE.md anidados.
+const NOT_DOCS = [/(^|\/)\.(github|claude)(\/|$)/i, /(^|\/)(agents|claude|claude\.local|prd)\.md$/i, /(^|\/)\.mcp\.json$/i];
 
 export function isDocsPath(path) {
   if (!path || NOT_DOCS.some((re) => re.test(path))) return false;
