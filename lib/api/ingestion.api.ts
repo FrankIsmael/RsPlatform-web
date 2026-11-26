@@ -77,13 +77,14 @@ export async function previewRemoteImport(file: File, client: AxiosInstance = ht
 }
 
 const NO_SOURCE_MESSAGE = 'Tu cuenta aún no tiene una fuente asignada. Contacta al operador para que te asigne una y puedas importar.'
+const SOURCE_FORBIDDEN_MESSAGE = 'No tienes permiso para importar con la fuente elegida. Recarga la página y revisa la fuente, o contacta al operador.'
 
 export async function commitRemoteImport(file: File, sourceId?: string, client: AxiosInstance = http()): Promise<ImportResult> {
   let data: unknown
   try {
     ;({ data } = await client.post<unknown>('/ingestion/commit', uploadForm(file, sourceId)))
   } catch (error) {
-    if (error instanceof ApiError && error.status === 403) throw new ApiError(403, NO_SOURCE_MESSAGE)
+    if (error instanceof ApiError && error.status === 403) throw new ApiError(403, sourceId ? SOURCE_FORBIDDEN_MESSAGE : NO_SOURCE_MESSAGE)
     throw error
   }
   const imported = isRecord(data) && typeof data.imported === 'number' ? data.imported : 0
