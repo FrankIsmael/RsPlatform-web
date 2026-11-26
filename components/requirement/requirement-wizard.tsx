@@ -5,18 +5,22 @@ import { useForm, useWatch } from 'react-hook-form'
 import { track } from '@/lib/analytics'
 import { useCreateRequirement } from '@/lib/hooks/requirements'
 import {
-  REQUIREMENT_STEPS,
   clearStepValues,
   defaultFormValues,
   isReadyToSubmit,
   requirementSchema,
+  stepsForMode,
   type RequirementFormValues,
+  type RequirementMode,
 } from '@/lib/requirements/requirement-form'
 import { zodResolver } from '@/lib/requirements/zod-resolver'
 import { MatchResults } from './match-results'
 import { RequirementStepFields } from './requirement-steps'
 
-const PROGRESS_WIDTHS = ['w-[12.5%]', 'w-1/4', 'w-[37.5%]', 'w-1/2', 'w-[62.5%]', 'w-3/4', 'w-[87.5%]', 'w-full']
+const PROGRESS_WIDTHS: Record<number, string[]> = {
+  4: ['w-1/4', 'w-1/2', 'w-3/4', 'w-full'],
+  8: ['w-[12.5%]', 'w-1/4', 'w-[37.5%]', 'w-1/2', 'w-[62.5%]', 'w-3/4', 'w-[87.5%]', 'w-full'],
+}
 
 const buttonBase = 'rounded-lg px-4 py-2.5 text-base font-semibold disabled:cursor-not-allowed disabled:opacity-50'
 
@@ -43,11 +47,17 @@ function Confirmation({ requirementId, confidential }: { requirementId: string; 
   )
 }
 
-export function RequirementWizard() {
+interface RequirementWizardProps {
+  mode: RequirementMode
+  initialConfidential: boolean
+}
+
+export function RequirementWizard({ mode, initialConfidential }: RequirementWizardProps) {
+  const steps = stepsForMode(mode)
   const [stepIndex, setStepIndex] = useState(0)
   const mutation = useCreateRequirement()
   const { register, control, handleSubmit, trigger, reset, getValues, formState } = useForm<RequirementFormValues>({
-    defaultValues: defaultFormValues(),
+    defaultValues: defaultFormValues({ confidential: initialConfidential }),
     resolver: zodResolver(requirementSchema),
   })
   const values = useWatch({ control })
@@ -56,11 +66,11 @@ export function RequirementWizard() {
   useEffect(() => {
     if (started.current) return
     started.current = true
-    track('requirement_started')
-  }, [])
+    track('requirement_started', { mode })
+  }, [mode])
 
-  const step = REQUIREMENT_STEPS[stepIndex]
-  const isLast = stepIndex === REQUIREMENT_STEPS.length - 1
+  const step = steps[stepIndex]
+  const isLast = stepIndex === steps.length - 1
   const canSubmit = isReadyToSubmit(values as RequirementFormValues)
 
   if (mutation.isSuccess) {
@@ -68,7 +78,7 @@ export function RequirementWizard() {
   }
 
   const goNext = async () => {
-    if (await trigger(step.fields)) setStepIndex((i) => Math.min(i + 1, REQUIREMENT_STEPS.length - 1))
+    if (await trigger(step.fields)) setStepIndex((i) => Math.min(i + 1, steps.length - 1))
   }
 
   const skip = () => {
@@ -83,6 +93,7 @@ export function RequirementWizard() {
           requirement_id: req.id,
           confidential: req.confidential,
           essentials_count: req.essentials.length,
+          mode,
         }),
     }),
   )
@@ -99,17 +110,17 @@ export function RequirementWizard() {
     >
       <div>
         <p className="text-sm font-semibold text-slate">
-          Paso {stepIndex + 1} de {REQUIREMENT_STEPS.length}
+          Paso {stepIndex + 1} de {steps.length}
         </p>
         <div
           role="progressbar"
           aria-valuemin={1}
-          aria-valuemax={REQUIREMENT_STEPS.length}
+          aria-valuemax={steps.length}
           aria-valuenow={stepIndex + 1}
           aria-label="Progreso del requerimiento"
           className="mt-1 h-2 overflow-hidden rounded-full bg-ink/10"
         >
-          <div className={`h-full bg-forest ${PROGRESS_WIDTHS[stepIndex]}`} />
+          <div className={`h-full bg-forest ${PROGRESS_WIDTHS[steps.length][stepIndex]}`} />
         </div>
       </div>
 

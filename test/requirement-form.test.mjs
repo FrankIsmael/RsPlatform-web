@@ -2,11 +2,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  clearStepValues, defaultFormValues, isReadyToSubmit, matchSummary, requirementSchema, REQUIREMENT_STEPS, toRequirementInput,
+  clearStepValues, defaultFormValues, isReadyToSubmit, matchSummary, parseRequirementParams, requirementSchema,
+  REQUIREMENT_STEPS, stepsForMode, toRequirementInput,
 } from '../lib/requirements/requirement-form.ts'
 import { matchRequirement } from '../lib/requirements/match.ts'
 
-const ready = () => ({ ...defaultFormValues(), type: 'LAND', zone: 'Lerma', minArea: '5000' })
+const ready = () => ({ ...defaultFormValues(), type: 'LAND', zone: 'Lerma', minArea: '5000', consent: true })
 
 test('hay ocho pasos y solo el contacto no admite «Todavía no lo sé»', () => {
   assert.equal(REQUIREMENT_STEPS.length, 8)
@@ -36,9 +37,9 @@ test('el error de rango queda en el campo de superficie máxima', () => {
   assert.deepEqual(r.error.issues[0].path, ['maxArea'])
 })
 
-test('lo no respondido se mapea a null y es confidencial por defecto', () => {
+test('lo no respondido se mapea a null y no es confidencial por defecto', () => {
   const input = toRequirementInput(ready())
-  assert.equal(input.confidential, true)
+  assert.equal(input.confidential, false)
   assert.equal(input.operation, null)
   assert.equal(input.budget, null)
   assert.equal(input.timeline, null)
@@ -61,6 +62,35 @@ test('«Todavía no lo sé» vacía solo los campos del paso', () => {
   assert.equal(cleared.minArea, '')
   assert.equal(cleared.maxArea, '')
   assert.equal(cleared.zone, 'Lerma')
+})
+
+test('sin permiso no se puede enviar', () => {
+  assert.equal(isReadyToSubmit({ ...ready(), consent: false }), false)
+  assert.equal(requirementSchema.safeParse({ ...ready(), consent: false }).success, false)
+  assert.equal(toRequirementInput({ ...ready(), consent: true }).consent, true)
+})
+
+test('los valores iniciales siguen el parámetro privado', () => {
+  assert.equal(defaultFormValues().confidential, false)
+  assert.equal(defaultFormValues({ confidential: true }).confidential, true)
+  assert.equal(defaultFormValues({ confidential: true }).consent, false)
+})
+
+test('solo privado=1 marca la confidencialidad y solo modo=rapido cambia el flujo', () => {
+  assert.deepEqual(parseRequirementParams({}), { mode: 'completa', confidential: false })
+  assert.deepEqual(parseRequirementParams({ privado: '1' }), { mode: 'completa', confidential: true })
+  assert.deepEqual(parseRequirementParams({ privado: '0' }), { mode: 'completa', confidential: false })
+  assert.deepEqual(parseRequirementParams({ privado: 'true' }), { mode: 'completa', confidential: false })
+  assert.deepEqual(parseRequirementParams({ privado: ['1', '1'] }), { mode: 'completa', confidential: false })
+  assert.deepEqual(parseRequirementParams({ modo: 'rapido' }), { mode: 'rapida', confidential: false })
+  assert.deepEqual(parseRequirementParams({ modo: 'otro' }), { mode: 'completa', confidential: false })
+})
+
+test('el modo rápido pregunta tipo, zona, superficie y cierra con privacidad y permiso', () => {
+  const quick = stepsForMode('rapida')
+  assert.deepEqual(quick.map((s) => s.id), ['type', 'zone', 'area', 'consent'])
+  assert.deepEqual(quick[3].fields, ['confidential', 'consent'])
+  assert.equal(stepsForMode('completa').length, 8)
 })
 
 test('el resumen de coincidencia usa criterios obligatorios y el requerimiento alimenta al matcher', () => {

@@ -43,7 +43,12 @@ export interface RequirementFormValues {
   contactName: string
   contactChannel: string
   confidential: boolean
+  consent: boolean
 }
+
+export type RequirementMode = 'completa' | 'rapida'
+
+export type RequirementSubmission = RequirementInput & { consent: boolean }
 
 export type RequirementStepId =
   | 'type'
@@ -54,6 +59,7 @@ export type RequirementStepId =
   | 'timeline'
   | 'contact'
   | 'privacy'
+  | 'consent'
 
 export interface RequirementStep {
   id: RequirementStepId
@@ -70,9 +76,31 @@ export const REQUIREMENT_STEPS: RequirementStep[] = [
   { id: 'budget', title: '¿Cuál es tu presupuesto?', fields: ['budget'], skippable: true },
   { id: 'attributes', title: '¿Qué es esencial y qué es deseable?', fields: ['attributes'], skippable: true },
   { id: 'timeline', title: '¿Para cuándo la necesitas?', fields: ['timeline'], skippable: true },
-  { id: 'contact', title: '¿Cómo te contactamos?', fields: ['contactName', 'contactChannel'], skippable: false },
+  { id: 'contact', title: '¿Cómo te contactamos?', fields: ['contactName', 'contactChannel', 'consent'], skippable: false },
   { id: 'privacy', title: '¿Quieres que tu requerimiento sea confidencial?', fields: ['confidential'], skippable: true },
 ]
+
+// Modo rápido: solo tipo, zona y superficie; el último paso junta privacidad y permiso.
+export const QUICK_REQUIREMENT_STEPS: RequirementStep[] = [
+  REQUIREMENT_STEPS[0],
+  REQUIREMENT_STEPS[1],
+  REQUIREMENT_STEPS[2],
+  { id: 'consent', title: 'Antes de enviar', fields: ['confidential', 'consent'], skippable: false },
+]
+
+export function stepsForMode(mode: RequirementMode): RequirementStep[] {
+  return mode === 'rapida' ? QUICK_REQUIREMENT_STEPS : REQUIREMENT_STEPS
+}
+
+type QueryParams = Record<string, string | string[] | undefined>
+
+// Solo el valor exacto «1» activa una opción: repetidos, «true» o «0» no cuentan.
+export function parseRequirementParams(params: QueryParams): { mode: RequirementMode; confidential: boolean } {
+  return {
+    mode: params.modo === 'rapido' ? 'rapida' : 'completa',
+    confidential: params.privado === '1',
+  }
+}
 
 const ATTRIBUTE_KEYS = ATTRIBUTE_OPTIONS.map((a) => a.key)
 
@@ -80,7 +108,7 @@ export function emptyAttributes(): Record<AttributeKey, AttributePriority> {
   return Object.fromEntries(ATTRIBUTE_KEYS.map((k) => [k, 'NONE'])) as Record<AttributeKey, AttributePriority>
 }
 
-export function defaultFormValues(): RequirementFormValues {
+export function defaultFormValues(options: { confidential?: boolean } = {}): RequirementFormValues {
   return {
     type: '',
     operation: '',
@@ -92,7 +120,8 @@ export function defaultFormValues(): RequirementFormValues {
     timeline: '',
     contactName: '',
     contactChannel: '',
-    confidential: true,
+    confidential: options.confidential ?? false,
+    consent: false,
   }
 }
 
@@ -120,6 +149,7 @@ export const requirementSchema = z
       .trim()
       .refine(isValidContactChannel, 'Escribe un correo o un teléfono válido'),
     confidential: z.boolean(),
+    consent: z.boolean().refine((v) => v, 'Necesitamos tu permiso para guardar tu requerimiento'),
   })
   .superRefine((v, ctx) => {
     if (v.minArea !== '' && v.maxArea !== '' && Number(v.minArea) > Number(v.maxArea)) {
@@ -144,9 +174,10 @@ export function isReadyToSubmit(values: RequirementFormValues): boolean {
 const toNumberOrNull = (v: string): number | null => (v.trim() === '' ? null : Number(v))
 const toTextOrNull = (v: string): string | null => (v.trim() === '' ? null : v.trim())
 
-export function toRequirementInput(values: RequirementFormValues): RequirementInput {
+export function toRequirementInput(values: RequirementFormValues): RequirementSubmission {
   const keysWith = (p: AttributePriority) => ATTRIBUTE_KEYS.filter((k) => values.attributes[k] === p)
   return {
+    consent: values.consent,
     type: values.type === '' ? null : values.type,
     operation: values.operation === '' ? null : values.operation,
     zone: toTextOrNull(values.zone),

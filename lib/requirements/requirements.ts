@@ -1,11 +1,15 @@
 import { getAssets } from '../api/inventory.api.ts'
-import type { Match, Requirement, RequirementInput } from '../api/types.ts'
+import { createRemoteRequirement } from '../api/requirements-remote.ts'
+import type { Match, Requirement } from '../api/types.ts'
 import { matchRequirement } from './match.ts'
+import type { RequirementSubmission } from './requirement-form.ts'
 
-// El API aún no guarda requerimientos (#8, #11): viven en memoria y se cruzan con el catálogo real.
+// Sin NEXT_PUBLIC_DATA_SOURCE=api los requerimientos viven en memoria y se cruzan con el catálogo real.
 const requirements = new Map<string, Requirement>()
 
-export async function createRequirement(input: RequirementInput): Promise<Requirement> {
+export async function createRequirement(input: RequirementSubmission): Promise<Requirement> {
+  if (!input.consent) throw new Error('Falta el consentimiento')
+  if (process.env.NEXT_PUBLIC_DATA_SOURCE === 'api') return createRemoteRequirement(input)
   const req: Requirement = {
     ...input,
     essentials: [...input.essentials],
