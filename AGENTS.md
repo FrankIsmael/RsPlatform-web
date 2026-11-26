@@ -102,24 +102,13 @@ Mirror the API entities exactly. Keep in `types/`:
 - Hardcode the API URL — always use NEXT_PUBLIC_API_URL
 - Skip loading and error states in TanStack Query usage
 <!-- ghosty-dev:agents -->
-## Work log (ghosty-dev)
 
-This repo uses **ghosty-dev**: tasks are GitHub issues labeled `ghosty-dev:*` and they close with
-evidence. Do not use markdown TODO lists to track the work.
+## Workflow
 
-1. **The work lives in the log, not in the session.** Start with `ghosty-dev ready --json`, claim one with
-   `ghosty-dev claim <n>`, and work only in its worktree (`../<repo>-<n>`, branch `ghosty-dev/<n>-…`).
-2. **Evidence is what gets reviewed.** With CI green, another agent with a clean context reviews the PR
-   (subagent `ghosty-dev-revisor-web`, or `ghosty-dev review <n>` in another session); you do not grade yourself. Once the review
-   has 0 open findings: `ghosty-dev evidence <n> --file evidencia.md`
-   (sections «Qué se hizo» (what was done), «Verificación» (verification) with `$ …` commands and their real output, «CI» with the result and link,
-   «Preview», «Criterios de aceptación» (acceptance criteria) all checked off). The PR includes `Closes #<n>`; without a review of the current commit and without
-   evidence, the `ghosty-dev/evidencia` check blocks the merge. Never close an issue without evidence.
-3. **Wait on the event.** With the PR open, `ghosty-dev wait <n> --watch` waits for CI in a single call (5 min cap); if it takes longer, claim another open item or stop.
-   `ghosty-dev ready` offers it again once CI finishes.
-4. **Docs-only PRs skip the flow.** A PR that changes only `*.md` or `docs/**` uses a `docs/<slug>` branch, has no issue and no `Closes #n`, and skips review and evidence; the gate checks its files. `AGENTS.md`, `CLAUDE.md`, `CLAUDE.local.md`, `prd.md`, `.mcp.json`, `.github/` and `.claude/` (in any folder) always take the full flow. The person still decides the merge.
+ghosty-dev is paused (2026-11-26). Work on `dev`; don't run `ghosty-dev claim`/`review`/`evidence` unless asked. Restore notes: `docs/ghosty-dev-restore/` and tag `ghosty-dev-full-2026-11-26`; lighter version: `docs/ghosty-dev-lite.md`.
 
-One writer per open item. What the person asks for and what you discover go into a new open item
-(`ghosty-dev add "title" --goal … --criteria …`), and if it blocks you: `ghosty-dev block <n> --by <m>`. The person (the Clerk) reads the evidence and
-decides the merge. Identifiers are always in English (variables, functions, keys, files); Spanish only for comments, messages, and test names. Spec: the ghosty-dev package's `SPEC.md`.
-<!-- /ghosty-dev:agents -->
+Checks are git hooks in `.githooks/`, installed by `pnpm install` (`prepare` sets `core.hooksPath`). Pre-commit: lint; pre-push: `pnpm test`, `pnpm build` (typechecks) and, if the API answers on `localhost:3001`, that `types/api.d.ts` matches `pnpm gen:types`. If the API is down it prints «tipos NO verificados» and continues. Both skip when only `*.md` or `docs/**` changed.
+
+GitHub CI (`.github/workflows/ci.yml`) runs only on PRs into `main`. Open a `dev` → `main` PR only to release; each push to it reruns CI. The user decides the merge.
+
+Identifiers are always in English (variables, functions, keys, files); Spanish only for comments, messages, and test names.
