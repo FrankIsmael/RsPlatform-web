@@ -132,6 +132,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/requirements/{id}/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MeRequirementsController_claimMine"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/requirements/{id}": {
         parameters: {
             query?: never;
@@ -500,6 +516,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/duplicates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["DuplicatesController_decide"];
+        trace?: never;
+    };
     "/panel/listings": {
         parameters: {
             query?: never;
@@ -772,22 +804,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/duplicates/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch: operations["DuplicatesController_decide"];
-        trace?: never;
-    };
     "/events": {
         parameters: {
             query?: never;
@@ -856,8 +872,13 @@ export interface components {
             nice_to_have?: string[];
             needed_by?: string;
             /** @enum {string} */
-            contact_channel?: "EMAIL" | "WHATSAPP";
+            contact_channel?: "EMAIL" | "PHONE";
+            contact_value?: string;
+            contact_confidential?: boolean;
             status?: Record<string, never>;
+        };
+        ClaimRequirementDto: {
+            edit_token: string;
         };
         UserSearchResultDto: {
             id: string;
@@ -983,6 +1004,11 @@ export interface components {
             answer: "AVAILABLE" | "UNAVAILABLE" | "PRICE_CHANGED";
             new_price?: number;
         };
+        UpdateDuplicateDto: {
+            /** @enum {string} */
+            decision: "SAME_ASSET" | "DIFFERENT";
+            note?: string;
+        };
         DecideLeadDto: {
             note?: string;
         };
@@ -1007,11 +1033,6 @@ export interface components {
         ResolveReportDto: {
             /** @enum {string} */
             status: "RESOLVED" | "DISMISSED";
-            note?: string;
-        };
-        UpdateDuplicateDto: {
-            /** @enum {string} */
-            decision: "SAME_ASSET" | "DIFFERENT";
             note?: string;
         };
         CreateEventDto: {
@@ -1207,6 +1228,31 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+        };
+    };
+    MeRequirementsController_claimMine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClaimRequirementDto"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -1818,6 +1864,29 @@ export interface operations {
             };
         };
     };
+    DuplicatesController_decide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateDuplicateDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     PanelController_listings: {
         parameters: {
             query: {
@@ -2187,29 +2256,6 @@ export interface operations {
         };
         responses: {
             201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    DuplicatesController_decide: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateDuplicateDto"];
-            };
-        };
-        responses: {
-            200: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -58,7 +58,8 @@ export function matchRequirement(req: MatchableRequirement, assets: Asset[]): Ma
       put(area === null ? 'unknown' : ok ? 'confirmed' : 'unmet', { key: 'AREA', label: 'Superficie' })
     }
     if (req.budget !== null) {
-      const price = listing?.price ?? null
+      // El presupuesto está en pesos: sin conversión, otra moneda no confirma ni descarta.
+      const price = listing?.currency === 'MXN' ? listing.price : null
       put(price === null ? 'unknown' : price <= req.budget ? 'confirmed' : 'unmet', { key: 'BUDGET', label: 'Presupuesto' })
     }
     for (const key of req.essentials) {

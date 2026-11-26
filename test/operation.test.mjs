@@ -74,7 +74,7 @@ test('matching: operación desconocida queda por confirmar; una distinta no cump
   const req = { id: 'r', type: null, operation: 'SALE', zone: null, minAreaM2: null, maxAreaM2: null, budget: 500, essentials: [] }
   const matchFor = (...operations) => matchRequirement(req, [{
     id: 'a', type: 'LAND', zone: '', corridor: '', areaM2: null, attributes: [],
-    listings: operations.map((operation, i) => ({ id: `l${i}`, operation, price: 100 })),
+    listings: operations.map((operation, i) => ({ id: `l${i}`, operation, price: 100, currency: 'MXN' })),
   }])[0]
   const keys = (items) => items.map((c) => c.key)
   assert.deepEqual(keys(matchFor(null).unknown), ['OPERATION', 'BUDGET'])
@@ -99,7 +99,7 @@ test('matching: el presupuesto no se compara con el precio de otra operación', 
 test('matching: el presupuesto usa la publicación requerida; sin operación, la primera', () => {
   const asset = {
     id: 'a', type: 'LAND', zone: '', corridor: '', areaM2: null, attributes: [],
-    listings: [{ id: 'rent', operation: 'RENT', price: 100 }, { id: 'sale', operation: 'SALE', price: 900 }],
+    listings: [{ id: 'rent', operation: 'RENT', price: 100, currency: 'MXN' }, { id: 'sale', operation: 'SALE', price: 900, currency: 'MXN' }],
   }
   const req = { id: 'r', type: 'LAND', operation: 'SALE', zone: null, minAreaM2: null, maxAreaM2: null, budget: 500, essentials: [] }
   const [sale] = matchRequirement(req, [asset])

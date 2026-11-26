@@ -20,10 +20,11 @@ function toNeededBy(timeline: string | null, now: Date): string | undefined {
   return date.toISOString().slice(0, 10)
 }
 
-// El API solo guarda el canal, no el correo ni el teléfono.
-function toContactChannel(contact: string): 'EMAIL' | 'WHATSAPP' | undefined {
-  if (contact === '') return undefined
-  return contact.includes('@') ? 'EMAIL' : 'WHATSAPP'
+// El API exige canal y valor juntos; WhatsApp y teléfono viajan como PHONE.
+function toContact(contact: string): { contact_channel?: 'EMAIL' | 'PHONE'; contact_value?: string } {
+  const value = contact.trim()
+  if (value === '') return {}
+  return { contact_channel: value.includes('@') ? 'EMAIL' : 'PHONE', contact_value: value }
 }
 
 // Los campos no respondidos se omiten: el API responde 400 a null.
@@ -38,7 +39,7 @@ export function toRequirementBody(input: RequirementInput, now: Date = new Date(
     musts: input.essentials,
     nice_to_have: input.desirables,
     needed_by: toNeededBy(input.timeline, now),
-    contact_channel: toContactChannel(input.contactChannel),
+    ...toContact(input.contactChannel),
     status: 'CAPTURED',
   }
   return Object.fromEntries(Object.entries(body).filter(([, v]) => v !== null && v !== undefined))

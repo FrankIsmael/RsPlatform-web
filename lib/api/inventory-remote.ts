@@ -14,6 +14,7 @@ import type {
   Listing,
 } from './types.ts'
 import { isAssetType, toAssetType } from './asset-type.ts'
+import { toCurrency } from './currency.ts'
 import { toOperation } from './operation.ts'
 
 const ATTRIBUTE_LABELS: Record<AttributeKey, string> = {
@@ -79,7 +80,7 @@ function toListing(row: Record<string, unknown>, assetId: string, assetFields: P
     sourceName: text(source?.name) || undefined,
     operation: toOperation(row.operation),
     price: nonNegative(numberOrNull(row.price)),
-    currency: row.currency === 'USD' ? 'USD' : 'MXN',
+    currency: toCurrency(row.currency),
     // El catálogo aún no expone la versión: 0 significa «desconocida» y el API la fija al registrar un lead.
     version: version !== null && version >= 1 ? version : 0,
     ...assetFields,

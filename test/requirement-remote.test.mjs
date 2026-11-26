@@ -57,6 +57,7 @@ test('guarda los datos con PATCH, la llave de edición y estado CAPTURED', async
     musts: [],
     nice_to_have: [],
     contact_channel: 'EMAIL',
+    contact_value: 'ana@example.com',
     status: 'CAPTURED',
   })
 })
@@ -66,8 +67,14 @@ test('el tipo, el plazo y el canal se adaptan al contrato del API', () => {
   const body = toRequirementBody(submission({ type: 'COMMERCIAL', timeline: 'En 1 a 3 meses', contactChannel: '55 1234 5678' }), now)
   assert.equal(body.asset_type, 'COMMERCIAL')
   assert.equal(body.needed_by, '2027-02-25')
-  assert.equal(body.contact_channel, 'WHATSAPP')
+  assert.equal(body.contact_channel, 'PHONE')
+  assert.equal(body.contact_value, '55 1234 5678')
   for (const key of ['contact_name', 'confidential', 'consent']) assert.equal(key in body, false)
+})
+
+test('sin dato de contacto no viajan ni el canal ni el valor', () => {
+  const body = toRequirementBody(submission({ contactChannel: '' }))
+  for (const key of ['contact_channel', 'contact_value']) assert.equal(key in body, false)
 })
 
 test('si el alta no devuelve la llave no hay PATCH y falla', async () => {
