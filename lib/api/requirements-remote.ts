@@ -45,21 +45,32 @@ export function toRequirementBody(input: RequirementInput, now: Date = new Date(
   return Object.fromEntries(Object.entries(body).filter(([, v]) => v !== null && v !== undefined))
 }
 
+// Si el PATCH falla, el alta ya existe: el reintento completa ese mismo requerimiento sin otro POST.
+let unfinished: { id: string; token: string } | null = null
+
+async function postRequirementDraft(consent: boolean, confidential: boolean, client: AxiosInstance): Promise<{ id: string; token: string }> {
+  // El alta solo registra el permiso y entrega la llave; los datos entran con el PATCH.
+  const { data } = await client.post<unknown>('/requirements', { consent, confidential })
+  const row = isRecord(data) ? data : {}
+  const id = typeof row.id === 'string' ? row.id : ''
+  const token = typeof row.edit_token === 'string' ? row.edit_token : ''
+  if (!id || !token) throw new Error('El API no devolvió el requerimiento')
+  return { id, token }
+}
+
 export async function createRemoteRequirement(
   input: RequirementInput & { consent: boolean },
   client: AxiosInstance = http(),
 ): Promise<Requirement> {
   if (input.consent !== true) throw new Error('Falta el consentimiento')
   const { consent, ...fields } = input
-  // El alta solo registra el permiso y entrega la llave; los datos entran con el PATCH.
-  const { data } = await client.post<unknown>('/requirements', { consent, confidential: input.confidential })
-  const row = isRecord(data) ? data : {}
-  const id = typeof row.id === 'string' ? row.id : ''
-  const token = typeof row.edit_token === 'string' ? row.edit_token : ''
-  if (!id || !token) throw new Error('El API no devolvió el requerimiento')
+  const draft = unfinished ?? (await postRequirementDraft(consent, input.confidential, client))
+  unfinished = draft
+  const { id, token } = draft
   await client.patch(`/requirements/${encodeURIComponent(id)}`, toRequirementBody(fields), {
     headers: { 'x-requirement-token': token },
   })
+  unfinished = null
   return {
     ...fields,
     essentials: [...input.essentials],

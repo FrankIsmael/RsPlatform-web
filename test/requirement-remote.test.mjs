@@ -131,3 +131,29 @@ test('en modo api, tras crear se pueden pedir las coincidencias', async () => {
     server.close()
   }
 })
+
+test('un reintento tras un PATCH fallido completa el mismo requerimiento sin otro POST', async () => {
+  const calls = []
+  let failNextPatch = true
+  const client = {
+    post: async (url, body) => {
+      calls.push({ method: 'POST', url, body })
+      return { data: { id: `req-${calls.length}`, status: 'DRAFT', edit_token: `tok-${calls.length}` } }
+    },
+    patch: async (url, body, config) => {
+      calls.push({ method: 'PATCH', url, body, headers: config?.headers })
+      if (failNextPatch) {
+        failNextPatch = false
+        throw new Error('red caída')
+      }
+      return { data: { status: 'CAPTURED' } }
+    },
+  }
+  await assert.rejects(createRemoteRequirement(submission(), client), /red caída/)
+  const retried = await createRemoteRequirement(submission(), client)
+  assert.equal(calls.filter((c) => c.method === 'POST').length, 1)
+  assert.equal(calls[1].url, '/requirements/req-1')
+  assert.equal(calls[2].url, '/requirements/req-1')
+  assert.deepEqual(calls[2].headers, { 'x-requirement-token': 'tok-1' })
+  assert.equal(retried.id, 'req-1')
+})
