@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react'
 import { track } from '@/lib/analytics'
 import { useMatchedAsset, useRequirementMatches } from '@/lib/hooks/requirements'
-import { matchVerdict, type MatchableRequirement } from '@/lib/requirements/match'
+import { matchVerdict } from '@/lib/requirements/match'
 import { matchSummary } from '@/lib/requirements/requirement-form'
 import type { Criterion, Match } from '@/lib/api/types'
 
@@ -50,14 +50,8 @@ function MatchCard({ match }: { match: Match }) {
   )
 }
 
-export function MatchResults({
-  requirementId,
-  requirement,
-}: {
-  requirementId: string
-  requirement?: MatchableRequirement
-}) {
-  const { data, isLoading, isError, refetch } = useRequirementMatches(requirementId, requirement)
+export function MatchResults({ requirementId }: { requirementId: string }) {
+  const { data, isLoading, isError, refetch } = useRequirementMatches(requirementId)
   const tracked = useRef(false)
 
   useEffect(() => {

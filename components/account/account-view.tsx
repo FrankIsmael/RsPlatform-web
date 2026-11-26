@@ -47,7 +47,7 @@ function Requirements() {
         <li key={req.id}>
           <h3 className="text-lg font-semibold text-forest">{requirementTitle(req)}</h3>
           <p className="mb-3 text-sm text-slate">Estado: {REQUIREMENT_STATUS_LABELS[req.status]}</p>
-          <MatchResults requirementId={req.id} requirement={req} />
+          <MatchResults requirementId={req.id} />
         </li>
       ))}
     </ul>

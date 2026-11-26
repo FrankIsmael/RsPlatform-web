@@ -39,8 +39,8 @@ async function findRequirement(requirementId: string): Promise<MatchableRequirem
   throw new Error('Requerimiento no encontrado')
 }
 
-export async function getMatches(requirementId: string, known?: MatchableRequirement): Promise<Match[]> {
-  const req = known ?? (await findRequirement(requirementId))
+export async function getMatches(requirementId: string): Promise<Match[]> {
+  const req = await findRequirement(requirementId)
   return matchRequirement(req, await getAssets())
 }
 

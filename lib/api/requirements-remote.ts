@@ -96,14 +96,11 @@ export function fromRequirementView(row: Record<string, unknown>): RequirementSu
   }
 }
 
-const MAX_REQUIREMENT_PAGES = 50
-
 // Sigue el cursor hasta agotar las páginas; el API solo devuelve los del usuario de la sesión.
 export async function listMyRemoteRequirements(client: AxiosInstance = http()): Promise<RequirementSummary[]> {
   const items: RequirementSummary[] = []
   let cursor: string | null = null
-  for (let pages = 1; ; pages++) {
-    if (pages > MAX_REQUIREMENT_PAGES) throw new Error('La lista de requerimientos tiene demasiadas páginas')
+  for (;;) {
     const response: { data: unknown } = await client.get<unknown>('/me/requirements', { params: cursor ? { cursor } : undefined })
     const page: Record<string, unknown> = isRecord(response.data) ? response.data : {}
     const rows: unknown[] = Array.isArray(page.items) ? page.items : []
