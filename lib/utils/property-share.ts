@@ -17,8 +17,14 @@ export function buildWhatsappShareUrl(message: string, pageUrl: string): string 
   return `https://wa.me/?text=${encodeURIComponent(`${message} ${pageUrl}`)}`
 }
 
+const SAFE_HOST = /^[a-z0-9.-]+(:\d{1,5})?$/i
+const LOCAL_HOST = /^(localhost|127\.0\.0\.1)(:|$)/
+
+// El Host llega del cliente: solo un host con forma válida entra a og:url y og:image.
 export function siteOriginFrom(host: string | null, proto: string | null): string {
-  return host ? `${proto ?? 'https'}://${host}` : FALLBACK_ORIGIN
+  if (!host || !SAFE_HOST.test(host)) return FALLBACK_ORIGIN
+  const scheme = proto === 'http' || proto === 'https' ? proto : LOCAL_HOST.test(host) ? 'http' : 'https'
+  return `${scheme}://${host}`
 }
 
 // Solo una foto con licencia va como imagen: sin ella, la imagen genérica del sitio.

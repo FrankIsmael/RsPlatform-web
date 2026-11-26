@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useSyncExternalStore } from 'react'
 import { useForm } from 'react-hook-form'
 import { useCreateErrorReport } from '@/lib/hooks/reports'
 import type { Listing } from '@/lib/api/types'
@@ -8,6 +8,15 @@ import { ERROR_REPORT_REASONS, ERROR_REPORT_REASON_LABELS, errorReportSchema, ty
 import { formatPrice } from '@/lib/utils/listing-format'
 import { isReportCoolingDown, markReportSent, readLastReportAt } from '@/lib/utils/report-cooldown'
 import { zodResolver } from '@/lib/utils/zod-resolver'
+
+// Safari privado o cookies bloqueadas lanzan al acceder a sessionStorage: el formulario sigue funcionando sin cooldown.
+function sessionStore(): Storage | null {
+  try {
+    return window.sessionStorage
+  } catch {
+    return null
+  }
+}
 
 const input = 'mt-1 w-full rounded-md border border-ink/15 bg-paper px-3 py-2.5 text-base text-ink focus:border-forest focus:outline-none'
 
@@ -17,11 +26,14 @@ export default function ReportErrorForm({ assetId, listings }: { assetId: string
     defaultValues: { reason: undefined, listingId: listings[0]?.id ?? '', message: '', reporterContact: '' },
   })
   const { mutate, isPending, isError, isSuccess } = useCreateErrorReport(assetId)
-  const [coolingDown, setCoolingDown] = useState(false)
-
-  useEffect(() => {
-    setCoolingDown(isReportCoolingDown(readLastReportAt(window.sessionStorage, assetId), Date.now()))
-  }, [assetId])
+  const coolingDown = useSyncExternalStore(
+    () => () => undefined,
+    () => {
+      const store = sessionStore()
+      return !!store && isReportCoolingDown(readLastReportAt(store, assetId), Date.now())
+    },
+    () => false,
+  )
 
   if (isSuccess || coolingDown) {
     return (
@@ -39,7 +51,12 @@ export default function ReportErrorForm({ assetId, listings }: { assetId: string
         listingId: values.listingId || undefined,
         reporterContact: values.reporterContact || undefined,
       },
-      { onSuccess: () => markReportSent(window.sessionStorage, assetId, Date.now()) },
+      {
+        onSuccess: () => {
+          const store = sessionStore()
+          if (store) markReportSent(store, assetId, Date.now())
+        },
+      },
     )
   }
 
