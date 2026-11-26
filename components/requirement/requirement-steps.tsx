@@ -195,7 +195,9 @@ export function RequirementStepFields({ stepId, register, errors }: StepProps & 
     case 'consent':
       return (
         <div className="space-y-4">
-          <p className="rounded-lg bg-sand/30 p-3 text-sm text-ink">Tu requerimiento quedará confidencial: solo tú lo ves.</p>
+          <p className="rounded-lg bg-sand/30 p-3 text-sm text-ink">
+            Tu requerimiento no aparece en listados públicos; tu nombre y contacto solo se comparten con quien confirme una coincidencia.
+          </p>
           <ConsentField register={register} errors={errors} />
         </div>
       )
