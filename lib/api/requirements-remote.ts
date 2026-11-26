@@ -1,6 +1,7 @@
 import type { AxiosInstance } from 'axios'
 import { http } from './http.ts'
-import type { AssetType, AttributeKey, Operation, Requirement, RequirementInput, RequirementStatus, RequirementSummary } from './types.ts'
+import type { AssetType, AttributeKey, Requirement, RequirementInput, RequirementStatus, RequirementSummary } from './types.ts'
+import { toOperation } from './operation.ts'
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 
@@ -85,7 +86,7 @@ export function fromRequirementView(row: Record<string, unknown>): RequirementSu
     id: typeof row.id === 'string' ? row.id : '',
     status: typeof row.status === 'string' ? (row.status as RequirementStatus) : 'DRAFT',
     type: typeof row.asset_type === 'string' ? (row.asset_type as AssetType) : null,
-    operation: typeof row.operation === 'string' ? (row.operation as Operation) : null,
+    operation: toOperation(row.operation),
     zone: zoneLabel(row.zone),
     minAreaM2: numberOrNull(row.min_m2),
     maxAreaM2: numberOrNull(row.max_m2),

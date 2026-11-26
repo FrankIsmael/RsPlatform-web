@@ -1,5 +1,5 @@
 export type AssetType = 'INDUSTRIAL' | 'COMMERCIAL' | 'LAND' | 'OFFICE'
-export type Operation = 'SALE' | 'RENT'
+export type Operation = 'SALE' | 'RENT' | 'BTS' | 'SUBLEASE'
 export type AvailabilityStatus = 'AVAILABLE' | 'UNAVAILABLE' | 'PRICE_CHANGED' | 'UNCONFIRMED'
 export type AttributeState = 'PROVIDED' | 'NOT_PROVIDED' | 'TO_CONFIRM'
 export type AttributeKey =
@@ -37,7 +37,7 @@ export interface Listing {
   sourceId: string
   // Solo el detalle del API trae el nombre.
   sourceName?: string
-  operation: Operation
+  operation: Operation | null
   price: number | null
   currency: 'MXN' | 'USD'
   version: number
@@ -219,7 +219,7 @@ export type ImportRowStatus = 'VALID' | 'ERROR' | 'DISCARDED' | 'DUPLICATE'
 export interface ImportRowData {
   title: string
   type: AssetType
-  operation: Operation
+  operation: Operation | null
   zone: string
   corridor: string
   areaM2: number | null

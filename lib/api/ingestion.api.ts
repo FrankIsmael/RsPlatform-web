@@ -3,6 +3,7 @@ import { http } from './http.ts'
 import { displayFileName } from '../utils/import-file.ts'
 import type { ImportPreview, ImportResult, ImportRow, ImportRowData, ImportRowStatus } from './types.ts'
 import { toAssetType } from './asset-type.ts'
+import { toOperation } from './operation.ts'
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null
 
@@ -28,7 +29,7 @@ function toRowData(d: unknown): ImportRowData | null {
   return {
     title: text(d.title),
     type,
-    operation: d.operation === 'RENT' ? 'RENT' : 'SALE',
+    operation: toOperation(d.operation),
     zone: place,
     corridor: text(d.corridor),
     areaM2: numberOrNull(d.built_m2) ?? numberOrNull(d.rentable_m2) ?? numberOrNull(d.land_m2),

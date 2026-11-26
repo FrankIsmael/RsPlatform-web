@@ -11,6 +11,7 @@ import type {
   PanelRole,
 } from './types.ts'
 import { toAssetType } from './asset-type.ts'
+import { toOperation } from './operation.ts'
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null
 const text = (v: unknown): string => (typeof v === 'string' ? v : '')
@@ -36,7 +37,7 @@ function toListing(row: Record<string, unknown>): PanelListing | null {
       id: row.id,
       assetId: asset.id,
       sourceId: text(row.source_id),
-      operation: row.operation === 'RENT' ? 'RENT' : 'SALE',
+      operation: toOperation(row.operation),
       price: numberOrNull(row.price),
       currency: row.currency === 'USD' ? 'USD' : 'MXN',
       version: typeof row.version === 'number' ? row.version : 0,

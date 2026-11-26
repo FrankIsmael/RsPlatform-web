@@ -5,7 +5,7 @@ import { useConfirmImport, usePreviewImport } from '@/lib/hooks/panel'
 import type { ImportRow } from '@/lib/api/types'
 import { displayFileName, validateImportFile } from '@/lib/utils/import-file'
 import { formatArea, formatPrice } from '@/lib/utils/listing-format'
-import { OPERATION_LABELS, TYPE_LABELS } from '@/lib/utils/search-filters'
+import { operationLabel, TYPE_LABELS } from '@/lib/utils/search-filters'
 
 const STATUS_TEXT: Record<ImportRow['status'], string> = {
   VALID: 'Válida',
@@ -93,7 +93,7 @@ export default function CsvImport() {
                 <p className="font-semibold text-ink">Fila {row.line} · {STATUS_TEXT[row.status]}</p>
                 {row.data ? (
                   <p className="text-ink">
-                    {row.data.title} — {TYPE_LABELS[row.data.type]} · {OPERATION_LABELS[row.data.operation]} · {row.data.zone} · {formatArea(row.data.areaM2)} · {formatPrice(row.data)}
+                    {row.data.title} — {TYPE_LABELS[row.data.type]} · {operationLabel(row.data.operation)} · {row.data.zone} · {formatArea(row.data.areaM2)} · {formatPrice(row.data)}
                   </p>
                 ) : (
                   <p className="truncate font-mono text-slate">{row.raw}</p>
