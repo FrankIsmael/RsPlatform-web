@@ -1,8 +1,19 @@
 import type { Metadata } from 'next'
+import { headers } from 'next/headers'
 import Link from 'next/link'
+import { notFound } from 'next/navigation'
 import PropertyDetail from '@/components/features/property-detail'
+import { getAsset } from '@/lib/api/inventory.api'
+import { buildPropertyMetadata, siteOriginFrom } from '@/lib/utils/property-share'
 
-export const metadata: Metadata = { title: 'Propiedad' }
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params
+  const asset = await getAsset(id).catch(() => undefined)
+  if (asset === null) notFound()
+  if (!asset) return { title: 'Propiedad' }
+  const requestHeaders = await headers()
+  return buildPropertyMetadata(asset, siteOriginFrom(requestHeaders.get('host'), requestHeaders.get('x-forwarded-proto')))
+}
 
 export default async function PropertyPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params

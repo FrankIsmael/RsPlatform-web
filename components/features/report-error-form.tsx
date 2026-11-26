@@ -1,0 +1,86 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { useCreateErrorReport } from '@/lib/hooks/reports'
+import type { Listing } from '@/lib/api/types'
+import { ERROR_REPORT_REASONS, ERROR_REPORT_REASON_LABELS, errorReportSchema, type ErrorReportValues } from '@/lib/utils/forms'
+import { formatPrice } from '@/lib/utils/listing-format'
+import { isReportCoolingDown, markReportSent, readLastReportAt } from '@/lib/utils/report-cooldown'
+import { zodResolver } from '@/lib/utils/zod-resolver'
+
+const input = 'mt-1 w-full rounded-md border border-ink/15 bg-paper px-3 py-2.5 text-base text-ink focus:border-forest focus:outline-none'
+
+export default function ReportErrorForm({ assetId, listings }: { assetId: string; listings: Listing[] }) {
+  const { register, handleSubmit, formState: { errors } } = useForm<ErrorReportValues>({
+    resolver: zodResolver(errorReportSchema),
+    defaultValues: { reason: undefined, listingId: listings[0]?.id ?? '', message: '', reporterContact: '' },
+  })
+  const { mutate, isPending, isError, isSuccess } = useCreateErrorReport(assetId)
+  const [coolingDown, setCoolingDown] = useState(false)
+
+  useEffect(() => {
+    setCoolingDown(isReportCoolingDown(readLastReportAt(window.sessionStorage, assetId), Date.now()))
+  }, [assetId])
+
+  if (isSuccess || coolingDown) {
+    return (
+      <p role="status" className="rounded-lg bg-ivory p-4 text-ink">
+        {isSuccess ? 'Gracias. Revisaremos tu reporte.' : 'Ya recibimos un reporte de esta propiedad hace poco. Lo revisaremos.'}
+      </p>
+    )
+  }
+
+  const submit = (values: ErrorReportValues) => {
+    mutate(
+      {
+        reason: values.reason,
+        message: values.message,
+        listingId: values.listingId || undefined,
+        reporterContact: values.reporterContact || undefined,
+      },
+      { onSuccess: () => markReportSent(window.sessionStorage, assetId, Date.now()) },
+    )
+  }
+
+  return (
+    <form onSubmit={handleSubmit(submit)} noValidate className="space-y-3">
+      <p className="text-sm text-slate">Cuéntanos qué está mal en esta propiedad. Tu reporte lo revisa el equipo antes de cambiar nada.</p>
+      <label className="block text-sm text-ink">
+        Motivo
+        <select {...register('reason')} aria-invalid={!!errors.reason} className={input}>
+          <option value="" disabled>Elige un motivo</option>
+          {ERROR_REPORT_REASONS.map((reason) => (
+            <option key={reason} value={reason}>{ERROR_REPORT_REASON_LABELS[reason]}</option>
+          ))}
+        </select>
+        {errors.reason && <span role="alert" className="mt-1 block text-sm text-red-800">{errors.reason.message}</span>}
+      </label>
+      {listings.length > 0 && (
+        <label className="block text-sm text-ink">
+          Publicación
+          <select {...register('listingId')} aria-invalid={!!errors.listingId} className={input}>
+            {listings.map((l) => (
+              <option key={l.id} value={l.id}>{(l.sourceName ?? 'Fuente por confirmar')} · {formatPrice(l)}</option>
+            ))}
+          </select>
+          {errors.listingId && <span role="alert" className="mt-1 block text-sm text-red-800">{errors.listingId.message}</span>}
+        </label>
+      )}
+      <label className="block text-sm text-ink">
+        Qué está mal
+        <textarea {...register('message')} rows={4} aria-invalid={!!errors.message} className={input} />
+        {errors.message && <span role="alert" className="mt-1 block text-sm text-red-800">{errors.message.message}</span>}
+      </label>
+      <label className="block text-sm text-ink">
+        Correo para responderte (opcional)
+        <input {...register('reporterContact')} type="email" autoComplete="email" aria-invalid={!!errors.reporterContact} className={input} />
+        {errors.reporterContact && <span role="alert" className="mt-1 block text-sm text-red-800">{errors.reporterContact.message}</span>}
+      </label>
+      {isError && <p role="alert" className="text-sm text-red-800">No pudimos enviar tu reporte. Intenta de nuevo.</p>}
+      <button type="submit" disabled={isPending} className="w-full rounded-md border border-forest px-6 py-3 text-base font-semibold text-forest disabled:opacity-60">
+        {isPending ? 'Enviando…' : 'Enviar reporte'}
+      </button>
+    </form>
+  )
+}

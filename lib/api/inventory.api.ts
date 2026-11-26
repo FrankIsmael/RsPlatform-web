@@ -1,5 +1,5 @@
-import { createRemoteLead, getRemoteAsset, getRemoteAssets } from './inventory-remote.ts'
-import type { Asset, AssetFilters, Lead, LeadInput, Source } from './types.ts'
+import { createRemoteErrorReport, createRemoteLead, getRemoteAsset, getRemoteAssets } from './inventory-remote.ts'
+import type { Asset, AssetFilters, ErrorReportInput, Lead, LeadInput, Source } from './types.ts'
 
 export const getAssets = (filters: AssetFilters = {}): Promise<Asset[]> => getRemoteAssets(filters)
 
@@ -11,3 +11,6 @@ export async function getSources(): Promise<Source[]> {
 }
 
 export const createLead = (input: LeadInput): Promise<Lead> => createRemoteLead(input)
+
+export const createErrorReport = (assetId: string, input: ErrorReportInput): Promise<{ id: string }> =>
+  createRemoteErrorReport(assetId, input)
