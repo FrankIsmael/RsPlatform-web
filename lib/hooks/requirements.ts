@@ -4,6 +4,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { getAsset } from '../api/inventory.api.ts'
 import { createRequirement, getMatches, listRequirements } from '../requirements/requirements.ts'
 import { toRequirementInput, type RequirementFormValues } from '../requirements/requirement-form.ts'
+import type { MatchableRequirement } from '../requirements/match.ts'
 
 export function useCreateRequirement() {
   return useMutation({
@@ -11,10 +12,10 @@ export function useCreateRequirement() {
   })
 }
 
-export function useRequirementMatches(requirementId: string | null) {
+export function useRequirementMatches(requirementId: string | null, requirement?: MatchableRequirement) {
   return useQuery({
     queryKey: ['requirement-matches', requirementId],
-    queryFn: () => getMatches(requirementId as string),
+    queryFn: () => getMatches(requirementId as string, requirement),
     enabled: requirementId !== null,
   })
 }
