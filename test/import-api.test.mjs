@@ -104,6 +104,19 @@ test('si el broker no tiene fuente, confirmar muestra un mensaje claro que pide 
   })
 })
 
+test('un 403 al confirmar con source_id habla de la fuente elegida, no de que falte una', async () => {
+  const calls = []
+  await assert.rejects(commitRemoteImport(csv(), 'src-1', failingApi(403, calls)), (error) => {
+    assert.ok(error instanceof ApiError)
+    assert.equal(error.status, 403)
+    assert.match(error.message, /fuente elegida/)
+    assert.match(error.message, /operador/)
+    assert.doesNotMatch(error.message, /aún no tiene una fuente asignada/)
+    return true
+  })
+  assert.equal(calls[0].data.get('source_id'), 'src-1')
+})
+
 test('el commit de un ADMIN envía source_id elegido', async () => {
   const { client, calls } = fakeApi({ '/ingestion/commit': { job_id: 'j', imported: 2, summary: {}, rows: [] } })
   const result = await commitRemoteImport(csv(), 'src-1', client)
