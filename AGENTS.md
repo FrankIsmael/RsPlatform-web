@@ -117,6 +117,7 @@ evidence. Do not use markdown TODO lists to track the work.
    evidence, the `ghosty-dev/evidencia` check blocks the merge. Never close an issue without evidence.
 3. **Wait on the event.** With the PR open, `ghosty-dev wait <n> --watch` waits for CI in a single call (5 min cap); if it takes longer, claim another open item or stop.
    `ghosty-dev ready` offers it again once CI finishes.
+4. **Docs-only PRs skip the flow.** A PR that changes only `*.md` or `docs/**` uses a `docs/<slug>` branch, has no issue and no `Closes #n`, and skips review and evidence; the gate checks its files. `AGENTS.md`, `CLAUDE.md`, `CLAUDE.local.md`, `prd.md`, `.mcp.json`, `.github/` and `.claude/` (in any folder) always take the full flow. The person still decides the merge.
 
 One writer per open item. What the person asks for and what you discover go into a new open item
 (`ghosty-dev add "title" --goal … --criteria …`), and if it blocks you: `ghosty-dev block <n> --by <m>`. The person (the Clerk) reads the evidence and

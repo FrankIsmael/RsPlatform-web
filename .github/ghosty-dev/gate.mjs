@@ -12,11 +12,34 @@ export function closingRefs(body = '') {
   return [...new Set([...body.matchAll(CLOSING)].map((m) => Number(m[1])))];
 }
 
-// Puro: recibe el PR y una función que trae cada issue ({ body, comments }).
-export function evaluatePullRequest(pr, fetchIssue) {
+// Markdown que controla a los agentes o resume el Planteamiento: aunque sea texto, cambia lo que se construye.
+// En cualquier carpeta: Claude Code también carga .claude/ y CLAUDE.md anidados.
+const NOT_DOCS = [/(^|\/)\.(github|claude)(\/|$)/i, /(^|\/)(agents|claude|claude\.local|prd)\.md$/i, /(^|\/)\.mcp\.json$/i];
+
+export function isDocsPath(path) {
+  if (!path || NOT_DOCS.some((re) => re.test(path))) return false;
+  return /\.md$/i.test(path) || /^docs\//i.test(path);
+}
+
+// Un renombre cuenta por la ruta vieja y la nueva. Si GitHub no listó todos los archivos, no se puede asegurar.
+export function isDocsOnly(files, changedFiles) {
+  if (files.length === 0 || !Number.isInteger(changedFiles) || files.length < changedFiles) return false;
+  return files.every((f) => isDocsPath(f.filename) && (!f.previous_filename || isDocsPath(f.previous_filename)));
+}
+
+// Puro: recibe el PR, una función que trae cada issue ({ body, comments }) y otra que trae sus archivos.
+export function evaluatePullRequest(pr, fetchIssue, fetchFiles = () => []) {
   const refs = closingRefs(pr.body || '');
   if (refs.length === 0) {
-    return { ok: false, lines: ['El PR no cierra ningún pendiente: agrega «Closes #n» a la descripción.'] };
+    if (isDocsOnly(fetchFiles(), pr.changed_files)) {
+      return { ok: true, lines: ['PR sólo de documentación (*.md, docs/**): no requiere pendiente, revisión ni evidencia.'] };
+    }
+    return {
+      ok: false,
+      lines: [
+        'El PR no cierra ningún pendiente: agrega «Closes #n» a la descripción. Sólo un PR que cambia únicamente *.md o docs/** (sin AGENTS.md, CLAUDE.md, prd.md, .github/ ni .claude/) pasa sin pendiente.',
+      ],
+    };
   }
   const sha = pr.head?.sha || '';
   const short = sha.slice(0, 7);
@@ -51,7 +74,16 @@ function main() {
   const pr = event.pull_request;
   const fetchIssue = (n) =>
     JSON.parse(execFileSync(gh, ['issue', 'view', String(n), '--json', 'body,comments'], { encoding: 'utf8' }));
-  const { ok, lines } = evaluatePullRequest(pr, fetchIssue);
+  const fetchFiles = () =>
+    execFileSync(
+      gh,
+      ['api', '--paginate', `repos/${process.env.GH_REPO}/pulls/${pr.number}/files`, '--jq', '.[] | {filename, previous_filename}'],
+      { encoding: 'utf8' },
+    )
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => JSON.parse(line));
+  const { ok, lines } = evaluatePullRequest(pr, fetchIssue, fetchFiles);
   const report = lines.map((l) => `- ${l}`).join('\n');
   console.log(report);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### ghosty-dev/evidencia\n${report}\n`);
