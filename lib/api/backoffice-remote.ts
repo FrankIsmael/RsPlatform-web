@@ -87,12 +87,35 @@ function toSource(row: Record<string, unknown>): SourceQueueItem | null {
     permission: row.allowed_media === true ? 'LICENSED' : 'UNDECLARED',
     reviewedAt: textOrNull(row.reviewed_at),
     listingCount: numberOrNull(row.listing_count) ?? 0,
+    ownerId: textOrNull(row.owner_id),
   }
 }
 
-export async function getRemoteSourceQueue(client: AxiosInstance = http()): Promise<SourceQueueItem[]> {
-  const rows = await getQueue('/backoffice/queues/sources-in-review', client)
-  return rows.flatMap((r) => toSource(r) ?? [])
+const SOURCE_ORDER: Record<SourceStatus, number> = { IN_REVIEW: 0, PAUSED: 1, APPROVED: 2, REJECTED: 3 }
+
+// GET /sources no pagina y trae todos los estados; las que esperan revisión van primero.
+export async function getRemoteSources(client: AxiosInstance = http()): Promise<SourceQueueItem[]> {
+  const res = await client.get('/sources')
+  const body: unknown = res.data
+  if (!Array.isArray(body)) throw new Error('Respuesta inesperada del servidor')
+  return body
+    .filter(isRecord)
+    .flatMap((r) => toSource(r) ?? [])
+    .sort((a, b) => SOURCE_ORDER[a.status] - SOURCE_ORDER[b.status])
+}
+
+export async function createRemoteSource(
+  payload: Record<string, string | boolean | string[]>,
+  client: AxiosInstance = http(),
+): Promise<SourceQueueItem> {
+  const res = await client.post('/sources', payload)
+  const source = isRecord(res.data) ? toSource(res.data) : null
+  if (!source) throw new Error('Respuesta inesperada del servidor')
+  return source
+}
+
+export async function assignRemoteSourceOwner(sourceId: string, ownerId: string, client: AxiosInstance = http()): Promise<void> {
+  await client.patch(`/sources/${encodeURIComponent(sourceId)}`, { owner_id: ownerId })
 }
 
 export async function decideRemoteSource(
