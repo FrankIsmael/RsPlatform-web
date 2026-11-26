@@ -160,7 +160,7 @@ export const requirementSchema = z
     contactChannel: z
       .string()
       .trim()
-      .max(254, 'Máximo 254 caracteres')
+      .max(200, 'Máximo 200 caracteres')
       .refine(isValidContactChannel, 'Escribe un correo o un teléfono válido'),
     confidential: z.boolean(),
     consent: z.boolean().refine((v) => v, 'Necesitamos tu permiso para guardar tu requerimiento'),
@@ -175,8 +175,9 @@ export function isValidContactChannel(value: string): boolean {
   const v = value.trim()
   if (v === '') return true
   if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return true
-  const digits = v.replace(/[\s()+-]/g, '')
-  return /^\d{8,15}$/.test(digits)
+  // Misma forma que valida el API: «+» solo al inicio y hasta 20 caracteres después.
+  if (!/^\+?[0-9 ()-]{7,20}$/.test(v)) return false
+  return /^\d{8,15}$/.test(v.replace(/\D/g, ''))
 }
 
 // Tipo, zona y superficie bastan para enviar; el resto queda por determinar.

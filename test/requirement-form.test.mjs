@@ -29,6 +29,11 @@ test('un valor inválido bloquea el envío', () => {
   assert.equal(isReadyToSubmit({ ...ready(), budget: '-3' }), false)
   assert.equal(isReadyToSubmit({ ...ready(), contactChannel: 'ana@example.com' }), true)
   assert.equal(isReadyToSubmit({ ...ready(), contactChannel: '55 1234 5678' }), true)
+  assert.equal(isReadyToSubmit({ ...ready(), contactChannel: '+52 (81) 1234-5678' }), true)
+  // El API rechazaría estos teléfonos, así que el formulario no los deja pasar.
+  for (const contactChannel of ['(+52) 81 1234 5678', '52+81 1234 5678', '+52 (81) 1234 - 5678 - 90']) {
+    assert.equal(isReadyToSubmit({ ...ready(), contactChannel }), false, contactChannel)
+  }
 })
 
 test('el error de rango queda en el campo de superficie máxima', () => {
