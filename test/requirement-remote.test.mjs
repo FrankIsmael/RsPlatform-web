@@ -8,7 +8,7 @@ import { defaultFormValues, toRequirementInput } from '../lib/requirements/requi
 const submission = (overrides = {}) =>
   toRequirementInput({
     ...defaultFormValues({ confidential: true }),
-    type: 'INDUSTRIAL_WAREHOUSE',
+    type: 'INDUSTRIAL',
     zone: 'Lerma',
     minArea: '5000',
     consent: true,
@@ -63,7 +63,7 @@ test('guarda los datos con PATCH, la llave de edición y estado CAPTURED', async
 
 test('el tipo, el plazo y el canal se adaptan al contrato del API', () => {
   const now = new Date('2026-11-25T10:00:00Z')
-  const body = toRequirementBody(submission({ type: 'RETAIL', timeline: 'En 1 a 3 meses', contactChannel: '55 1234 5678' }), now)
+  const body = toRequirementBody(submission({ type: 'COMMERCIAL', timeline: 'En 1 a 3 meses', contactChannel: '55 1234 5678' }), now)
   assert.equal(body.asset_type, 'COMMERCIAL')
   assert.equal(body.needed_by, '2027-02-25')
   assert.equal(body.contact_channel, 'WHATSAPP')

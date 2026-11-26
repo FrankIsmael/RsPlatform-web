@@ -3,7 +3,6 @@ import { http, ApiError } from './http.ts'
 import type {
   Asset,
   AssetFilters,
-  AssetType,
   Attribute,
   AttributeKey,
   AttributeState,
@@ -14,8 +13,8 @@ import type {
   LeadStage,
   Listing,
 } from './types.ts'
+import { isAssetType, toAssetType } from './asset-type.ts'
 
-const ASSET_TYPES: readonly string[] = ['INDUSTRIAL_WAREHOUSE', 'RETAIL', 'LAND', 'OFFICE']
 const ATTRIBUTE_LABELS: Record<AttributeKey, string> = {
   CLEAR_HEIGHT_M: 'Altura libre',
   LOADING_DOCKS: 'Andenes',
@@ -52,7 +51,7 @@ function validArea(v: number | undefined): number | undefined {
 // Solo viajan filtros válidos: un valor fuera de rango se descarta en vez de provocar un 400.
 export function toSearchParams(filters: AssetFilters, page: number): Record<string, string | number> {
   const params: Record<string, string | number> = { sort: 'relevance', page, limit: PAGE_LIMIT }
-  if (filters.type && ASSET_TYPES.includes(filters.type)) params.type = filters.type
+  if (isAssetType(filters.type)) params.type = filters.type
   if (filters.operation === 'SALE' || filters.operation === 'RENT') params.operation = filters.operation
   const corridor = filters.corridor?.trim()
   if (corridor && corridor.length <= MAX_CORRIDOR_LENGTH && !hasControlChars(corridor)) params.corridor = corridor
@@ -102,7 +101,6 @@ function toAttributes(raw: unknown): Attribute[] {
 export function toAsset(row: Record<string, unknown>): Asset | null {
   const id = text(row.id)
   if (!id) return null
-  const type = text(row.type)
   const availability = isRecord(row.availability) ? row.availability : null
   const confirmedAt = text(availability?.last_confirmed_at) || text(row.last_confirmed_at) || null
   const fields = {
@@ -115,7 +113,7 @@ export function toAsset(row: Record<string, unknown>): Asset | null {
   const state = text(row.state)
   return {
     id,
-    type: (ASSET_TYPES.includes(type) ? type : 'INDUSTRIAL_WAREHOUSE') as AssetType,
+    type: toAssetType(row.type),
     title: text(row.title) || MISSING,
     zone: [city, state].filter(Boolean).join(', ') || MISSING,
     corridor: text(row.corridor),

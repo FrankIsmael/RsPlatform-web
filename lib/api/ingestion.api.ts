@@ -1,11 +1,10 @@
 import type { AxiosInstance } from 'axios'
 import { http } from './http.ts'
 import { displayFileName } from '../utils/import-file.ts'
-import type { AssetType, ImportPreview, ImportResult, ImportRow, ImportRowData, ImportRowStatus } from './types.ts'
+import type { ImportPreview, ImportResult, ImportRow, ImportRowData, ImportRowStatus } from './types.ts'
+import { toAssetType } from './asset-type.ts'
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null
-
-const ASSET_TYPES: readonly string[] = ['INDUSTRIAL_WAREHOUSE', 'RETAIL', 'LAND', 'OFFICE']
 
 const ROW_STATUS: Record<string, ImportRowStatus> = {
   OK: 'VALID',
@@ -23,12 +22,12 @@ function numberOrNull(v: unknown): number | null {
 
 function toRowData(d: unknown): ImportRowData | null {
   if (!isRecord(d)) return null
-  const type = text(d.type)
-  if (!ASSET_TYPES.includes(type)) return null
+  const type = toAssetType(d.type)
+  if (!type) return null
   const place = [text(d.city), text(d.state)].filter(Boolean).join(', ')
   return {
     title: text(d.title),
-    type: type as AssetType,
+    type,
     operation: d.operation === 'RENT' ? 'RENT' : 'SALE',
     zone: place,
     corridor: text(d.corridor),

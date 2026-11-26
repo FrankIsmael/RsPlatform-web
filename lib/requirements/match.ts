@@ -27,7 +27,7 @@ export function matchRequirement(req: Requirement, assets: Asset[]): Match[] {
     const put = (verdict: 'confirmed' | 'unknown' | 'unmet', c: Criterion) =>
       (verdict === 'confirmed' ? confirmed : verdict === 'unknown' ? unknown : unmet).push(c)
 
-    if (req.type) put(asset.type === req.type ? 'confirmed' : 'unmet', { key: 'TYPE', label: 'Tipo de propiedad' })
+    if (req.type) put(asset.type === null ? 'unknown' : asset.type === req.type ? 'confirmed' : 'unmet', { key: 'TYPE', label: 'Tipo de propiedad' })
     if (req.operation)
       put(asset.listings.some((l) => l.operation === req.operation) ? 'confirmed' : 'unmet', {
         key: 'OPERATION',

@@ -26,7 +26,7 @@ function fakeApi(respond) {
 }
 
 const searchRow = {
-  id: ASSET, type: 'INDUSTRIAL_WAREHOUSE', title: 'Nave 1', corridor: 'Apodaca', city: 'Apodaca', state: 'NL',
+  id: ASSET, type: 'INDUSTRIAL', title: 'Nave 1', corridor: 'Apodaca', city: 'Apodaca', state: 'NL',
   rentable_m2: '5000.00', built_m2: null, land_m2: null, availability: 'CONFIRMED_BY_ADVERTISER',
   last_confirmed_at: '2026-02-01T00:00:00Z', updated_at: '2026-02-02T00:00:00Z',
   listings: [{ id: LISTING, operation: 'RENT', price: '45000.00', currency: 'USD', source_id: 's1', captured_at: '2026-01-01T00:00:00Z' }],
@@ -34,10 +34,10 @@ const searchRow = {
 
 test('getAssets llama GET /assets con los filtros del API y mapea a los tipos', async () => {
   const { client, calls } = fakeApi(() => ({ data: { data: [searchRow], meta: { page: 1, limit: 100, total: 1, total_pages: 1 } } }))
-  const [asset] = await getRemoteAssets({ type: 'INDUSTRIAL_WAREHOUSE', operation: 'RENT', corridor: 'Apodaca', minAreaM2: 1000, maxAreaM2: 9000 }, client)
+  const [asset] = await getRemoteAssets({ type: 'INDUSTRIAL', operation: 'RENT', corridor: 'Apodaca', minAreaM2: 1000, maxAreaM2: 9000 }, client)
   assert.equal(calls.length, 1)
   assert.equal(calls[0].url, '/assets')
-  assert.deepEqual(calls[0].params, { sort: 'relevance', page: 1, limit: 100, type: 'INDUSTRIAL_WAREHOUSE', operation: 'RENT', corridor: 'Apodaca', min_m2: 1000, max_m2: 9000 })
+  assert.deepEqual(calls[0].params, { sort: 'relevance', page: 1, limit: 100, type: 'INDUSTRIAL', operation: 'RENT', corridor: 'Apodaca', min_m2: 1000, max_m2: 9000 })
   assert.equal(asset.id, ASSET)
   assert.equal(asset.zone, 'Apodaca, NL')
   assert.equal(asset.areaM2, 5000)

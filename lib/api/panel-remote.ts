@@ -2,7 +2,6 @@ import type { AxiosInstance } from 'axios'
 import { getSession } from './auth.api.ts'
 import { ApiError, http, toApiError } from './http.ts'
 import type {
-  AssetType,
   AssignedLead,
   AvailabilityOutcome,
   LeadOrigin,
@@ -11,10 +10,10 @@ import type {
   PanelProfile,
   PanelRole,
 } from './types.ts'
+import { toAssetType } from './asset-type.ts'
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null
 const text = (v: unknown): string => (typeof v === 'string' ? v : '')
-const ASSET_TYPES: readonly string[] = ['INDUSTRIAL_WAREHOUSE', 'RETAIL', 'LAND', 'OFFICE']
 
 function numberOrNull(v: unknown): number | null {
   const n = typeof v === 'string' ? Number(v) : v
@@ -25,12 +24,11 @@ function numberOrNull(v: unknown): number | null {
 function toListing(row: Record<string, unknown>): PanelListing | null {
   const asset = isRecord(row.asset) ? row.asset : null
   if (!asset || typeof asset.id !== 'string' || typeof row.id !== 'string') return null
-  const type = text(asset.type)
   return {
     asset: {
       id: asset.id,
       title: text(asset.title),
-      type: ASSET_TYPES.includes(type) ? (type as AssetType) : null,
+      type: toAssetType(asset.type),
       zone: [text(asset.city), text(asset.state)].filter(Boolean).join(', '),
       areaM2: null,
     },

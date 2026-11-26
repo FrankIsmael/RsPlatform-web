@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { useAsset, useSources } from '@/lib/hooks/assets'
 import { track } from '@/lib/analytics'
-import { OPERATION_LABELS, TYPE_LABELS } from '@/lib/utils/search-filters'
+import { OPERATION_LABELS, typeLabel } from '@/lib/utils/search-filters'
 import {
   availabilityText, compareListings, confirmedByText, formatArea, formatAttributeValue, formatDate,
   formatPrice, groupAttributes, sortListings,
@@ -50,7 +50,7 @@ export default function PropertyDetail({ id }: { id: string }) {
     <article className="mx-auto max-w-3xl px-5 py-6">
       <Link href="/buscar" className="text-sm font-medium text-forest underline">Volver a resultados</Link>
       <p className="mt-4 text-sm text-slate">
-        {TYPE_LABELS[asset.type]}{main ? ` · ${OPERATION_LABELS[main.operation]}` : ''}
+        {typeLabel(asset.type)}{main ? ` · ${OPERATION_LABELS[main.operation]}` : ''}
       </p>
       <h1 className="mt-1 text-2xl font-semibold leading-snug text-ink">{asset.title}</h1>
       {main ? (

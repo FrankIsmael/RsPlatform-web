@@ -7,7 +7,7 @@ import { contactSchema, filterSchema } from '../lib/utils/forms.ts'
 
 test('los parámetros del formulario del inicio se interpretan', () => {
   const s = parseSearchParams({ tipo: 'industrial', operacion: 'renta', ubicacion: ' Lerma ', m2: '1000' })
-  assert.deepEqual(s, { type: 'INDUSTRIAL_WAREHOUSE', operation: 'RENT', zone: 'Lerma', minAreaM2: 1000 })
+  assert.deepEqual(s, { type: 'INDUSTRIAL', operation: 'RENT', zone: 'Lerma', minAreaM2: 1000 })
 })
 
 test('valores inválidos se ignoran', () => {
@@ -21,7 +21,7 @@ test('ida y vuelta por la URL', () => {
 })
 
 test('cada chip se puede quitar', () => {
-  const s = { type: 'RETAIL', corridor: 'Corredor Centro', minAreaM2: 50 }
+  const s = { type: 'COMMERCIAL', corridor: 'Corredor Centro', minAreaM2: 50 }
   const chips = buildChips(s)
   assert.equal(chips.length, 3)
   for (const c of chips) assert.equal(buildChips(removeFilter(s, c.key)).length, 2)

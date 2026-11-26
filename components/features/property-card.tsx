@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import type { Asset, Source } from '@/lib/api/types'
-import { TYPE_LABELS, OPERATION_LABELS } from '@/lib/utils/search-filters'
+import { typeLabel, OPERATION_LABELS } from '@/lib/utils/search-filters'
 import { availabilityText, formatArea, formatDate, formatPrice, primaryListing } from '@/lib/utils/listing-format'
 
 interface Props {
@@ -21,7 +21,7 @@ export default function PropertyCard({ asset, sources, position, onOpen }: Props
         className="block rounded-xl border border-ink/15 bg-paper p-4 transition-colors hover:border-forest/60"
       >
         <p className="text-sm text-slate">
-          {TYPE_LABELS[asset.type]}
+          {typeLabel(asset.type)}
           {listing ? ` · ${OPERATION_LABELS[listing.operation]}` : ''}
         </p>
         <h2 className="mt-1 text-lg font-semibold leading-snug text-ink">{asset.title}</h2>

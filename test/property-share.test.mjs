@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { buildPropertyMetadata, buildWhatsappShareUrl, describeProperty, siteOriginFrom, DEFAULT_OG_IMAGE } from '../lib/utils/property-share.ts'
 
 const ASSET = {
-  id: 'a1', type: 'INDUSTRIAL_WAREHOUSE', title: 'Nave en Apodaca', zone: 'Apodaca, Nuevo León', corridor: '',
+  id: 'a1', type: 'INDUSTRIAL', title: 'Nave en Apodaca', zone: 'Apodaca, Nuevo León', corridor: '',
   areaM2: 4200, attributes: [], photoUrl: null,
   listings: [{ id: 'l1', operation: 'RENT', price: 95000, currency: 'MXN', sourceId: 's', status: 'UNCONFIRMED', updatedAt: '2026-11-01T00:00:00Z', version: 1, confirmedAt: null, confirmedBy: null, assetId: 'a1' }],
 }

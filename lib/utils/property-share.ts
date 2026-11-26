@@ -1,14 +1,14 @@
 import type { Metadata } from 'next'
 import type { Asset } from '../api/types.ts'
 import { formatArea, formatPrice, primaryListing } from './listing-format.ts'
-import { TYPE_LABELS } from './search-filters.ts'
+import { typeLabel } from './search-filters.ts'
 
 export const DEFAULT_OG_IMAGE = '/og-propiedad.png'
 const FALLBACK_ORIGIN = 'http://localhost:3000'
 
 export function describeProperty(asset: Asset): string {
   const listing = primaryListing(asset)
-  const parts = [TYPE_LABELS[asset.type], asset.zone, formatArea(asset.areaM2)]
+  const parts = [typeLabel(asset.type), asset.zone, formatArea(asset.areaM2)]
   if (listing) parts.push(formatPrice(listing))
   return parts.join(' · ')
 }

@@ -1,15 +1,8 @@
 import type { AxiosInstance } from 'axios'
 import { http } from './http.ts'
-import type { AssetType, Requirement, RequirementInput } from './types.ts'
+import type { Requirement, RequirementInput } from './types.ts'
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
-
-const API_ASSET_TYPES: Record<AssetType, string> = {
-  INDUSTRIAL_WAREHOUSE: 'INDUSTRIAL',
-  RETAIL: 'COMMERCIAL',
-  LAND: 'LAND',
-  OFFICE: 'OFFICE',
-}
 
 // El API exige una fecha: se manda el final de cada plazo; «más de 6 meses» se toma como un año.
 const TIMELINE_MONTHS: Record<string, number> = {
@@ -35,7 +28,7 @@ function toContactChannel(contact: string): 'EMAIL' | 'WHATSAPP' | undefined {
 // Los campos no respondidos se omiten: el API responde 400 a null.
 export function toRequirementBody(input: RequirementInput, now: Date = new Date()): Record<string, unknown> {
   const body: Record<string, unknown> = {
-    asset_type: input.type === null ? undefined : API_ASSET_TYPES[input.type],
+    asset_type: input.type ?? undefined,
     operation: input.operation,
     zone: input.zone === null ? undefined : { label: input.zone },
     min_m2: input.minAreaM2,
