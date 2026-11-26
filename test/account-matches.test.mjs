@@ -82,3 +82,8 @@ test('listMyRemoteRequirements sigue el cursor hasta la última página', async 
   assert.deepEqual(calls.map((c) => c.url), ['/me/requirements', '/me/requirements'])
   assert.deepEqual(calls[1].params, { cursor: 'c2' })
 })
+
+test('la cuenta pasa cada requerimiento a sus coincidencias para no volver a pedir la lista', () => {
+  assert.match(root('components/account/account-view.tsx'), /<MatchResults requirementId=\{req\.id\} requirement=\{req\} \/>/)
+  assert.match(root('lib/requirements/requirements.ts'), /known \?\? \(await findRequirement\(requirementId\)\)/)
+})
