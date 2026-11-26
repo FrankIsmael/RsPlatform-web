@@ -5,7 +5,8 @@ import { ApiError, createHttp } from '../lib/api/http.ts'
 import { assignRemoteSourceOwner, createRemoteSource, decideRemoteSource, getRemoteSources } from '../lib/api/backoffice-remote.ts'
 import { backofficeErrorMessage, FORBIDDEN_MESSAGE, SOURCE_ACTIONS_BY_STATUS } from '../lib/utils/backoffice-labels.ts'
 import {
-  canAssignOwner, EMPTY_SOURCE_FORM, isEligibleOwner, OWNER_ADMIN_ONLY_MESSAGE, ownerConflictWarning, sourceSchema, toSourcePayload,
+  canAssignOwner, EMPTY_SOURCE_FORM, isEligibleOwner, noteFor, OWNER_ADMIN_ONLY_MESSAGE, ownerConflictWarning, sourceSchema, toSourcePayload,
+  withoutNote,
 } from '../lib/utils/source-form.ts'
 import { zodResolver } from '../lib/utils/zod-resolver.ts'
 
@@ -120,4 +121,13 @@ test('un 403 al listar, crear o asignar dice «Sin permiso»', async () => {
     assert.ok(error instanceof ApiError)
     assert.equal(backofficeErrorMessage(error), FORBIDDEN_MESSAGE)
   }
+})
+
+test('la nota de una transición no se reutiliza en la siguiente', () => {
+  const drafts = { s1: { status: 'IN_REVIEW', text: 'Términos revisados' }, s2: { status: 'APPROVED', text: 'otra' } }
+  assert.equal(noteFor(drafts.s1, 'IN_REVIEW'), 'Términos revisados')
+  assert.equal(noteFor(drafts.s1, 'APPROVED'), '')
+  const after = withoutNote(drafts, 's1')
+  assert.equal(noteFor(after.s1, 'IN_REVIEW'), '')
+  assert.equal(noteFor(after.s2, 'APPROVED'), 'otra')
 })

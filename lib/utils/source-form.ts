@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { SourceQueueItem, UserRole, UserSearchResult } from '../api/types.ts'
+import type { SourceQueueItem, SourceStatus, UserRole, UserSearchResult } from '../api/types.ts'
 
 export const SOURCE_CHANNELS = ['API_FEED', 'PARTNER', 'DIRECT_SUBMISSION', 'ASSISTED_IMPORT', 'OPEN_DATA', 'CRAWLER'] as const
 
@@ -92,4 +92,18 @@ export function ownerConflictWarning(sources: SourceQueueItem[], userId: string,
   if (others.length === 0) return null
   const names = others.map((s) => `«${s.name}»`).join(', ')
   return `Este usuario ya tiene ${others.length === 1 ? 'una fuente' : `${others.length} fuentes`} (${names}). Con más de una, la importación desde /panel deja de funcionar.`
+}
+
+export interface NoteDraft {
+  status: SourceStatus
+  text: string
+}
+
+// La nota es el motivo de una transición desde el estado en que se escribió: si la fuente cambió, ya no aplica.
+export const noteFor = (draft: NoteDraft | undefined, status: SourceStatus): string =>
+  draft?.status === status ? draft.text : ''
+
+// Una decisión guardada consume su nota: no debe reaparecer cuando la fuente vuelva a ese estado.
+export function withoutNote(drafts: Record<string, NoteDraft>, sourceId: string): Record<string, NoteDraft> {
+  return Object.fromEntries(Object.entries(drafts).filter(([id]) => id !== sourceId))
 }

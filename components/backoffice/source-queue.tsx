@@ -11,6 +11,7 @@ import {
   SOURCE_ACTIONS_BY_STATUS,
   SOURCE_STATUS_LABELS,
 } from '@/lib/utils/backoffice-labels'
+import { noteFor, withoutNote, type NoteDraft } from '@/lib/utils/source-form'
 import { formatDate } from '@/lib/utils/listing-format'
 import ConfirmButton from './confirm-button'
 import QueueState from './queue-state'
@@ -21,7 +22,7 @@ export default function SourceQueue() {
   const { data: sources, isLoading, isError, error, refetch } = useBackofficeSources()
   const { user: session } = useSession()
   const decide = useDecideSource()
-  const [notes, setNotes] = useState<Record<string, string>>({})
+  const [notes, setNotes] = useState<Record<string, NoteDraft>>({})
   return (
     <section id="cola-fuentes" aria-labelledby="titulo-fuentes" className="scroll-mt-4">
       <h2 id="titulo-fuentes" className="text-xl font-semibold text-ink">Fuentes</h2>
@@ -57,9 +58,9 @@ export default function SourceQueue() {
                     <label className="mt-3 block text-sm text-ink">
                       Nota del operador (opcional, texto plano, hasta {MAX_NOTE_LENGTH} caracteres)
                       <textarea
-                        value={notes[s.id] ?? ''}
+                        value={noteFor(notes[s.id], s.status)}
                         maxLength={MAX_NOTE_LENGTH}
-                        onChange={(e) => setNotes((prev) => ({ ...prev, [s.id]: e.target.value }))}
+                        onChange={(e) => setNotes((prev) => ({ ...prev, [s.id]: { status: s.status, text: e.target.value } }))}
                         className="mt-1 block w-full rounded-md border border-ink/30 bg-paper p-2"
                         rows={2}
                       />
@@ -72,7 +73,12 @@ export default function SourceQueue() {
                         label={SOURCE_ACTION_LABELS[action]}
                         confirm={DESTRUCTIVE_SOURCE_ACTIONS.includes(action)}
                         disabled={decide.isPending && mine}
-                        onConfirm={() => decide.mutate({ sourceId: s.id, action, note: notes[s.id] })}
+                        onConfirm={() => {
+                          // mutateAsync: los callbacks de mutate() se pierden si se decide otra tarjeta antes de que responda.
+                          void decide
+                            .mutateAsync({ sourceId: s.id, action, note: noteFor(notes[s.id], s.status) })
+                            .then(() => setNotes((prev) => withoutNote(prev, s.id)), () => undefined)
+                        }}
                       />
                     ))}
                   </div>
