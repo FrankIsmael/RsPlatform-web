@@ -24,8 +24,8 @@ function lookup<T>(map: Record<string, T>, raw: string | undefined): T | undefin
 }
 
 export const TYPE_PARAMS: Record<string, AssetType> = {
-  industrial: 'INDUSTRIAL_WAREHOUSE',
-  comercial: 'RETAIL',
+  industrial: 'INDUSTRIAL',
+  comercial: 'COMMERCIAL',
   terreno: 'LAND',
   oficina: 'OFFICE',
 }
@@ -36,11 +36,13 @@ export const OPERATION_PARAMS: Record<string, Operation> = {
 }
 
 export const TYPE_LABELS: Record<AssetType, string> = {
-  INDUSTRIAL_WAREHOUSE: 'Nave o bodega',
-  RETAIL: 'Local comercial',
+  INDUSTRIAL: 'Nave o bodega',
+  COMMERCIAL: 'Local comercial',
   LAND: 'Terreno',
   OFFICE: 'Oficina',
 }
+
+export const typeLabel = (type: AssetType | null): string => (type ? TYPE_LABELS[type] : 'Tipo por confirmar')
 
 export const OPERATION_LABELS: Record<Operation, string> = { RENT: 'Renta', SALE: 'Compra' }
 

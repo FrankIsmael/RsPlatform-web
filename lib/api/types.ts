@@ -1,4 +1,4 @@
-export type AssetType = 'INDUSTRIAL_WAREHOUSE' | 'RETAIL' | 'LAND' | 'OFFICE'
+export type AssetType = 'INDUSTRIAL' | 'COMMERCIAL' | 'LAND' | 'OFFICE'
 export type Operation = 'SALE' | 'RENT'
 export type AvailabilityStatus = 'AVAILABLE' | 'UNAVAILABLE' | 'PRICE_CHANGED' | 'UNCONFIRMED'
 export type AttributeState = 'PROVIDED' | 'NOT_PROVIDED' | 'TO_CONFIRM'
@@ -49,7 +49,7 @@ export interface Listing {
 
 export interface Asset {
   id: string
-  type: AssetType
+  type: AssetType | null
   title: string
   zone: string
   corridor: string

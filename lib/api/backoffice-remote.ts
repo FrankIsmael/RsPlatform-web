@@ -2,7 +2,6 @@ import type { AxiosInstance } from 'axios'
 import { getSession } from './auth.api.ts'
 import { http } from './http.ts'
 import type {
-  AssetType,
   AvailabilityStatus,
   DuplicateCaseView,
   DuplicateSide,
@@ -17,13 +16,13 @@ import type {
   SourceQueueItem,
   SourceStatus,
 } from './types.ts'
+import { toAssetType } from './asset-type.ts'
 
 export const MAX_NOTE_LENGTH = 500
 
 const PAGE_LIMIT = 100
 const MAX_PAGES = 5
 const MISSING = 'Por confirmar'
-const ASSET_TYPES: readonly string[] = ['INDUSTRIAL_WAREHOUSE', 'RETAIL', 'LAND', 'OFFICE']
 
 // Las notas son texto plano: se quitan etiquetas y se aplica el tope antes de enviar.
 export function sanitizeNote(raw: string): string {
@@ -119,7 +118,6 @@ function toDuplicateSide(raw: unknown, assetFallbackId: string): DuplicateSide {
   const row = isRecord(raw) ? raw : {}
   const asset = isRecord(row.asset) ? row.asset : {}
   const source = isRecord(row.source) ? row.source : {}
-  const type = text(asset.type)
   const city = text(asset.city)
   const state = text(asset.state)
   const assetId = text(asset.id) || assetFallbackId
@@ -141,7 +139,7 @@ function toDuplicateSide(raw: unknown, assetFallbackId: string): DuplicateSide {
     asset: {
       id: assetId,
       title: text(asset.title) || MISSING,
-      type: ASSET_TYPES.includes(type) ? (type as AssetType) : null,
+      type: toAssetType(asset.type),
       zone: [city, state].filter(Boolean).join(', ') || MISSING,
       corridor: text(asset.corridor),
       areaM2: numberOrNull(asset.rentable_m2) ?? numberOrNull(asset.built_m2) ?? numberOrNull(asset.land_m2),

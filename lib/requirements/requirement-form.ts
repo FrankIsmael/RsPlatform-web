@@ -2,8 +2,8 @@ import { z } from 'zod'
 import type { AssetType, AttributeKey, Operation, RequirementInput } from '../api/types.ts'
 
 export const ASSET_TYPE_OPTIONS: { value: AssetType; label: string }[] = [
-  { value: 'INDUSTRIAL_WAREHOUSE', label: 'Nave industrial o bodega' },
-  { value: 'RETAIL', label: 'Local comercial' },
+  { value: 'INDUSTRIAL', label: 'Nave industrial o bodega' },
+  { value: 'COMMERCIAL', label: 'Local comercial' },
   { value: 'LAND', label: 'Terreno' },
   { value: 'OFFICE', label: 'Oficina' },
 ]
@@ -148,7 +148,7 @@ const priority = z.enum(['ESSENTIAL', 'DESIRABLE', 'NONE'])
 
 export const requirementSchema = z
   .object({
-    type: z.enum(['INDUSTRIAL_WAREHOUSE', 'RETAIL', 'LAND', 'OFFICE', '']),
+    type: z.enum(['INDUSTRIAL', 'COMMERCIAL', 'LAND', 'OFFICE', '']),
     operation: z.enum(['SALE', 'RENT', '']),
     zone: plainText(80),
     minArea: positiveNumber('Escribe una superficie mayor a 0', MAX_AREA_M2),
