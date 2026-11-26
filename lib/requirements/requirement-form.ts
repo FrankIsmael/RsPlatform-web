@@ -85,7 +85,7 @@ export const QUICK_REQUIREMENT_STEPS: RequirementStep[] = [
   REQUIREMENT_STEPS[0],
   REQUIREMENT_STEPS[1],
   REQUIREMENT_STEPS[2],
-  { id: 'consent', title: 'Antes de enviar', fields: ['confidential', 'consent'], skippable: false },
+  { id: 'consent', title: 'Antes de enviar', fields: ['consent'], skippable: false },
 ]
 
 export function stepsForMode(mode: RequirementMode): RequirementStep[] {
@@ -147,6 +147,7 @@ export const requirementSchema = z
     contactChannel: z
       .string()
       .trim()
+      .max(254, 'Máximo 254 caracteres')
       .refine(isValidContactChannel, 'Escribe un correo o un teléfono válido'),
     confidential: z.boolean(),
     consent: z.boolean().refine((v) => v, 'Necesitamos tu permiso para guardar tu requerimiento'),

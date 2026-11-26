@@ -64,6 +64,11 @@ test('«Todavía no lo sé» vacía solo los campos del paso', () => {
   assert.equal(cleared.zone, 'Lerma')
 })
 
+test('el canal de contacto tiene tope de longitud', () => {
+  assert.equal(isReadyToSubmit({ ...ready(), contactChannel: `${'a'.repeat(250)}@example.com` }), false)
+  assert.equal(isReadyToSubmit({ ...ready(), contactChannel: 'ana@example.com' }), true)
+})
+
 test('sin permiso no se puede enviar', () => {
   assert.equal(isReadyToSubmit({ ...ready(), consent: false }), false)
   assert.equal(requirementSchema.safeParse({ ...ready(), consent: false }).success, false)
@@ -95,7 +100,7 @@ test('solo privado=1 marca la confidencialidad y solo modo=rapido cambia el fluj
 test('el modo rápido pregunta tipo, zona, superficie y cierra con privacidad y permiso', () => {
   const quick = stepsForMode('rapida')
   assert.deepEqual(quick.map((s) => s.id), ['type', 'zone', 'area', 'consent'])
-  assert.deepEqual(quick[3].fields, ['confidential', 'consent'])
+  assert.deepEqual(quick[3].fields, ['consent'])
   assert.equal(stepsForMode('completa').length, 8)
 })
 

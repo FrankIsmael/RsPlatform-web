@@ -163,7 +163,11 @@ export function RequirementWizard({ mode, initialConfidential }: RequirementWiza
         </button>
       </div>
       {!canSubmit && (
-        <p className="text-sm text-slate">Con tipo de propiedad, zona y superficie ya puedes enviar; lo demás queda por determinar.</p>
+        <p className="text-sm text-slate">
+          {values.consent === true
+            ? 'Con tipo de propiedad, zona y superficie ya puedes enviar; lo demás queda por determinar.'
+            : 'Marca el permiso en el último paso para poder enviar.'}
+        </p>
       )}
     </form>
   )
