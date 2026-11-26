@@ -93,7 +93,8 @@ test('solo privado=1 marca la confidencialidad y solo modo=rapido cambia el fluj
   assert.deepEqual(parseRequirementParams({ privado: '0' }), { mode: 'completa', confidential: false })
   assert.deepEqual(parseRequirementParams({ privado: 'true' }), { mode: 'completa', confidential: false })
   assert.deepEqual(parseRequirementParams({ privado: ['1', '1'] }), { mode: 'completa', confidential: false })
-  assert.deepEqual(parseRequirementParams({ modo: 'rapido' }), { mode: 'rapida', confidential: false })
+  assert.deepEqual(parseRequirementParams({ modo: 'rapido' }), { mode: 'rapida', confidential: true })
+  assert.deepEqual(parseRequirementParams({ modo: 'rapido', privado: '0' }), { mode: 'rapida', confidential: true })
   assert.deepEqual(parseRequirementParams({ modo: 'otro' }), { mode: 'completa', confidential: false })
 })
 
