@@ -23,6 +23,11 @@ export type SourceStatus = 'APPROVED' | 'IN_REVIEW' | 'PAUSED' | 'REJECTED'
 // Qué permite la fuente: republicar con fotos, solo enlazar, o nada aún declarado.
 export type SourcePermission = 'LICENSED' | 'LINK_ONLY' | 'UNDECLARED'
 
+export interface SourceOption {
+  id: string
+  name: string
+}
+
 export interface Source {
   id: string
   name: string

@@ -10,10 +10,15 @@ export function validateImportFile(file: { name: string; size: number }): string
   return null
 }
 
-// Un ADMIN/OPERATOR debe elegir la fuente: el API responde 400 sin source_id.
-export function canConfirmImport(state: { validCount: number; committing: boolean; previewed: boolean; needsSource: boolean; sourceId: string }): boolean {
+// El API cuenta todas las fuentes propias, aprobadas o no: aun con una sola aprobada hay que mandar source_id.
+export function resolveImportSourceId(state: { isStaff: boolean; sources: readonly { id: string }[]; selected: string }): string {
+  if (state.sources.some((s) => s.id === state.selected)) return state.selected
+  return !state.isStaff && state.sources.length === 1 ? state.sources[0].id : ''
+}
+
+export function canConfirmImport(state: { validCount: number; committing: boolean; previewed: boolean; sourceId: string }): boolean {
   if (state.validCount === 0 || state.committing || !state.previewed) return false
-  return !state.needsSource || state.sourceId !== ''
+  return state.sourceId !== ''
 }
 
 // Solo para mostrar: sin ruta (`../`, `C:\`), sin caracteres de control y con largo acotado.

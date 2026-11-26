@@ -8,12 +8,13 @@ import {
   getAssignedLeads,
   getImportTemplate,
   getMyListings,
+  getOwnSources,
   getPanelProfile,
   previewImport,
   updateLeadStage,
 } from '../api/panel.api.ts'
 import type { LeadClosing } from '../api/panel-remote.ts'
-import type { AvailabilityOutcome, LeadStage } from '../api/types.ts'
+import type { AvailabilityOutcome, LeadStage, SourceOption, UserRole } from '../api/types.ts'
 
 export const usePanelProfile = () =>
   useQuery({ queryKey: ['panel', 'profile'], queryFn: getPanelProfile, staleTime: Infinity })
@@ -47,8 +48,17 @@ export function useUpdateLeadStage() {
 
 export const usePreviewImport = () => useMutation({ mutationFn: (file: File) => previewImport(file) })
 
-export const useApprovedSources = (enabled: boolean) =>
-  useQuery({ queryKey: ['panel', 'approved-sources'], queryFn: getApprovedSources, enabled, staleTime: 60_000 })
+// Staff elige entre todas las aprobadas; broker u owner, solo entre las suyas.
+export function useImportSources(role: UserRole | null, userId: string | undefined) {
+  const isStaff = role === 'ADMIN' || role === 'OPERATOR'
+  const query = useQuery({
+    queryKey: ['panel', 'import-sources', userId, isStaff],
+    queryFn: (): Promise<SourceOption[]> => (isStaff ? getApprovedSources() : getOwnSources()),
+    enabled: role !== null,
+    staleTime: 60_000,
+  })
+  return { query, isStaff }
+}
 
 export const useImportTemplate = () => useMutation({ mutationFn: () => getImportTemplate() })
 
