@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { useConfirmImport, usePreviewImport } from '@/lib/hooks/panel'
+import { useApprovedSources, useConfirmImport, useImportTemplate, usePreviewImport } from '@/lib/hooks/panel'
+import { useSession } from '@/lib/hooks/session'
 import type { ImportRow } from '@/lib/api/types'
 import { displayFileName, validateImportFile } from '@/lib/utils/import-file'
 import { formatArea, formatPrice } from '@/lib/utils/listing-format'
@@ -21,9 +22,27 @@ const STATUS_STYLE: Record<ImportRow['status'], string> = {
   DUPLICATE: 'border-sand',
 }
 
+const TEMPLATE_FILE_NAME = 'plantilla-inventario.csv'
+
+function saveBlob(blob: Blob, fileName: string) {
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = fileName
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(url)
+}
+
 export default function CsvImport() {
+  const session = useSession()
   const preview = usePreviewImport()
   const commit = useConfirmImport()
+  const template = useImportTemplate()
+  const needsSource = session.role === 'ADMIN' || session.role === 'OPERATOR'
+  const sources = useApprovedSources(needsSource)
+  const [sourceId, setSourceId] = useState('')
   const [file, setFile] = useState<File | null>(null)
   const [fileError, setFileError] = useState<string | null>(null)
   const [previewedFile, setPreviewedFile] = useState<File | null>(null)
@@ -44,38 +63,56 @@ export default function CsvImport() {
   }
 
   const confirmFile = () => {
-    if (previewedFile && !commit.isPending && !commit.isSuccess) commit.mutate(previewedFile)
+    if (!previewedFile || commit.isPending || commit.isSuccess) return
+    if (needsSource && !sourceId) return
+    commit.mutate({ file: previewedFile, sourceId: needsSource ? sourceId : undefined })
+  }
+
+  const onDownloadTemplate = () => {
+    template.mutate(undefined, { onSuccess: (blob) => saveBlob(blob, TEMPLATE_FILE_NAME) })
   }
 
   const data = preview.data
   const done = commit.isSuccess
+  const sourceMissing = needsSource && !sourceId
 
   return (
     <section aria-labelledby="importar-csv">
       <h2 id="importar-csv" className="text-xl font-semibold text-ink">Importar publicaciones (CSV)</h2>
       <p className="mt-1 text-sm text-slate">
-        Columnas: titulo, tipo, operacion, zona, corredor, m2, precio, moneda. Primero ves la vista previa; nada se publica hasta que confirmas.
-        Las propiedades residenciales se descartan.
+        Obligatorias: tipo, operacion, titulo, ciudad, estado. Opcionales: superficie_terreno, superficie_construida, superficie_rentable, precio, moneda, corredor, direccion.
+        La plantilla trae todas las columnas.
       </p>
+      <p className="mt-1 text-sm text-slate">Primero ves la vista previa; nada se importa hasta que confirmas. Las propiedades residenciales se descartan.</p>
 
       <div className="mt-3 space-y-3 rounded-xl border border-ink/10 bg-paper p-4">
-          <label className="block text-sm text-ink">
-            Archivo .csv o .xlsx (máximo 5 MB)
-            <input
-              type="file"
-              accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-              aria-invalid={!!fileError}
-              onChange={(e) => onPickFile(e.target.files?.[0])}
-              className="mt-1 block w-full text-sm text-ink"
-            />
-          </label>
-          {fileError && <p role="alert" className="text-sm text-red-800">{fileError}</p>}
-          {file && !fileError && <p className="text-sm text-slate">Archivo: {displayFileName(file.name)}</p>}
-          <button type="button" onClick={onPreviewFile} disabled={!file || preview.isPending} className="rounded-md bg-forest px-4 py-2.5 font-semibold text-paper hover:bg-forest-deep disabled:opacity-50">
-            {preview.isPending ? 'Revisando…' : 'Ver vista previa'}
-          </button>
-          {preview.isError && <p role="alert" className="text-sm text-red-800">{preview.error.message}</p>}
-        </div>
+        <button
+          type="button"
+          onClick={onDownloadTemplate}
+          disabled={template.isPending}
+          className="rounded-md border border-forest px-4 py-2 text-sm font-semibold text-forest hover:bg-forest/5 disabled:opacity-50"
+        >
+          {template.isPending ? 'Preparando plantilla…' : 'Descargar plantilla CSV'}
+        </button>
+        {template.isError && <p role="alert" className="text-sm text-red-800">{template.error.message}</p>}
+
+        <label className="block text-sm text-ink">
+          Archivo .csv o .xlsx (máximo 5 MB)
+          <input
+            type="file"
+            accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            aria-invalid={!!fileError}
+            onChange={(e) => onPickFile(e.target.files?.[0])}
+            className="mt-1 block w-full text-sm text-ink"
+          />
+        </label>
+        {fileError && <p role="alert" className="text-sm text-red-800">{fileError}</p>}
+        {file && !fileError && <p className="text-sm text-slate">Archivo: {displayFileName(file.name)}</p>}
+        <button type="button" onClick={onPreviewFile} disabled={!file || preview.isPending} className="rounded-md bg-forest px-4 py-2.5 font-semibold text-paper hover:bg-forest-deep disabled:opacity-50">
+          {preview.isPending ? 'Revisando…' : 'Ver vista previa'}
+        </button>
+        {preview.isError && <p role="alert" className="text-sm text-red-800">{preview.error.message}</p>}
+      </div>
 
       {data && (
         <div className="mt-4 space-y-3" aria-live="polite">
@@ -86,7 +123,7 @@ export default function CsvImport() {
           {data.ignoredColumns && data.ignoredColumns.length > 0 && (
             <p className="text-sm text-slate">Columnas ignoradas: {data.ignoredColumns.join(', ')}</p>
           )}
-          {!done && <p className="text-sm text-slate">Vista previa: todavía no se ha publicado nada.</p>}
+          {!done && <p className="text-sm text-slate">Vista previa: todavía no se ha importado nada.</p>}
           <ul className="space-y-2">
             {data.rows.map((row) => (
               <li key={row.line} data-status={row.status} className={`rounded-lg border-l-4 border bg-paper p-3 text-sm ${STATUS_STYLE[row.status]}`}>
@@ -106,20 +143,44 @@ export default function CsvImport() {
               </li>
             ))}
           </ul>
+          {!done && needsSource && (
+            <div className="space-y-1 rounded-xl border border-ink/10 bg-paper p-4">
+              <label htmlFor="fuente-importacion" className="block text-sm font-semibold text-ink">Fuente aprobada</label>
+              {sources.isPending && <p className="text-sm text-slate">Cargando fuentes…</p>}
+              {sources.isError && <p role="alert" className="text-sm text-red-800">{sources.error.message}</p>}
+              {sources.isSuccess && sources.data.length === 0 && (
+                <p className="text-sm text-slate">No hay fuentes aprobadas. Apruébala en Backoffice antes de importar.</p>
+              )}
+              {sources.isSuccess && sources.data.length > 0 && (
+                <select
+                  id="fuente-importacion"
+                  value={sourceId}
+                  onChange={(e) => setSourceId(e.target.value)}
+                  className="mt-1 block w-full rounded-md border border-ink/20 bg-paper px-3 py-2 text-sm text-ink"
+                >
+                  <option value="">Elige una fuente</option>
+                  {sources.data.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                </select>
+              )}
+              {sourceMissing && sources.isSuccess && sources.data.length > 0 && (
+                <p className="text-sm text-slate">Elige la fuente aprobada antes de confirmar.</p>
+              )}
+            </div>
+          )}
           {!done && (
             <button
               type="button"
-              disabled={data.validCount === 0 || commit.isPending || previewedFile === null}
+              disabled={data.validCount === 0 || commit.isPending || previewedFile === null || sourceMissing}
               onClick={confirmFile}
               className="rounded-md bg-forest px-4 py-2.5 font-semibold text-paper hover:bg-forest-deep disabled:opacity-50"
             >
-              {commit.isPending ? 'Publicando…' : `Confirmar carga de ${data.validCount} ${data.validCount === 1 ? 'fila válida' : 'filas válidas'}`}
+              {commit.isPending ? 'Importando…' : `Confirmar importación de ${data.validCount} ${data.validCount === 1 ? 'fila válida' : 'filas válidas'}`}
             </button>
           )}
           {commit.isError && <p role="alert" className="text-sm text-red-800">{commit.error.message}</p>}
           {done && (
             <p role="status" className="rounded-lg border border-forest/40 bg-paper p-3 text-ink">
-              Se publicaron {commit.data.published} {commit.data.published === 1 ? 'propiedad' : 'propiedades'} con disponibilidad sin confirmar. Ya aparecen en Mis publicaciones.
+              Se importaron {commit.data.published} {commit.data.published === 1 ? 'propiedad' : 'propiedades'}. Quedan pendientes de revisión.
             </p>
           )}
         </div>
