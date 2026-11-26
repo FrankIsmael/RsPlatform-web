@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { AssetType, AttributeKey, Operation, RequirementInput } from '../api/types.ts'
+import type { AssetType, AttributeKey, Operation, RequirementInput, RequirementStatus } from '../api/types.ts'
 
 export const ASSET_TYPE_OPTIONS: { value: AssetType; label: string }[] = [
   { value: 'INDUSTRIAL', label: 'Nave industrial o bodega' },
@@ -220,5 +220,17 @@ export function clearStepValues(values: RequirementFormValues, stepId: Requireme
 }
 
 export function matchSummary(confirmedCount: number, totalRequired: number): string {
+  if (totalRequired === 0) return 'Sin criterios obligatorios para comparar'
   return `Cumple ${confirmedCount} de ${totalRequired} criterios obligatorios`
+}
+
+export const REQUIREMENT_STATUS_LABELS: Record<RequirementStatus, string> = {
+  DRAFT: 'Borrador',
+  CAPTURED: 'Recibido',
+  QUALIFYING: 'En revisión',
+  ACTIVE: 'Buscando propiedades',
+  MATCHED: 'Con coincidencias',
+  VISITS_NEGOTIATION: 'Visitas en curso',
+  CLOSED: 'Cerrado',
+  CANCELLED: 'Cancelado',
 }
