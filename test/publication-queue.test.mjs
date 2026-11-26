@@ -155,6 +155,39 @@ for (const outcome of ['termina bien', 'falla']) {
   })
 }
 
+const tick = () => new Promise((resolve) => setImmediate(resolve))
+
+for (const outcome of ['termina bien', 'falla']) {
+  test(`si publicar ${outcome} y otra cola no responde, la publicación se da por terminada igual y todo se vuelve a pedir`, async () => {
+    const client = new QueryClient()
+    const keys = [
+      ['backoffice', 'publications', 0], ['backoffice', 'sources'], ['backoffice', 'duplicates'], ['backoffice', 'ops', 'reports'],
+      ['assets'], ['asset', 'a1'], ['corridors'], ['sources'], ['panel'],
+    ]
+    const loads = keys.map(() => 0)
+    const unsubscribes = keys.map((queryKey, i) => new QueryObserver(client, {
+      queryKey,
+      queryFn: () => {
+        loads[i] += 1
+        // Tras la primera carga, solo la cola de publicaciones vuelve a responder.
+        return i > 0 && loads[i] > 1 ? new Promise(() => {}) : loads[i]
+      },
+    }).subscribe(() => {}))
+    await tick()
+    const publish = async () => {
+      if (outcome === 'falla') throw new ApiError(null, 'El servidor tardó demasiado en responder.')
+      return { publishedIds: ['l1'], rejected: [] }
+    }
+    let settled = false
+    new MutationObserver(client, publishMutationOptions(client, publish)).mutate(['l1']).catch(() => {}).then(() => { settled = true })
+    await tick()
+    assert.equal(settled, true)
+    assert.deepEqual(loads, keys.map(() => 2))
+    unsubscribes.forEach((unsubscribe) => unsubscribe())
+    client.clear()
+  })
+}
+
 // No hay DOM en las pruebas: se revisa el cableado de los componentes en su código.
 test('publicar solo se dispara tras la confirmación previa', () => {
   const source = (name) => readFileSync(new URL(`../components/backoffice/${name}.tsx`, import.meta.url), 'utf8')
