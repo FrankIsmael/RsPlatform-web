@@ -14,13 +14,14 @@ const storageOf = (): Storage | undefined => {
 }
 
 export function getAnalyticsConsent(storage: Storage | undefined = storageOf()): AnalyticsConsent | null {
+  if (unsavedDecision) return unsavedDecision
   try {
     const value = storage?.getItem(CONSENT_KEY)
     if (value === 'ACCEPTED' || value === 'REJECTED') return value
   } catch {
-    // Sin lectura se usa la decisión en memoria.
+    // Sin lectura no hay decisión guardada.
   }
-  return unsavedDecision
+  return null
 }
 
 export function setAnalyticsConsent(value: AnalyticsConsent, storage: Storage | undefined = storageOf()): void {

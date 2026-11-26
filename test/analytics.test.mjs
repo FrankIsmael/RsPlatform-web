@@ -101,3 +101,12 @@ test('un rechazo se respeta aunque el almacenamiento falle', () => {
   track('search_submitted')
   assert.equal(sent.length, 0)
 })
+
+test('un rechazo gana a una aceptación guardada si no se puede escribir', () => {
+  setAnalyticsConsent('ACCEPTED', storage)
+  const readOnly = { getItem: () => 'ACCEPTED', setItem: () => { throw new Error('quota') } }
+  globalThis.window.localStorage = readOnly
+  setAnalyticsConsent('REJECTED', readOnly)
+  track('search_submitted')
+  assert.equal(sent.length, 0)
+})
