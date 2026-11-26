@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { listMyRemoteRequirements, fromRequirementView } from '../lib/api/requirements-remote.ts'
 import { matchSummary } from '../lib/requirements/requirement-form.ts'
-import { matchVerdict } from '../lib/requirements/match.ts'
+import { matchRequirement, matchVerdict } from '../lib/requirements/match.ts'
 
 const root = (p) => readFileSync(fileURLToPath(new URL(`../${p}`, import.meta.url)), 'utf8')
 
@@ -81,4 +81,37 @@ test('listMyRemoteRequirements sigue el cursor hasta la última página', async 
   assert.deepEqual(list.map((r) => r.id), ['req-1', 'req-2'])
   assert.deepEqual(calls.map((c) => c.url), ['/me/requirements', '/me/requirements'])
   assert.deepEqual(calls[1].params, { cursor: 'c2' })
+})
+
+test('listMyRemoteRequirements corta con error si el cursor no termina', async () => {
+  let calls = 0
+  const client = {
+    get: async () => {
+      calls += 1
+      return { data: { items: [], next_cursor: 'loop' } }
+    },
+  }
+  await assert.rejects(listMyRemoteRequirements(client), /demasiadas páginas/)
+  assert.equal(calls, 50)
+})
+
+test('un andén en 0 no cumple un criterio esencial: queda por confirmar', () => {
+  const req = { id: 'r', type: null, operation: null, zone: null, minAreaM2: null, maxAreaM2: null, budget: null, essentials: ['LOADING_DOCKS'] }
+  const asset = {
+    id: 'a',
+    type: 'INDUSTRIAL',
+    zone: 'Zona',
+    corridor: null,
+    listings: [],
+    attributes: [{ key: 'LOADING_DOCKS', label: 'Andenes', state: 'PROVIDED', value: 0 }],
+  }
+  const [match] = matchRequirement(req, [asset])
+  assert.deepEqual(match.confirmed, [])
+  assert.deepEqual(match.unknown, [{ key: 'LOADING_DOCKS', label: 'Andenes' }])
+  assert.equal(matchVerdict(match).label, 'Por confirmar')
+})
+
+test('la cuenta pasa cada requerimiento a sus coincidencias para no volver a pedir la lista', () => {
+  assert.match(root('components/account/account-view.tsx'), /<MatchResults requirementId=\{req\.id\} requirement=\{req\} \/>/)
+  assert.match(root('lib/requirements/requirements.ts'), /known \?\? \(await findRequirement\(requirementId\)\)/)
 })

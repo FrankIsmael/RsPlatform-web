@@ -17,7 +17,9 @@ const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLow
 
 function attributeVerdict(attr: Attribute | undefined): 'confirmed' | 'unknown' | 'unmet' {
   if (!attr || attr.state !== 'PROVIDED' || attr.value === null) return 'unknown'
-  return attr.value === false ? 'unmet' : 'confirmed'
+  if (attr.value === false) return 'unmet'
+  // Un 0 numérico no confirma un criterio esencial (p. ej. andenes = 0): queda por confirmar.
+  return attr.value === 0 ? 'unknown' : 'confirmed'
 }
 
 export function matchRequirement(req: MatchableRequirement, assets: Asset[]): Match[] {
