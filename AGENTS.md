@@ -112,3 +112,5 @@ Checks are git hooks in `.githooks/`, installed by `pnpm install` (`prepare` set
 GitHub CI (`.github/workflows/ci.yml`) runs only on PRs into `main`. Open a `dev` → `main` PR only to release; each push to it reruns CI. The user decides the merge.
 
 Identifiers are always in English (variables, functions, keys, files); Spanish only for comments, messages, and test names.
+
+Law: tests never call third-party services (analytics, maps, email, any external API) or a deployed API. Mock them inside the test, and never put real provider keys in test config.
