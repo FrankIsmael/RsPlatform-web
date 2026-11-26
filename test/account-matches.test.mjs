@@ -111,6 +111,16 @@ test('un andén en 0 no cumple un criterio esencial: queda por confirmar', () =>
   assert.equal(matchVerdict(match).label, 'Por confirmar')
 })
 
+test('un andén en "0" como texto tampoco cumple un criterio esencial', () => {
+  const req = { id: 'r', type: null, operation: null, zone: null, minAreaM2: null, maxAreaM2: null, budget: null, essentials: ['LOADING_DOCKS'] }
+  for (const value of ['0', '0.0']) {
+    const asset = { id: 'a', type: 'INDUSTRIAL', zone: 'Zona', corridor: null, listings: [], attributes: [{ key: 'LOADING_DOCKS', label: 'Andenes', state: 'PROVIDED', value }] }
+    const [match] = matchRequirement(req, [asset])
+    assert.deepEqual(match.confirmed, [], value)
+    assert.equal(match.unknown.length, 1, value)
+  }
+})
+
 test('la cuenta pasa cada requerimiento a sus coincidencias para no volver a pedir la lista', () => {
   assert.match(root('components/account/account-view.tsx'), /<MatchResults requirementId=\{req\.id\} requirement=\{req\} \/>/)
   assert.match(root('lib/requirements/requirements.ts'), /known \?\? \(await findRequirement\(requirementId\)\)/)

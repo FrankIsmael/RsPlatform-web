@@ -15,11 +15,16 @@ const ATTRIBUTE_LABELS: Record<AttributeKey, string> = {
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
+function isZero(value: Attribute['value']): boolean {
+  if (typeof value === 'number') return value === 0
+  return typeof value === 'string' && value.trim() !== '' && Number(value) === 0
+}
+
 function attributeVerdict(attr: Attribute | undefined): 'confirmed' | 'unknown' | 'unmet' {
   if (!attr || attr.state !== 'PROVIDED' || attr.value === null) return 'unknown'
   if (attr.value === false) return 'unmet'
-  // Un 0 numérico no confirma un criterio esencial (p. ej. andenes = 0): queda por confirmar.
-  return attr.value === 0 ? 'unknown' : 'confirmed'
+  // El API puede enviar el cero como número o como texto; ninguno confirma un criterio esencial.
+  return isZero(attr.value) ? 'unknown' : 'confirmed'
 }
 
 export function matchRequirement(req: MatchableRequirement, assets: Asset[]): Match[] {
