@@ -5,6 +5,15 @@ export type AnalyticsConsent = 'ACCEPTED' | 'REJECTED'
 // Sólo se usa cuando el almacenamiento no puede guardar la decisión: así un rechazo no se pierde.
 let unsavedDecision: AnalyticsConsent | null = null
 
+const listeners = new Set<() => void>()
+
+export function subscribeToAnalyticsConsent(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
 const storageOf = (): Storage | undefined => {
   try {
     return typeof window === 'undefined' ? undefined : window.localStorage
@@ -32,6 +41,7 @@ export function setAnalyticsConsent(value: AnalyticsConsent, storage: Storage | 
   } catch {
     unsavedDecision = value
   }
+  for (const listener of listeners) listener()
 }
 
 // Sin decisión guardada se envía: sólo un rechazo explícito detiene la analítica.

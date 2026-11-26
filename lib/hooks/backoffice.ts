@@ -11,7 +11,6 @@ import {
   getSourceQueue,
 } from '../api/backoffice.api.ts'
 import { ApiError } from '../api/http.ts'
-import { track } from '../analytics.ts'
 import type { DuplicateVerdict, OpsAction, OpsQueue, SourceAction } from '../api/types.ts'
 
 // Cualquier decisión puede cambiar lo que ve el público o el panel: se refresca todo lo que depende del store.
@@ -49,10 +48,7 @@ export function useDecideSource() {
   return useMutation({
     mutationFn: ({ sourceId, action, note }: { sourceId: string; action: SourceAction; note?: string }) =>
       decideSource(sourceId, action, note),
-    onSuccess: (_source, { sourceId, action }) => {
-      if (action === 'PAUSE') track('source_paused', { sourceId })
-      invalidate()
-    },
+    onSuccess: invalidate,
     onError: (error) => {
       if (isConflict(error)) invalidate()
     },

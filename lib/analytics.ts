@@ -1,6 +1,7 @@
 import { isAnalyticsAllowed } from './analytics-consent.ts'
 
-// Eventos del PRD §10. Se envían a POST /events de la API (RsPlatform-api#17).
+// Eventos del PRD §10 que envía el navegador a POST /events (RsPlatform-api#17). Los demás los registra
+// la API junto con el cambio que los origina y no los acepta de un cliente.
 export const ANALYTICS_EVENTS = [
   'search_submitted',
   'result_viewed',
@@ -12,11 +13,6 @@ export const ANALYTICS_EVENTS = [
   'contact_requested',
   'whatsapp_opened',
   'visit_requested',
-  'lead_assigned',
-  'lead_contacted',
-  'availability_confirmed',
-  'listing_updated',
-  'source_paused',
 ] as const
 
 export type AnalyticsEventName = (typeof ANALYTICS_EVENTS)[number]
@@ -31,7 +27,9 @@ const MAX_PROP_STRING_LENGTH = 200
 const MAX_PROPS_BYTES = 2048
 
 // El enlace de confirmación es un secreto de un solo uso: nunca sale en la ruta que se manda a analítica.
-export const sanitizePath = (pathname: string): string => pathname.replace(/^\/confirmar\/.*$/, '/confirmar/:token')
+// El id de la propiedad tampoco: la API rechaza como teléfono un texto con 10 dígitos o más, y el id ya va en asset_id.
+export const sanitizePath = (pathname: string): string =>
+  pathname.replace(/^\/confirmar\/.*$/, '/confirmar/:token').replace(/^\/propiedad\/[^/]+/, '/propiedad/:id')
 
 // La API sólo acepta claves snake_case (^[a-z][a-z0-9_]{0,39}$).
 const toSnakeKey = (key: string): string => key.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase()
