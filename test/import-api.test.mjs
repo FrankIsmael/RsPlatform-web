@@ -1,9 +1,10 @@
 // Importación contra el API real (#12). Correr con: node --test test/import-api.test.mjs
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createHttp } from '../lib/api/http.ts'
-import { commitRemoteImport, previewRemoteImport } from '../lib/api/ingestion.api.ts'
-import { MAX_IMPORT_BYTES, displayFileName, validateImportFile } from '../lib/utils/import-file.ts'
+import { AxiosError } from 'axios'
+import { ApiError, createHttp } from '../lib/api/http.ts'
+import { commitRemoteImport, downloadRemoteImportTemplate, getRemoteApprovedSources, previewRemoteImport } from '../lib/api/ingestion.api.ts'
+import { MAX_IMPORT_BYTES, canConfirmImport, displayFileName, validateImportFile } from '../lib/utils/import-file.ts'
 
 function fakeApi(responses) {
   const calls = []
@@ -79,4 +80,73 @@ test('el cliente rechaza archivo vacío, grande o de otro formato con mensaje', 
   assert.match(validateImportFile({ name: 'a.csv.exe', size: 10 }), /\.csv o \.xlsx/)
   assert.equal(validateImportFile({ name: 'a.CSV', size: MAX_IMPORT_BYTES }), null)
   assert.equal(validateImportFile({ name: 'a.xlsx', size: 10 }), null)
+})
+
+function failingApi(status, calls = []) {
+  const client = createHttp('http://localhost:3001')
+  client.defaults.adapter = async (config) => {
+    calls.push({ method: config.method, url: config.url, data: config.data, params: config.params })
+    const response = { status, statusText: '', headers: {}, config, data: { message: 'No tienes una fuente asignada' } }
+    throw new AxiosError(`Request failed with status code ${status}`, 'ERR_BAD_REQUEST', config, null, response)
+  }
+  return client
+}
+
+test('si el broker no tiene fuente, confirmar muestra un mensaje claro que pide contactar al operador', async () => {
+  const client = failingApi(403)
+  await assert.rejects(commitRemoteImport(csv(), undefined, client), (error) => {
+    assert.ok(error instanceof ApiError)
+    assert.equal(error.status, 403)
+    assert.match(error.message, /fuente asignada/)
+    assert.match(error.message, /operador/)
+    assert.doesNotMatch(error.message, /No tienes una fuente asignada\.?$/)
+    return true
+  })
+})
+
+test('el commit de un ADMIN envía source_id elegido', async () => {
+  const { client, calls } = fakeApi({ '/ingestion/commit': { job_id: 'j', imported: 2, summary: {}, rows: [] } })
+  const result = await commitRemoteImport(csv(), 'src-1', client)
+  assert.equal(result.published, 2)
+  assert.equal(calls[0].data.get('source_id'), 'src-1')
+})
+
+test('la plantilla se descarga desde GET /ingestion/template.csv', async () => {
+  const calls = []
+  const client = createHttp('http://localhost:3001')
+  client.defaults.adapter = async (config) => {
+    calls.push({ method: config.method, url: config.url, responseType: config.responseType })
+    return { status: 200, statusText: 'OK', headers: {}, config, data: new Blob(['titulo,tipo\n'], { type: 'text/csv' }) }
+  }
+  const blob = await downloadRemoteImportTemplate(client)
+  assert.deepEqual(calls, [{ method: 'get', url: '/ingestion/template.csv', responseType: 'blob' }])
+  assert.equal(await blob.text(), 'titulo,tipo\n')
+})
+
+test('las fuentes para elegir se piden con status=APPROVED y se mapean', async () => {
+  const calls = []
+  const client = createHttp('http://localhost:3001')
+  client.defaults.adapter = async (config) => {
+    calls.push({ url: config.url, params: config.params })
+    const data = [
+      { id: 's1', name: 'Broker Norte', terms_url: 'https://ejemplo.mx/terminos', allowed_media: true, reviewed_at: '2026-11-01T00:00:00.000Z', status: 'APPROVED' },
+      { name: 'sin id' },
+    ]
+    return { status: 200, statusText: 'OK', headers: {}, config, data }
+  }
+  const sources = await getRemoteApprovedSources(client)
+  assert.deepEqual(calls, [{ url: '/sources', params: { status: 'APPROVED' } }])
+  assert.deepEqual(sources, [
+    { id: 's1', name: 'Broker Norte', url: 'https://ejemplo.mx/terminos', status: 'APPROVED', permission: 'LICENSED', reviewedAt: '2026-11-01T00:00:00.000Z' },
+  ])
+})
+
+test('un ADMIN no puede confirmar sin elegir fuente; un broker sí puede con filas válidas', () => {
+  const base = { validCount: 2, committing: false, previewed: true }
+  assert.equal(canConfirmImport({ ...base, needsSource: true, sourceId: '' }), false)
+  assert.equal(canConfirmImport({ ...base, needsSource: true, sourceId: 's1' }), true)
+  assert.equal(canConfirmImport({ ...base, needsSource: false, sourceId: '' }), true)
+  assert.equal(canConfirmImport({ ...base, validCount: 0, needsSource: false, sourceId: '' }), false)
+  assert.equal(canConfirmImport({ ...base, committing: true, needsSource: false, sourceId: '' }), false)
+  assert.equal(canConfirmImport({ ...base, previewed: false, needsSource: false, sourceId: '' }), false)
 })

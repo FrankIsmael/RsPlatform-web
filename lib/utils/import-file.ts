@@ -10,6 +10,12 @@ export function validateImportFile(file: { name: string; size: number }): string
   return null
 }
 
+// Un ADMIN/OPERATOR debe elegir la fuente: el API responde 400 sin source_id.
+export function canConfirmImport(state: { validCount: number; committing: boolean; previewed: boolean; needsSource: boolean; sourceId: string }): boolean {
+  if (state.validCount === 0 || state.committing || !state.previewed) return false
+  return !state.needsSource || state.sourceId !== ''
+}
+
 // Solo para mostrar: sin ruta (`../`, `C:\`), sin caracteres de control y con largo acotado.
 export function displayFileName(name: string): string {
   const base = name.split(/[\\/]/).pop() ?? ''

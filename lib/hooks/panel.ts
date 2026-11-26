@@ -4,7 +4,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   confirmImport,
   confirmMyListing,
+  getApprovedSources,
   getAssignedLeads,
+  getImportTemplate,
   getMyListings,
   getPanelProfile,
   previewImport,
@@ -45,10 +47,15 @@ export function useUpdateLeadStage() {
 
 export const usePreviewImport = () => useMutation({ mutationFn: (file: File) => previewImport(file) })
 
+export const useApprovedSources = (enabled: boolean) =>
+  useQuery({ queryKey: ['panel', 'approved-sources'], queryFn: getApprovedSources, enabled, staleTime: 60_000 })
+
+export const useImportTemplate = () => useMutation({ mutationFn: () => getImportTemplate() })
+
 export function useConfirmImport() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (file: File) => confirmImport(file),
+    mutationFn: ({ file, sourceId }: { file: File; sourceId?: string }) => confirmImport(file, sourceId),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['panel', 'listings'] })
       void qc.invalidateQueries({ queryKey: ['assets'] })

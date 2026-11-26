@@ -1,7 +1,7 @@
 import type { AxiosInstance } from 'axios'
-import { http } from './http.ts'
+import { ApiError, http } from './http.ts'
 import { displayFileName } from '../utils/import-file.ts'
-import type { ImportPreview, ImportResult, ImportRow, ImportRowData, ImportRowStatus } from './types.ts'
+import type { ImportPreview, ImportResult, ImportRow, ImportRowData, ImportRowStatus, Source } from './types.ts'
 import { toAssetType } from './asset-type.ts'
 import { toCurrency } from './currency.ts'
 import { toOperation } from './operation.ts'
@@ -76,8 +76,40 @@ export async function previewRemoteImport(file: File, client: AxiosInstance = ht
   }
 }
 
+const NO_SOURCE_MESSAGE = 'Tu cuenta aún no tiene una fuente asignada. Contacta al operador para que te asigne una y puedas importar.'
+
 export async function commitRemoteImport(file: File, sourceId?: string, client: AxiosInstance = http()): Promise<ImportResult> {
-  const { data } = await client.post<unknown>('/ingestion/commit', uploadForm(file, sourceId))
+  let data: unknown
+  try {
+    ;({ data } = await client.post<unknown>('/ingestion/commit', uploadForm(file, sourceId)))
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 403) throw new ApiError(403, NO_SOURCE_MESSAGE)
+    throw error
+  }
   const imported = isRecord(data) && typeof data.imported === 'number' ? data.imported : 0
   return { published: imported, assetIds: [] }
+}
+
+export async function downloadRemoteImportTemplate(client: AxiosInstance = http()): Promise<Blob> {
+  const { data } = await client.get<Blob>('/ingestion/template.csv', { responseType: 'blob' })
+  return data
+}
+
+// Solo OPERATOR/ADMIN pueden listar fuentes; el API responde 403 a los demás.
+export async function getRemoteApprovedSources(client: AxiosInstance = http()): Promise<Source[]> {
+  const { data } = await client.get<unknown>('/sources', { params: { status: 'APPROVED' } })
+  const rows = Array.isArray(data) ? data : []
+  return rows.flatMap((r): Source[] => {
+    if (!isRecord(r) || typeof r.id !== 'string') return []
+    return [
+      {
+        id: r.id,
+        name: text(r.name) || 'Sin nombre',
+        url: text(r.terms_url),
+        status: 'APPROVED',
+        permission: r.allowed_media === true ? 'LICENSED' : 'UNDECLARED',
+        reviewedAt: typeof r.reviewed_at === 'string' ? r.reviewed_at : null,
+      },
+    ]
+  })
 }
