@@ -1,7 +1,6 @@
 'use client'
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { track } from '../analytics.ts'
 import type { AvailabilityOutcome, ConfirmationInput, ConfirmationResult } from '../api/types.ts'
 
 export interface ConfirmAnswer {
@@ -16,16 +15,9 @@ export const useConfirmAvailability = (
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ outcome, newPrice }: ConfirmAnswer) => submit({ token, outcome, newPrice }),
-    onSuccess: async (res, { outcome }) => {
+    onSuccess: async (res) => {
       if (res.result !== 'CONFIRMED') return
       const { listing } = res
-      track('availability_confirmed', { listingId: listing.id, assetId: listing.assetId, outcome })
-      track('listing_updated', {
-        listingId: listing.id,
-        assetId: listing.assetId,
-        status: listing.status,
-        version: listing.version,
-      })
       // La ficha y la búsqueda deben ver el cambio al volver.
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['asset', listing.assetId] }),
