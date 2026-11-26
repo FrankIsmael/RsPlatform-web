@@ -1,10 +1,10 @@
 'use client'
 
 import { useState } from 'react'
-import { useApprovedSources, useConfirmImport, useImportTemplate, usePreviewImport } from '@/lib/hooks/panel'
+import { useConfirmImport, useImportSources, useImportTemplate, usePreviewImport } from '@/lib/hooks/panel'
 import { useSession } from '@/lib/hooks/session'
 import type { ImportRow } from '@/lib/api/types'
-import { canConfirmImport, displayFileName, validateImportFile } from '@/lib/utils/import-file'
+import { canConfirmImport, displayFileName, resolveImportSourceId, validateImportFile } from '@/lib/utils/import-file'
 import { formatArea, formatPrice } from '@/lib/utils/listing-format'
 import { operationLabel, TYPE_LABELS } from '@/lib/utils/search-filters'
 
@@ -40,9 +40,10 @@ export default function CsvImport() {
   const preview = usePreviewImport()
   const commit = useConfirmImport()
   const template = useImportTemplate()
-  const needsSource = session.role === 'ADMIN' || session.role === 'OPERATOR'
-  const sources = useApprovedSources(needsSource)
-  const [sourceId, setSourceId] = useState('')
+  const { query: sources, isStaff } = useImportSources(session.role, session.user?.id)
+  const [selectedSource, setSelectedSource] = useState('')
+  const sourceList = sources.data ?? []
+  const sourceId = resolveImportSourceId({ isStaff, sources: sourceList, selected: selectedSource })
   const [file, setFile] = useState<File | null>(null)
   const [fileError, setFileError] = useState<string | null>(null)
   const [previewedFile, setPreviewedFile] = useState<File | null>(null)
@@ -66,13 +67,12 @@ export default function CsvImport() {
     validCount: preview.data?.validCount ?? 0,
     committing: commit.isPending,
     previewed: previewedFile !== null,
-    needsSource,
     sourceId,
   })
 
   const confirmFile = () => {
     if (!previewedFile || commit.isSuccess || !confirmReady) return
-    commit.mutate({ file: previewedFile, sourceId: needsSource ? sourceId : undefined })
+    commit.mutate({ file: previewedFile, sourceId })
   }
 
   const onDownloadTemplate = () => {
@@ -81,7 +81,7 @@ export default function CsvImport() {
 
   const data = preview.data
   const done = commit.isSuccess
-  const sourceMissing = needsSource && !sourceId
+  const singleOwnSource = !isStaff && sourceList.length === 1 ? sourceList[0] : null
 
   return (
     <section aria-labelledby="importar-csv">
@@ -150,27 +150,43 @@ export default function CsvImport() {
               </li>
             ))}
           </ul>
-          {!done && needsSource && (
+          {!done && (
             <div className="space-y-1 rounded-xl border border-ink/10 bg-paper p-4">
-              <label htmlFor="fuente-importacion" className="block text-sm font-semibold text-ink">Fuente aprobada</label>
+              {singleOwnSource ? (
+                <p className="text-sm text-ink">Fuente: <strong>{singleOwnSource.name}</strong></p>
+              ) : (
+                <label htmlFor="fuente-importacion" className="block text-sm font-semibold text-ink">Fuente aprobada</label>
+              )}
               {sources.isPending && <p className="text-sm text-slate">Cargando fuentes…</p>}
-              {sources.isError && <p role="alert" className="text-sm text-red-800">{sources.error.message}</p>}
-              {sources.isSuccess && sources.data.length === 0 && (
-                <p className="text-sm text-slate">No hay fuentes aprobadas. Apruébala en Backoffice antes de importar.</p>
+              {sources.isError && (
+                <div role="alert" className="text-sm text-red-800">
+                  <p>{sources.error.message}</p>
+                  <button type="button" onClick={() => void sources.refetch()} className="mt-1 font-semibold underline">
+                    Reintentar
+                  </button>
+                </div>
               )}
-              {sources.isSuccess && sources.data.length > 0 && (
-                <select
-                  id="fuente-importacion"
-                  value={sourceId}
-                  onChange={(e) => setSourceId(e.target.value)}
-                  className="mt-1 block w-full rounded-md border border-ink/20 bg-paper px-3 py-2 text-sm text-ink"
-                >
-                  <option value="">Elige una fuente</option>
-                  {sources.data.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                </select>
+              {sources.isSuccess && sourceList.length === 0 && (
+                <p className="text-sm text-slate">
+                  {isStaff
+                    ? 'No hay fuentes aprobadas. Apruébala en Backoffice antes de importar.'
+                    : 'No tienes una fuente aprobada. Contacta al operador para poder importar.'}
+                </p>
               )}
-              {sourceMissing && sources.isSuccess && sources.data.length > 0 && (
-                <p className="text-sm text-slate">Elige la fuente aprobada antes de confirmar.</p>
+              {!singleOwnSource && sourceList.length > 0 && (
+                <>
+                  <select
+                    id="fuente-importacion"
+                    value={sourceId}
+                    onChange={(e) => setSelectedSource(e.target.value)}
+                    disabled={commit.isPending}
+                    className="mt-1 block w-full rounded-md border border-ink/20 bg-paper px-3 py-2 text-sm text-ink"
+                  >
+                    <option value="">Elige una fuente</option>
+                    {sourceList.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                  </select>
+                  {!sourceId && <p className="text-sm text-slate">Elige la fuente aprobada antes de confirmar.</p>}
+                </>
               )}
             </div>
           )}

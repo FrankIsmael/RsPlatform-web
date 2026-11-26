@@ -1,7 +1,7 @@
 import type { AxiosInstance } from 'axios'
 import { ApiError, http } from './http.ts'
 import { displayFileName } from '../utils/import-file.ts'
-import type { ImportPreview, ImportResult, ImportRow, ImportRowData, ImportRowStatus, Source } from './types.ts'
+import type { ImportPreview, ImportResult, ImportRow, ImportRowData, ImportRowStatus, Source, SourceOption } from './types.ts'
 import { toAssetType } from './asset-type.ts'
 import { toCurrency } from './currency.ts'
 import { toOperation } from './operation.ts'
@@ -93,6 +93,14 @@ export async function commitRemoteImport(file: File, sourceId?: string, client: 
 export async function downloadRemoteImportTemplate(client: AxiosInstance = http()): Promise<Blob> {
   const { data } = await client.get<Blob>('/ingestion/template.csv', { responseType: 'blob' })
   return data
+}
+
+export async function getRemoteOwnSources(client: AxiosInstance = http()): Promise<SourceOption[]> {
+  const { data } = await client.get<unknown>('/ingestion/sources')
+  const rows = Array.isArray(data) ? data : []
+  return rows.flatMap((r): SourceOption[] =>
+    isRecord(r) && typeof r.id === 'string' ? [{ id: r.id, name: text(r.name) || 'Sin nombre' }] : [],
+  )
 }
 
 // Solo OPERATOR/ADMIN pueden listar fuentes; el API responde 403 a los demás.

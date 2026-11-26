@@ -1,7 +1,7 @@
-import { commitRemoteImport, downloadRemoteImportTemplate, getRemoteApprovedSources, previewRemoteImport } from './ingestion.api.ts'
+import { commitRemoteImport, downloadRemoteImportTemplate, getRemoteApprovedSources, getRemoteOwnSources, previewRemoteImport } from './ingestion.api.ts'
 import { confirmRemoteAvailability, getRemoteLeads, getRemoteListings, getRemoteProfile, transitionRemoteLead } from './panel-remote.ts'
 import type { LeadClosing } from './panel-remote.ts'
-import type { AssignedLead, AvailabilityOutcome, ImportPreview, ImportResult, LeadStage, PanelListing, PanelProfile, Source } from './types.ts'
+import type { AssignedLead, AvailabilityOutcome, ImportPreview, ImportResult, LeadStage, PanelListing, PanelProfile, Source, SourceOption } from './types.ts'
 
 export const getPanelProfile = (): Promise<PanelProfile> => getRemoteProfile()
 
@@ -31,3 +31,5 @@ export const confirmImport = (file: File, sourceId?: string): Promise<ImportResu
 export const getImportTemplate = (): Promise<Blob> => downloadRemoteImportTemplate()
 
 export const getApprovedSources = (): Promise<Source[]> => getRemoteApprovedSources()
+
+export const getOwnSources = (): Promise<SourceOption[]> => getRemoteOwnSources()

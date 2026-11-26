@@ -3,8 +3,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { AxiosError } from 'axios'
 import { ApiError, createHttp } from '../lib/api/http.ts'
-import { commitRemoteImport, downloadRemoteImportTemplate, getRemoteApprovedSources, previewRemoteImport } from '../lib/api/ingestion.api.ts'
-import { MAX_IMPORT_BYTES, canConfirmImport, displayFileName, validateImportFile } from '../lib/utils/import-file.ts'
+import { commitRemoteImport, downloadRemoteImportTemplate, getRemoteApprovedSources, getRemoteOwnSources, previewRemoteImport } from '../lib/api/ingestion.api.ts'
+import { MAX_IMPORT_BYTES, canConfirmImport, displayFileName, resolveImportSourceId, validateImportFile } from '../lib/utils/import-file.ts'
 
 function fakeApi(responses) {
   const calls = []
@@ -141,12 +141,38 @@ test('las fuentes para elegir se piden con status=APPROVED y se mapean', async (
   ])
 })
 
-test('un ADMIN no puede confirmar sin elegir fuente; un broker sí puede con filas válidas', () => {
+test('sin fuente elegida no se puede confirmar; con fuente y filas válidas sí', () => {
   const base = { validCount: 2, committing: false, previewed: true }
-  assert.equal(canConfirmImport({ ...base, needsSource: true, sourceId: '' }), false)
-  assert.equal(canConfirmImport({ ...base, needsSource: true, sourceId: 's1' }), true)
-  assert.equal(canConfirmImport({ ...base, needsSource: false, sourceId: '' }), true)
-  assert.equal(canConfirmImport({ ...base, validCount: 0, needsSource: false, sourceId: '' }), false)
-  assert.equal(canConfirmImport({ ...base, committing: true, needsSource: false, sourceId: '' }), false)
-  assert.equal(canConfirmImport({ ...base, previewed: false, needsSource: false, sourceId: '' }), false)
+  assert.equal(canConfirmImport({ ...base, sourceId: '' }), false)
+  assert.equal(canConfirmImport({ ...base, sourceId: 's1' }), true)
+  assert.equal(canConfirmImport({ ...base, validCount: 0, sourceId: 's1' }), false)
+  assert.equal(canConfirmImport({ ...base, committing: true, sourceId: 's1' }), false)
+  assert.equal(canConfirmImport({ ...base, previewed: false, sourceId: 's1' }), false)
 })
+
+test('las fuentes propias salen de GET /ingestion/sources y se descartan filas sin id', async () => {
+  const { client, calls } = fakeApi({ '/ingestion/sources': [{ id: 'a', name: 'Norte' }, { name: 'sin id' }, null] })
+  assert.deepEqual(await getRemoteOwnSources(client), [{ id: 'a', name: 'Norte' }])
+  assert.deepEqual(calls.map((c) => [c.method, c.url]), [['get', '/ingestion/sources']])
+})
+
+test('broker con varias fuentes elige una y el commit lleva su source_id', async () => {
+  const sources = [{ id: 'a' }, { id: 'b' }]
+  const base = { validCount: 1, committing: false, previewed: true }
+  const none = resolveImportSourceId({ isStaff: false, sources, selected: '' })
+  assert.equal(canConfirmImport({ ...base, sourceId: none }), false)
+  const sourceId = resolveImportSourceId({ isStaff: false, sources, selected: 'b' })
+  assert.equal(canConfirmImport({ ...base, sourceId }), true)
+  const { client, calls } = fakeApi({ '/ingestion/commit': { imported: 1 } })
+  await commitRemoteImport(new File(['x'], 'inv.csv'), sourceId, client)
+  assert.equal(calls[0].data.get('source_id'), 'b')
+})
+
+test('la fuente única se usa sola para broker u owner, no para staff; una ajena a la lista no cuenta', () => {
+  const one = [{ id: 'a' }]
+  assert.equal(resolveImportSourceId({ isStaff: false, sources: one, selected: '' }), 'a')
+  assert.equal(resolveImportSourceId({ isStaff: true, sources: one, selected: '' }), '')
+  assert.equal(resolveImportSourceId({ isStaff: false, sources: [], selected: 'a' }), '')
+  assert.equal(resolveImportSourceId({ isStaff: true, sources: one, selected: 'otra' }), '')
+})
+
