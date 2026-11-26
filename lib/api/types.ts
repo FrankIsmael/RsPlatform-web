@@ -340,3 +340,45 @@ export interface UserSearchResult {
   email: string
   role: UserRole
 }
+
+// Estado de la fuente tal como lo devuelve el API, sin agrupar BLOCKED y RETIRED.
+export type ApiSourceStatus = 'IN_REVIEW' | 'APPROVED' | 'PAUSED' | 'BLOCKED' | 'RETIRED'
+
+export interface IngestedListing {
+  id: string
+  operation: Operation | null
+  price: number | null
+  currency: Currency | null
+  externalUrl: string | null
+  captureMethod: string | null
+  capturedAt: string | null
+  sourceName: string | null
+  sourceStatus: ApiSourceStatus | null
+  asset: {
+    title: string | null
+    type: AssetType | null
+    city: string | null
+    state: string | null
+    landM2: number | null
+    builtM2: number | null
+    rentableM2: number | null
+  }
+}
+
+export interface IngestedListingsPage {
+  items: IngestedListing[]
+  total: number
+}
+
+export type PublicationRejectionReason = 'NOT_FOUND' | 'NOT_INGESTED' | 'SOURCE_NOT_APPROVED' | 'STATE_CHANGED'
+
+export interface RejectedPublication {
+  listingId: string
+  reason: PublicationRejectionReason | null
+  currentStatus: string | null
+}
+
+export interface PublishResult {
+  publishedIds: string[]
+  rejected: RejectedPublication[]
+}

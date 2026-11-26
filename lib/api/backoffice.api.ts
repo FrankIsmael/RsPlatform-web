@@ -9,13 +9,16 @@ import {
   getRemoteOpsQueue,
   getRemoteSources,
 } from './backoffice-remote.ts'
+import { getRemoteIngestedListings, publishRemoteListings } from './publications-remote.ts'
 import type {
   DuplicateCaseView,
   DuplicateVerdict,
+  IngestedListingsPage,
   OpsAction,
   OpsCase,
   OpsCaseView,
   OpsQueue,
+  PublishResult,
   SourceAction,
   SourceQueueItem,
 } from './types.ts'
@@ -31,6 +34,10 @@ export const assignSourceOwner = (sourceId: string, ownerId: string): Promise<vo
 
 export const decideSource = (sourceId: string, action: SourceAction, note?: string): Promise<SourceQueueItem | null> =>
   decideRemoteSource(sourceId, action, undefined, note)
+
+export const getIngestedListings = (offset: number): Promise<IngestedListingsPage> => getRemoteIngestedListings(offset)
+
+export const publishListings = (listingIds: string[]): Promise<PublishResult> => publishRemoteListings(listingIds)
 
 export const getDuplicateQueue = (): Promise<DuplicateCaseView[]> => getRemoteDuplicateQueue()
 

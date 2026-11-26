@@ -4,6 +4,7 @@ import { useOperatorName } from '@/lib/hooks/backoffice'
 import { OPS_QUEUES, QUEUE_LABELS } from '@/lib/utils/backoffice-labels'
 import DuplicateQueue from './duplicate-queue'
 import OpsQueueSection from './ops-queue'
+import PublicationQueue from './publication-queue'
 import RoleAssignment from './role-assignment'
 import SourceQueue from './source-queue'
 
@@ -15,6 +16,7 @@ export default function BackofficeView() {
       <h1 className="font-wide text-2xl font-bold text-forest">Backoffice</h1>
       <nav aria-label="Colas" className="flex flex-wrap gap-2 text-sm">
         <a href="#cola-fuentes" className="rounded-full border border-forest/40 bg-paper px-3 py-1 text-forest">Fuentes</a>
+        <a href="#cola-publicaciones" className="rounded-full border border-forest/40 bg-paper px-3 py-1 text-forest">Por publicar</a>
         <a href="#cola-duplicados" className="rounded-full border border-forest/40 bg-paper px-3 py-1 text-forest">Duplicados</a>
         {OPS_QUEUES.map((q) => (
           <a key={q} href={`#cola-${q.toLowerCase()}`} className="rounded-full border border-forest/40 bg-paper px-3 py-1 text-forest">
@@ -23,6 +25,7 @@ export default function BackofficeView() {
         ))}
       </nav>
       <SourceQueue />
+      <PublicationQueue />
       <DuplicateQueue />
       {OPS_QUEUES.map((q) => <OpsQueueSection key={q} queue={q} />)}
       <RoleAssignment />

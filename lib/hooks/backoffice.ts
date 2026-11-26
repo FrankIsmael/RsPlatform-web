@@ -8,9 +8,11 @@ import {
   decideDuplicate,
   decideSource,
   getDuplicateQueue,
+  getIngestedListings,
   getOperatorName,
   getOpsQueue,
   getSources,
+  publishListings,
 } from '../api/backoffice.api.ts'
 import { ApiError } from '../api/http.ts'
 import type { DuplicateVerdict, OpsAction, OpsQueue, SourceAction } from '../api/types.ts'
@@ -27,6 +29,15 @@ export const useOperatorName = () =>
 
 export const useBackofficeSources = () =>
   useQuery({ queryKey: ['backoffice', 'sources'], queryFn: getSources, retry: retryUnlessForbidden })
+
+export const useIngestedListings = (offset: number) =>
+  useQuery({ queryKey: ['backoffice', 'publications', offset], queryFn: () => getIngestedListings(offset), retry: retryUnlessForbidden })
+
+// Se refresca también si falla: un tiempo de espera agotado no garantiza que el API no haya publicado.
+export function usePublishListings() {
+  const invalidate = useInvalidateAll()
+  return useMutation({ mutationFn: publishListings, onSettled: invalidate })
+}
 
 export const useDuplicateQueue = () =>
   useQuery({ queryKey: ['backoffice', 'duplicates'], queryFn: getDuplicateQueue, retry: retryUnlessForbidden })
