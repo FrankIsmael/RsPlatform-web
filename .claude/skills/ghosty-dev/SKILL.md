@@ -43,6 +43,13 @@ el merge sin abrir el código.
 El PR lo mergea el **Clerk** (la persona) después de leer la evidencia; `Closes #<n>` cierra el pendiente.
 Si no hubo PR (tarea sin código), `ghosty-dev close <n>`, que también exige evidencia.
 
+### PRs sólo de documentación
+
+Si el cambio toca **únicamente** `*.md` o `docs/**`, no abras pendiente: rama `docs/<slug>` desde `main`
+actualizado, PR **sin** `Closes #n`, sin revisión ni evidencia. La puerta lo aprueba leyendo los archivos del PR.
+No cuentan como documentación (van con pendiente y flujo completo): `AGENTS.md`, `CLAUDE.md`, `CLAUDE.local.md`,
+`prd.md`, `.github/**`, `.claude/**`. Si `prd.md` cambia, va en los dos repos. El merge lo sigue decidiendo la persona.
+
 ## La revisión: tú no te calificas
 
 **Antes de pedirla, autorrevísate** contra la sección «Riesgos a cubrir» del pendiente (si la tiene): cada riesgo
