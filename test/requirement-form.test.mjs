@@ -116,3 +116,25 @@ test('el resumen de coincidencia usa criterios obligatorios y el requerimiento a
   assert.ok(matches.length > 0)
   for (const m of matches) assert.equal(m.totalRequired, m.confirmed.length + m.unknown.length + m.unmet.length)
 })
+
+test('los textos libres no admiten HTML y los números respetan los topes del API', async () => {
+  const { defaultFormValues, requirementSchema } = await import('../lib/requirements/requirement-form.ts')
+  const valid = (overrides) => requirementSchema.safeParse({ ...defaultFormValues(), consent: true, ...overrides }).success
+  assert.equal(valid({ zone: 'Cuautitlán Izcalli', minArea: '5000.55', budget: '0.07' }), true)
+  for (const bad of [
+    { zone: '<b>Lerma</b>' },
+    { contactName: '<script>' },
+    { zone: 'Ler\tma' },
+    { minArea: '10000001' },
+    { budget: '1000000000000' },
+    { maxArea: '1.234' },
+  ]) {
+    assert.equal(valid(bad), false, JSON.stringify(bad))
+  }
+})
+
+test('el modo rápido no pregunta la operación', async () => {
+  const { stepsForMode } = await import('../lib/requirements/requirement-form.ts')
+  assert.deepEqual(stepsForMode('rapida')[0].fields, ['type'])
+  assert.deepEqual(stepsForMode('completa')[0].fields, ['type', 'operation'])
+})

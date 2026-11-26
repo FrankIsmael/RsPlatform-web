@@ -82,7 +82,7 @@ export const REQUIREMENT_STEPS: RequirementStep[] = [
 
 // Modo rápido: solo tipo, zona y superficie; el último paso junta privacidad y permiso.
 export const QUICK_REQUIREMENT_STEPS: RequirementStep[] = [
-  REQUIREMENT_STEPS[0],
+  { ...REQUIREMENT_STEPS[0], fields: ['type'] },
   REQUIREMENT_STEPS[1],
   REQUIREMENT_STEPS[2],
   { id: 'consent', title: 'Antes de enviar', fields: ['confidential', 'consent'], skippable: false },
@@ -125,11 +125,24 @@ export function defaultFormValues(options: { confidential?: boolean } = {}): Req
   }
 }
 
-const positiveNumber = (message: string) =>
+// Topes y decimales que acepta el API.
+const MAX_AREA_M2 = 10_000_000
+const MAX_BUDGET = 999_999_999_999.99
+
+const positiveNumber = (message: string, max: number) =>
   z
     .string()
     .trim()
     .refine((v) => v === '' || (Number.isFinite(Number(v)) && Number(v) > 0), message)
+    .refine((v) => !(Number(v) > max), 'El número es demasiado grande')
+    .refine((v) => v === '' || !Number.isFinite(Number(v)) || Number(Number(v).toFixed(2)) === Number(v), 'Usa máximo 2 decimales')
+
+const plainText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, `Máximo ${max} caracteres`)
+    .regex(/^[^<>\p{Cc}\p{Cs}]*$/u, 'No uses los signos < > ni caracteres especiales de control')
 
 const priority = z.enum(['ESSENTIAL', 'DESIRABLE', 'NONE'])
 
@@ -137,13 +150,13 @@ export const requirementSchema = z
   .object({
     type: z.enum(['INDUSTRIAL_WAREHOUSE', 'RETAIL', 'LAND', 'OFFICE', '']),
     operation: z.enum(['SALE', 'RENT', '']),
-    zone: z.string().trim().max(80, 'Máximo 80 caracteres'),
-    minArea: positiveNumber('Escribe una superficie mayor a 0'),
-    maxArea: positiveNumber('Escribe una superficie mayor a 0'),
-    budget: positiveNumber('Escribe un presupuesto mayor a 0'),
+    zone: plainText(80),
+    minArea: positiveNumber('Escribe una superficie mayor a 0', MAX_AREA_M2),
+    maxArea: positiveNumber('Escribe una superficie mayor a 0', MAX_AREA_M2),
+    budget: positiveNumber('Escribe un presupuesto mayor a 0', MAX_BUDGET),
     attributes: z.object(Object.fromEntries(ATTRIBUTE_KEYS.map((k) => [k, priority])) as Record<AttributeKey, typeof priority>),
     timeline: z.string(),
-    contactName: z.string().trim().max(120, 'Máximo 120 caracteres'),
+    contactName: plainText(120),
     contactChannel: z
       .string()
       .trim()

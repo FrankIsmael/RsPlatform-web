@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { track } from '@/lib/analytics'
+import type { Requirement } from '@/lib/api/types'
 import { useCreateRequirement } from '@/lib/hooks/requirements'
 import {
   clearStepValues,
@@ -24,24 +25,32 @@ const PROGRESS_WIDTHS: Record<number, string[]> = {
 
 const buttonBase = 'rounded-lg px-4 py-2.5 text-base font-semibold disabled:cursor-not-allowed disabled:opacity-50'
 
-function Confirmation({ requirementId, confidential }: { requirementId: string; confidential: boolean }) {
+const usesApi = process.env.NEXT_PUBLIC_DATA_SOURCE === 'api'
+
+function privacyMessage(confidential: boolean): string {
+  if (usesApi) return 'Es privado: solo nuestro equipo puede consultarlo y cada acceso queda registrado.'
+  return confidential ? 'Quedó confidencial: solo tú lo ves.' : 'Lo dejaste sin marcar como confidencial.'
+}
+
+function Confirmation({ requirement }: { requirement: Requirement }) {
+  const hasContact = requirement.contactName !== '' || requirement.contactChannel !== ''
   return (
     <div className="space-y-6">
       <section aria-live="polite" className="rounded-xl border border-forest bg-paper p-5">
         <h2 className="text-xl font-bold text-forest">Recibimos tu requerimiento</h2>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-ink">
-          <li>
-            {confidential
-              ? 'Quedó confidencial: solo tú lo ves.'
-              : 'Lo dejaste sin marcar como confidencial.'}
-          </li>
+          <li>{privacyMessage(requirement.confidential)}</li>
           <li>No aparece en ningún listado público.</li>
-          <li>Abajo ves las coincidencias del inventario de ejemplo, con lo que cumple y lo que falta confirmar.</li>
+          {usesApi && hasContact && <li>Todavía no guardamos tu nombre ni tu correo o teléfono.</li>}
+          <li>
+            Abajo ves las coincidencias del inventario {usesApi ? 'publicado' : 'de ejemplo'}, con lo que cumple y lo que
+            falta confirmar.
+          </li>
         </ul>
       </section>
       <section>
         <h2 className="mb-3 text-xl font-bold text-forest">Coincidencias</h2>
-        <MatchResults requirementId={requirementId} />
+        <MatchResults requirementId={requirement.id} />
       </section>
     </div>
   )
@@ -74,7 +83,7 @@ export function RequirementWizard({ mode, initialConfidential }: RequirementWiza
   const canSubmit = isReadyToSubmit(values as RequirementFormValues)
 
   if (mutation.isSuccess) {
-    return <Confirmation requirementId={mutation.data.id} confidential={mutation.data.confidential} />
+    return <Confirmation requirement={mutation.data} />
   }
 
   const goNext = async () => {
@@ -125,7 +134,7 @@ export function RequirementWizard({ mode, initialConfidential }: RequirementWiza
       </div>
 
       <h2 className="text-2xl font-bold text-forest">{step.title}</h2>
-      <RequirementStepFields stepId={step.id} register={register} errors={formState.errors} />
+      <RequirementStepFields step={step} register={register} errors={formState.errors} />
 
       {mutation.isError && (
         <p role="alert" className="text-red-700">
@@ -166,7 +175,9 @@ export function RequirementWizard({ mode, initialConfidential }: RequirementWiza
         <p className="text-sm text-slate">
           {values.consent === true
             ? 'Con tipo de propiedad, zona y superficie ya puedes enviar; lo demás queda por determinar.'
-            : 'Marca el permiso en el último paso para poder enviar.'}
+            : mode === 'rapida'
+              ? 'Marca el permiso en el último paso para poder enviar.'
+              : 'Marca el permiso en el paso de contacto para poder enviar.'}
         </p>
       )}
     </form>

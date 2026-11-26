@@ -77,7 +77,8 @@ export function MatchResults({ requirementId }: { requirementId: string }) {
   if (!data || data.length === 0) {
     return (
       <p className="rounded-xl border border-ink/20 bg-paper p-4 text-ink">
-        Por ahora no hay propiedades del inventario de ejemplo que coincidan con tu requerimiento.
+        Por ahora no hay propiedades del inventario{process.env.NEXT_PUBLIC_DATA_SOURCE === 'api' ? ' publicado' : ' de ejemplo'} que
+        coincidan con tu requerimiento.
       </p>
     )
   }

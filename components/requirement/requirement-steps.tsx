@@ -7,7 +7,7 @@ import {
   OPERATION_OPTIONS,
   TIMELINE_OPTIONS,
   type RequirementFormValues,
-  type RequirementStepId,
+  type RequirementStep,
 } from '@/lib/requirements/requirement-form'
 
 interface StepProps {
@@ -99,13 +99,15 @@ function RadioCards({
   )
 }
 
-export function RequirementStepFields({ stepId, register, errors }: StepProps & { stepId: RequirementStepId }) {
-  switch (stepId) {
+export function RequirementStepFields({ step, register, errors }: StepProps & { step: RequirementStep }) {
+  switch (step.id) {
     case 'type':
       return (
         <div className="space-y-6">
           <RadioCards name="type" legend="Tipo de propiedad" options={ASSET_TYPE_OPTIONS} register={register} />
-          <RadioCards name="operation" legend="Operación" options={OPERATION_OPTIONS} register={register} />
+          {step.fields.includes('operation') && (
+            <RadioCards name="operation" legend="Operación" options={OPERATION_OPTIONS} register={register} />
+          )}
         </div>
       )
     case 'zone':
