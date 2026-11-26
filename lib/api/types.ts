@@ -137,6 +137,15 @@ export interface Lead extends LeadInput {
   stageUpdatedAt: string
 }
 
+export type ErrorReportReason = 'WRONG_DATA' | 'WRONG_PRICE' | 'UNAVAILABLE' | 'DUPLICATE' | 'OTHER'
+
+export interface ErrorReportInput {
+  reason: ErrorReportReason
+  message: string
+  listingId?: string
+  reporterContact?: string
+}
+
 export type AvailabilityOutcome = 'AVAILABLE' | 'UNAVAILABLE' | 'PRICE_CHANGED'
 
 export interface ConfirmationInput {

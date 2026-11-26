@@ -8,6 +8,7 @@ import type {
   AttributeKey,
   AttributeState,
   AvailabilityStatus,
+  ErrorReportInput,
   Lead,
   LeadInput,
   LeadStage,
@@ -194,4 +195,17 @@ export async function createRemoteLead(input: LeadInput, client: AxiosInstance =
     createdAt: at,
     stageUpdatedAt: at,
   }
+}
+
+// El API rechaza saltos de línea: el mensaje se compacta a una sola línea.
+export const toErrorReportBody = (input: ErrorReportInput) => ({
+  reason: input.reason,
+  message: input.message.replace(/\s+/g, ' ').trim(),
+  ...(input.listingId ? { listing_id: input.listingId } : {}),
+  ...(input.reporterContact ? { reporter_contact: input.reporterContact } : {}),
+})
+
+export async function createRemoteErrorReport(assetId: string, input: ErrorReportInput, client: AxiosInstance = http()): Promise<{ id: string }> {
+  const { data } = await client.post<unknown>(`/assets/${encodeURIComponent(assetId)}/error-reports`, toErrorReportBody(input))
+  return { id: text(isRecord(data) ? data.id : undefined) }
 }
