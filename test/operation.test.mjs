@@ -77,8 +77,35 @@ test('matching: operación desconocida queda por confirmar; una distinta no cump
     listings: operations.map((operation, i) => ({ id: `l${i}`, operation, price: 100 })),
   }])[0]
   const keys = (items) => items.map((c) => c.key)
-  assert.deepEqual(keys(matchFor(null).unknown), ['OPERATION'])
+  assert.deepEqual(keys(matchFor(null).unknown), ['OPERATION', 'BUDGET'])
   assert.deepEqual(keys(matchFor('BTS').unmet), ['OPERATION'])
-  assert.deepEqual(keys(matchFor('SUBLEASE', null).unknown), ['OPERATION'])
+  assert.deepEqual(keys(matchFor('SUBLEASE', null).unknown), ['OPERATION', 'BUDGET'])
   assert.ok(keys(matchFor(null, 'SALE').confirmed).includes('OPERATION'))
+})
+
+test('matching: el presupuesto no se compara con el precio de otra operación', () => {
+  const req = { id: 'r', type: null, operation: 'SALE', zone: null, minAreaM2: null, maxAreaM2: null, budget: 500, essentials: [] }
+  for (const operations of [['RENT'], [null], ['RENT', null]]) {
+    const [match] = matchRequirement({ ...req, type: 'LAND' }, [{
+      id: 'a', type: 'LAND', zone: '', corridor: '', areaM2: null, attributes: [],
+      listings: operations.map((operation, i) => ({ id: `l${i}`, operation, price: 100 })),
+    }])
+    assert.ok(match.unknown.some((c) => c.key === 'BUDGET'), String(operations))
+    assert.ok(!match.confirmed.some((c) => c.key === 'BUDGET'), String(operations))
+    assert.equal(match.listingId, null)
+  }
+})
+
+test('matching: el presupuesto usa la publicación requerida; sin operación, la primera', () => {
+  const asset = {
+    id: 'a', type: 'LAND', zone: '', corridor: '', areaM2: null, attributes: [],
+    listings: [{ id: 'rent', operation: 'RENT', price: 100 }, { id: 'sale', operation: 'SALE', price: 900 }],
+  }
+  const req = { id: 'r', type: 'LAND', operation: 'SALE', zone: null, minAreaM2: null, maxAreaM2: null, budget: 500, essentials: [] }
+  const [sale] = matchRequirement(req, [asset])
+  assert.ok(sale.unmet.some((c) => c.key === 'BUDGET'))
+  assert.equal(sale.listingId, 'sale')
+  const [any] = matchRequirement({ ...req, operation: null }, [asset])
+  assert.ok(any.confirmed.some((c) => c.key === 'BUDGET'))
+  assert.equal(any.listingId, 'rent')
 })

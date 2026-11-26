@@ -30,8 +30,7 @@ function attributeVerdict(attr: Attribute | undefined): 'confirmed' | 'unknown' 
 export function matchRequirement(req: MatchableRequirement, assets: Asset[]): Match[] {
   const matches: Match[] = []
   for (const asset of assets) {
-    const listing =
-      (req.operation && asset.listings.find((l) => l.operation === req.operation)) ?? asset.listings[0] ?? null
+    const listing = (req.operation ? asset.listings.find((l) => l.operation === req.operation) : asset.listings[0]) ?? null
     const confirmed: Criterion[] = []
     const unknown: Criterion[] = []
     const unmet: Criterion[] = []
