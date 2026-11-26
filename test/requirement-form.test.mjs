@@ -30,6 +30,15 @@ test('un valor inválido bloquea el envío', () => {
   assert.equal(isReadyToSubmit({ ...ready(), contactChannel: 'ana@example.com' }), true)
   assert.equal(isReadyToSubmit({ ...ready(), contactChannel: '55 1234 5678' }), true)
   assert.equal(isReadyToSubmit({ ...ready(), contactChannel: '+52 (81) 1234-5678' }), true)
+  // Un correo que el API rechaza dejaría el requerimiento creado y sin datos.
+  for (const contactChannel of [
+    'ana@empresa.c', 'ana@empresa.com.', 'ana..lopez@empresa.com', 'ana@empresa..com', 'ana.@empresa.com',
+    'ana@gmail,com.mx', 'ana@mi_empresa.com', '<ana@empresa.com>', 'ana@empresa.com,', 'ana@empresa-.com',
+    `${'a'.repeat(65)}@empresa.com`, `ana@${'a'.repeat(64)}.com`,
+  ]) {
+    assert.equal(isReadyToSubmit({ ...ready(), contactChannel }), false, contactChannel)
+  }
+  assert.equal(isReadyToSubmit({ ...ready(), contactChannel: 'ana.lopez+naves@mi-empresa.com.mx' }), true)
   // El API rechazaría estos teléfonos, así que el formulario no los deja pasar.
   for (const contactChannel of ['(+52) 81 1234 5678', '52+81 1234 5678', '+52 (81) 1234 - 5678 - 90']) {
     assert.equal(isReadyToSubmit({ ...ready(), contactChannel }), false, contactChannel)

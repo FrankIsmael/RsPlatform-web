@@ -137,6 +137,8 @@ const positiveNumber = (message: string, max: number) =>
     .refine((v) => !(Number(v) > max), 'El número es demasiado grande')
     .refine((v) => v === '' || !Number.isFinite(Number(v)) || Number(Number(v).toFixed(2)) === Number(v), 'Usa máximo 2 decimales')
 
+const MAX_CONTACT_LENGTH = 200
+
 const plainText = (max: number) =>
   z
     .string()
@@ -160,7 +162,7 @@ export const requirementSchema = z
     contactChannel: z
       .string()
       .trim()
-      .max(200, 'Máximo 200 caracteres')
+      .max(MAX_CONTACT_LENGTH, `Máximo ${MAX_CONTACT_LENGTH} caracteres`)
       .refine(isValidContactChannel, 'Escribe un correo o un teléfono válido'),
     confidential: z.boolean(),
     consent: z.boolean().refine((v) => v, 'Necesitamos tu permiso para guardar tu requerimiento'),
@@ -171,10 +173,18 @@ export const requirementSchema = z
     }
   })
 
+// Un correo que el API rechace deja el alta a medias: además del formato se exigen sus límites de longitud y guiones.
+function isValidEmail(value: string): boolean {
+  if (!z.email().safeParse(value).success) return false
+  const [local, domain] = value.split('@')
+  return local.length <= 64 && domain.split('.').every((label) => label.length <= 63 && !label.endsWith('-'))
+}
+
 export function isValidContactChannel(value: string): boolean {
   const v = value.trim()
   if (v === '') return true
-  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return true
+  if (v.length > MAX_CONTACT_LENGTH) return false
+  if (v.includes('@')) return isValidEmail(v)
   // Misma forma que valida el API: «+» solo al inicio y hasta 20 caracteres después.
   if (!/^\+?[0-9 ()-]{7,20}$/.test(v)) return false
   return /^\d{8,15}$/.test(v.replace(/\D/g, ''))
