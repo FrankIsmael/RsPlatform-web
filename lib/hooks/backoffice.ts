@@ -1,6 +1,6 @@
 'use client'
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import {
   applyOpsAction,
   assignSourceOwner,
@@ -33,24 +33,34 @@ export const useBackofficeSources = () =>
 export const useIngestedListings = (offset: number) =>
   useQuery({ queryKey: ['backoffice', 'publications', offset], queryFn: () => getIngestedListings(offset), retry: retryUnlessForbidden })
 
-// Se refresca también si falla: un tiempo de espera agotado no garantiza que el API no haya publicado.
-export function usePublishListings() {
-  const invalidate = useInvalidateAll()
-  return useMutation({ mutationFn: publishListings, onSettled: invalidate })
-}
-
 export const useDuplicateQueue = () =>
   useQuery({ queryKey: ['backoffice', 'duplicates'], queryFn: getDuplicateQueue, retry: retryUnlessForbidden })
 
 export const useOpsQueue = (queue: OpsQueue, enabled = true) =>
   useQuery({ queryKey: ['backoffice', 'ops', queue], queryFn: () => getOpsQueue(queue), enabled, retry: retryUnlessForbidden })
 
+// La promesa solo espera a las colas del backoffice; lo público se refresca por su cuenta.
+function invalidateAll(qc: QueryClient): Promise<void> {
+  for (const queryKey of PUBLIC_KEYS) void qc.invalidateQueries({ queryKey })
+  return qc.invalidateQueries({ queryKey: ['backoffice'] })
+}
+
 function useInvalidateAll() {
   const qc = useQueryClient()
   return () => {
-    void qc.invalidateQueries({ queryKey: ['backoffice'] })
-    for (const queryKey of PUBLIC_KEYS) void qc.invalidateQueries({ queryKey })
+    void invalidateAll(qc)
   }
+}
+
+// Se refresca también si falla: un tiempo de espera agotado no garantiza que el API no haya publicado.
+// onSettled devuelve la promesa para no habilitar la selección sobre la cola vieja.
+export const publishMutationOptions = (qc: QueryClient, publish: typeof publishListings = publishListings) => ({
+  mutationFn: publish,
+  onSettled: () => invalidateAll(qc),
+})
+
+export function usePublishListings() {
+  return useMutation(publishMutationOptions(useQueryClient()))
 }
 
 // Un conflicto (otro operador ya movió el caso) deja la cola desactualizada: se recarga para mostrar el estado real.

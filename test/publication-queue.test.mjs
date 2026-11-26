@@ -1,6 +1,9 @@
 // Cola de publicaciones por revisar (#138). Correr con: node --test test/publication-queue.test.mjs
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { MutationObserver, QueryClient, QueryObserver } from '@tanstack/react-query'
+import { publishMutationOptions } from '../lib/hooks/backoffice.ts'
 import { ApiError, createHttp } from '../lib/api/http.ts'
 import { getRemoteIngestedListings, publishRemoteListings } from '../lib/api/publications-remote.ts'
 import { backofficeErrorMessage, FORBIDDEN_MESSAGE, isForbidden } from '../lib/utils/backoffice-labels.ts'
@@ -118,4 +121,46 @@ test('sin respuesta del servidor se avisa que no se sabe si se publicó', () => 
 
 test('al acortarse la cola se vuelve a la última página', () => {
   assert.deepEqual([0, 1, 50, 51, 100].map((total) => lastPage(total, 50)), [0, 0, 0, 1, 1])
+})
+
+for (const outcome of ['termina bien', 'falla']) {
+  test(`cuando publicar ${outcome}, la cola se vuelve a pedir antes de dar la publicación por terminada`, async () => {
+    const client = new QueryClient()
+    let loads = 0
+    let release
+    const queue = new QueryObserver(client, {
+      queryKey: ['backoffice', 'publications', 0],
+      queryFn: async () => {
+        loads += 1
+        if (loads > 1) await new Promise((resolve) => { release = resolve })
+        return loads
+      },
+    })
+    const unsubscribe = queue.subscribe(() => {})
+    await new Promise((resolve) => setImmediate(resolve))
+    const publish = async () => {
+      if (outcome === 'falla') throw new ApiError(null, 'El servidor tardó demasiado en responder.')
+      return { publishedIds: ['l1'], rejected: [] }
+    }
+    let settled = false
+    const done = new MutationObserver(client, publishMutationOptions(client, publish)).mutate(['l1']).catch(() => {}).then(() => { settled = true })
+    await new Promise((resolve) => setImmediate(resolve))
+    assert.equal(loads, 2)
+    assert.equal(settled, false)
+    release()
+    await done
+    assert.equal(settled, true)
+    unsubscribe()
+    client.clear()
+  })
+}
+
+// No hay DOM en las pruebas: se revisa el cableado de los componentes en su código.
+test('publicar solo se dispara tras la confirmación previa', () => {
+  const source = (name) => readFileSync(new URL(`../components/backoffice/${name}.tsx`, import.meta.url), 'utf8')
+  const queue = source('publication-queue')
+  assert.match(queue, /<ConfirmButton [^\n]*label=\{publishLabel\(chosen\.length\)\} confirm onConfirm=\{send\} \/>/)
+  assert.equal(queue.match(/\bsend\b(?!\()/g).length, 2, 'send solo se declara y se pasa a ConfirmButton')
+  assert.equal(queue.match(/publish\.mutate/g).length, 1)
+  assert.match(source('confirm-button'), /onClick=\{\(\) => \(confirm \? setAsking\(true\) : onConfirm\(\)\)\}/)
 })
