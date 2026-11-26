@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { AxiosError } from 'axios'
 import { ApiError, createHttp } from '../lib/api/http.ts'
 import { commitRemoteImport, downloadRemoteImportTemplate, getRemoteApprovedSources, previewRemoteImport } from '../lib/api/ingestion.api.ts'
-import { MAX_IMPORT_BYTES, displayFileName, validateImportFile } from '../lib/utils/import-file.ts'
+import { MAX_IMPORT_BYTES, canConfirmImport, displayFileName, validateImportFile } from '../lib/utils/import-file.ts'
 
 function fakeApi(responses) {
   const calls = []
@@ -139,4 +139,14 @@ test('las fuentes para elegir se piden con status=APPROVED y se mapean', async (
   assert.deepEqual(sources, [
     { id: 's1', name: 'Broker Norte', url: 'https://ejemplo.mx/terminos', status: 'APPROVED', permission: 'LICENSED', reviewedAt: '2026-11-01T00:00:00.000Z' },
   ])
+})
+
+test('un ADMIN no puede confirmar sin elegir fuente; un broker sí puede con filas válidas', () => {
+  const base = { validCount: 2, committing: false, previewed: true }
+  assert.equal(canConfirmImport({ ...base, needsSource: true, sourceId: '' }), false)
+  assert.equal(canConfirmImport({ ...base, needsSource: true, sourceId: 's1' }), true)
+  assert.equal(canConfirmImport({ ...base, needsSource: false, sourceId: '' }), true)
+  assert.equal(canConfirmImport({ ...base, validCount: 0, needsSource: false, sourceId: '' }), false)
+  assert.equal(canConfirmImport({ ...base, committing: true, needsSource: false, sourceId: '' }), false)
+  assert.equal(canConfirmImport({ ...base, previewed: false, needsSource: false, sourceId: '' }), false)
 })

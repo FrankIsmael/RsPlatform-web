@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useApprovedSources, useConfirmImport, useImportTemplate, usePreviewImport } from '@/lib/hooks/panel'
 import { useSession } from '@/lib/hooks/session'
 import type { ImportRow } from '@/lib/api/types'
-import { displayFileName, validateImportFile } from '@/lib/utils/import-file'
+import { canConfirmImport, displayFileName, validateImportFile } from '@/lib/utils/import-file'
 import { formatArea, formatPrice } from '@/lib/utils/listing-format'
 import { operationLabel, TYPE_LABELS } from '@/lib/utils/search-filters'
 
@@ -62,9 +62,16 @@ export default function CsvImport() {
     preview.mutate(file, { onSuccess: () => setPreviewedFile(file), onError: () => setPreviewedFile(null) })
   }
 
+  const confirmReady = canConfirmImport({
+    validCount: preview.data?.validCount ?? 0,
+    committing: commit.isPending,
+    previewed: previewedFile !== null,
+    needsSource,
+    sourceId,
+  })
+
   const confirmFile = () => {
-    if (!previewedFile || commit.isPending || commit.isSuccess) return
-    if (needsSource && !sourceId) return
+    if (!previewedFile || commit.isSuccess || !confirmReady) return
     commit.mutate({ file: previewedFile, sourceId: needsSource ? sourceId : undefined })
   }
 
@@ -80,7 +87,7 @@ export default function CsvImport() {
     <section aria-labelledby="importar-csv">
       <h2 id="importar-csv" className="text-xl font-semibold text-ink">Importar publicaciones (CSV)</h2>
       <p className="mt-1 text-sm text-slate">
-        Obligatorias: tipo, operacion, titulo, ciudad, estado. Opcionales: superficie_terreno, superficie_construida, superficie_rentable, precio, moneda, corredor, direccion.
+        Obligatorias: tipo, operacion, titulo, ciudad, estado. Opcionales: superficie_terreno, superficie_construida, superficie_rentable, precio, moneda, corredor, direccion, mantenimiento, id_externo, url_externa, publicado_por.
         La plantilla trae todas las columnas.
       </p>
       <p className="mt-1 text-sm text-slate">Primero ves la vista previa; nada se importa hasta que confirmas. Las propiedades residenciales se descartan.</p>
@@ -170,7 +177,7 @@ export default function CsvImport() {
           {!done && (
             <button
               type="button"
-              disabled={data.validCount === 0 || commit.isPending || previewedFile === null || sourceMissing}
+              disabled={!confirmReady}
               onClick={confirmFile}
               className="rounded-md bg-forest px-4 py-2.5 font-semibold text-paper hover:bg-forest-deep disabled:opacity-50"
             >
