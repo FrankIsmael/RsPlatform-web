@@ -16,7 +16,7 @@ export function formatDecisionStamp(decidedBy: string | null, decidedAt: string)
 
 export function formatPrice(listing: Pick<Listing, 'price' | 'currency' | 'operation'>): string {
   if (listing.price === null) return 'Por confirmar'
-  const amount = `$ ${listing.price.toLocaleString('es-MX')} ${listing.currency}`
+  const amount = `$ ${listing.price.toLocaleString('es-MX')} ${listing.currency ?? '(moneda por confirmar)'}`
   return listing.operation === 'RENT' ? `${amount} al mes` : amount
 }
 
@@ -64,7 +64,7 @@ export interface ListingDifference {
 // Compara dos publicaciones de la misma propiedad; el delta es de la más reciente frente a la anterior.
 export function compareListings(a: Listing, b: Listing): ListingDifference {
   const [newer, older] = a.updatedAt >= b.updatedAt ? [a, b] : [b, a]
-  const priceDelta = newer.price !== null && older.price !== null && newer.currency === older.currency
+  const priceDelta = newer.price !== null && older.price !== null && newer.currency !== null && newer.currency === older.currency
     ? newer.price - older.price
     : null
   return { priceDelta, sameSource: newer.sourceId === older.sourceId, newerListingId: newer.id }

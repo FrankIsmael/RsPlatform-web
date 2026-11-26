@@ -1,5 +1,6 @@
 export type AssetType = 'INDUSTRIAL' | 'COMMERCIAL' | 'LAND' | 'OFFICE'
 export type Operation = 'SALE' | 'RENT' | 'BTS' | 'SUBLEASE'
+export type Currency = 'MXN' | 'USD'
 export type AvailabilityStatus = 'AVAILABLE' | 'UNAVAILABLE' | 'PRICE_CHANGED' | 'UNCONFIRMED'
 export type AttributeState = 'PROVIDED' | 'NOT_PROVIDED' | 'TO_CONFIRM'
 export type AttributeKey =
@@ -39,7 +40,7 @@ export interface Listing {
   sourceName?: string
   operation: Operation | null
   price: number | null
-  currency: 'MXN' | 'USD'
+  currency: Currency | null
   version: number
   status: AvailabilityStatus
   updatedAt: string
@@ -224,7 +225,7 @@ export interface ImportRowData {
   corridor: string
   areaM2: number | null
   price: number | null
-  currency: 'MXN' | 'USD'
+  currency: Currency | null
 }
 
 export interface ImportRow {
