@@ -193,7 +193,12 @@ export function RequirementStepFields({ stepId, register, errors }: StepProps & 
         </div>
       )
     case 'consent':
-      return <ConsentField register={register} errors={errors} />
+      return (
+        <div className="space-y-4">
+          <p className="rounded-lg bg-sand/30 p-3 text-sm text-ink">Tu requerimiento quedará confidencial: solo tú lo ves.</p>
+          <ConsentField register={register} errors={errors} />
+        </div>
+      )
     case 'privacy':
       return <PrivacyField register={register} />
     default:
