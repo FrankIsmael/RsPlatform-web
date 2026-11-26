@@ -82,3 +82,15 @@ test('listMyRemoteRequirements sigue el cursor hasta la última página', async 
   assert.deepEqual(calls.map((c) => c.url), ['/me/requirements', '/me/requirements'])
   assert.deepEqual(calls[1].params, { cursor: 'c2' })
 })
+
+test('listMyRemoteRequirements corta con error si el cursor no termina', async () => {
+  let calls = 0
+  const client = {
+    get: async () => {
+      calls += 1
+      return { data: { items: [], next_cursor: 'loop' } }
+    },
+  }
+  await assert.rejects(listMyRemoteRequirements(client), /demasiadas páginas/)
+  assert.equal(calls, 50)
+})
