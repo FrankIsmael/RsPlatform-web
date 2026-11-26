@@ -39,10 +39,21 @@ export const useDuplicateQueue = () =>
 export const useOpsQueue = (queue: OpsQueue, enabled = true) =>
   useQuery({ queryKey: ['backoffice', 'ops', queue], queryFn: () => getOpsQueue(queue), enabled, retry: retryUnlessForbidden })
 
+function invalidatePublic(qc: QueryClient) {
+  for (const queryKey of PUBLIC_KEYS) void qc.invalidateQueries({ queryKey })
+}
+
 // La promesa solo espera a las colas del backoffice; lo público se refresca por su cuenta.
 function invalidateAll(qc: QueryClient): Promise<void> {
-  for (const queryKey of PUBLIC_KEYS) void qc.invalidateQueries({ queryKey })
+  invalidatePublic(qc)
   return qc.invalidateQueries({ queryKey: ['backoffice'] })
+}
+
+// La promesa solo espera a la cola de publicaciones: otra cola lenta o caída no retiene el resultado.
+function invalidateAfterPublish(qc: QueryClient): Promise<void> {
+  invalidatePublic(qc)
+  void qc.invalidateQueries({ predicate: ({ queryKey }) => queryKey[0] === 'backoffice' && queryKey[1] !== 'publications' })
+  return qc.invalidateQueries({ queryKey: ['backoffice', 'publications'] })
 }
 
 function useInvalidateAll() {
@@ -56,7 +67,7 @@ function useInvalidateAll() {
 // onSettled devuelve la promesa para no habilitar la selección sobre la cola vieja.
 export const publishMutationOptions = (qc: QueryClient, publish: typeof publishListings = publishListings) => ({
   mutationFn: publish,
-  onSettled: () => invalidateAll(qc),
+  onSettled: () => invalidateAfterPublish(qc),
 })
 
 export function usePublishListings() {
