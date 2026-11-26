@@ -85,7 +85,7 @@ export const QUICK_REQUIREMENT_STEPS: RequirementStep[] = [
   REQUIREMENT_STEPS[0],
   REQUIREMENT_STEPS[1],
   REQUIREMENT_STEPS[2],
-  { id: 'consent', title: 'Antes de enviar', fields: ['consent'], skippable: false },
+  { id: 'consent', title: 'Antes de enviar', fields: ['confidential', 'consent'], skippable: false },
 ]
 
 export function stepsForMode(mode: RequirementMode): RequirementStep[] {
@@ -95,12 +95,10 @@ export function stepsForMode(mode: RequirementMode): RequirementStep[] {
 type QueryParams = Record<string, string | string[] | undefined>
 
 // Solo el valor exacto «1» activa una opción: repetidos, «true» o «0» no cuentan.
-// El modo rápido no tiene casilla de privacidad, así que siempre queda confidencial.
 export function parseRequirementParams(params: QueryParams): { mode: RequirementMode; confidential: boolean } {
-  const mode: RequirementMode = params.modo === 'rapido' ? 'rapida' : 'completa'
   return {
-    mode,
-    confidential: mode === 'rapida' || params.privado === '1',
+    mode: params.modo === 'rapido' ? 'rapida' : 'completa',
+    confidential: params.privado === '1',
   }
 }
 

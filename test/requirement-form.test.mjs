@@ -93,15 +93,15 @@ test('solo privado=1 marca la confidencialidad y solo modo=rapido cambia el fluj
   assert.deepEqual(parseRequirementParams({ privado: '0' }), { mode: 'completa', confidential: false })
   assert.deepEqual(parseRequirementParams({ privado: 'true' }), { mode: 'completa', confidential: false })
   assert.deepEqual(parseRequirementParams({ privado: ['1', '1'] }), { mode: 'completa', confidential: false })
-  assert.deepEqual(parseRequirementParams({ modo: 'rapido' }), { mode: 'rapida', confidential: true })
-  assert.deepEqual(parseRequirementParams({ modo: 'rapido', privado: '0' }), { mode: 'rapida', confidential: true })
+  assert.deepEqual(parseRequirementParams({ modo: 'rapido' }), { mode: 'rapida', confidential: false })
+  assert.deepEqual(parseRequirementParams({ modo: 'rapido', privado: '1' }), { mode: 'rapida', confidential: true })
   assert.deepEqual(parseRequirementParams({ modo: 'otro' }), { mode: 'completa', confidential: false })
 })
 
 test('el modo rápido pregunta tipo, zona, superficie y cierra con privacidad y permiso', () => {
   const quick = stepsForMode('rapida')
   assert.deepEqual(quick.map((s) => s.id), ['type', 'zone', 'area', 'consent'])
-  assert.deepEqual(quick[3].fields, ['consent'])
+  assert.deepEqual(quick[3].fields, ['confidential', 'consent'])
   assert.equal(stepsForMode('completa').length, 8)
 })
 
