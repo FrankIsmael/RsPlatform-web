@@ -94,6 +94,31 @@ export function ownerConflictWarning(sources: SourceQueueItem[], userId: string,
   return `Este usuario ya tiene ${others.length === 1 ? 'una fuente' : `${others.length} fuentes`} (${names}). Con más de una, la importación desde /panel deja de funcionar.`
 }
 
+// Campos de texto libre que el API no restringe: se sugieren valores ya usados, nunca se fuerza una lista.
+export const SUGGESTABLE_FIELDS = ['integrationType', 'robotsStatus', 'frequency', 'rateLimits'] as const
+export type SuggestableField = (typeof SUGGESTABLE_FIELDS)[number]
+
+export function sourceSuggestions(sources: SourceQueueItem[], field: SuggestableField): string[] {
+  const values = new Set(sources.map((s) => s.terms[field]).filter((v): v is string => v !== null))
+  return [...values].sort((a, b) => a.localeCompare(b, 'es'))
+}
+
+// Solo términos de uso: contacto y notas son de una fuente concreta y no se copian.
+export function termsToCopy(source: SourceQueueItem): Partial<SourceFormValues> {
+  const { terms } = source
+  return {
+    termsUrl: source.url,
+    integrationType: terms.integrationType ?? '',
+    robotsStatus: terms.robotsStatus ?? '',
+    allowedPaths: terms.allowedPaths.join('\n'),
+    frequency: terms.frequency ?? '',
+    rateLimits: terms.rateLimits ?? '',
+    allowedFields: terms.allowedFields.join('\n'),
+    allowedMedia: terms.allowedMedia,
+    withdrawalProcess: terms.withdrawalProcess ?? '',
+  }
+}
+
 export interface NoteDraft {
   status: SourceStatus
   text: string

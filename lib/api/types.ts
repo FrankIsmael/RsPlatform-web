@@ -281,10 +281,25 @@ export interface DuplicateCaseView extends DuplicateCase {
 
 export type SourceAction = 'APPROVE' | 'REJECT' | 'PAUSE'
 
+// Lo que el admin registró de la fuente; null o lista vacía cuando no se conoce.
+export interface SourceTerms {
+  contact: string | null
+  integrationType: string | null
+  robotsStatus: string | null
+  allowedPaths: string[]
+  frequency: string | null
+  rateLimits: string | null
+  allowedFields: string[]
+  allowedMedia: boolean
+  withdrawalProcess: string | null
+  notes: string | null
+}
+
 export interface SourceQueueItem extends Source {
   listingCount: number | null
   // El API solo entrega el id del dueño, no su correo.
   ownerId: string | null
+  terms: SourceTerms
 }
 
 export type OpsQueue = 'IMPORT_ERRORS' | 'CONFIRMATIONS' | 'LEADS' | 'REPORTS' | 'WITHDRAWALS'

@@ -101,6 +101,15 @@ Mirror the API entities exactly. Keep in `types/`:
 - Put business logic in components (belongs in hooks or api layer)
 - Hardcode the API URL — always use NEXT_PUBLIC_API_URL
 - Skip loading and error states in TanStack Query usage
+
+## Context hygiene (this repo)
+
+- Never search or read `.next/`, `out/`, `build/`, `coverage/`, `node_modules/` (except `node_modules/next/dist/docs/`), `pnpm-lock.yaml` or `tsconfig.tsbuildinfo`.
+- `types/api.d.ts` is generated (~2.4k lines): grep for the type you need and Read by range; never read it whole.
+- Search with the Grep tool, or `rg` in Bash (both skip gitignored paths; an explicit path such as `node_modules/next/dist/docs` is still searched). Plain `grep -r` needs `--exclude-dir=.next --exclude-dir=node_modules`; run `-l`/`-c` first and pipe through `head`.
+- Broad "where is X handled" searches go to the Explore agent; only its conclusion comes back.
+- Enforced by `.claude/settings.json` (deny rules + `.claude/hooks/context-guard.sh`): recursive grep without exclusions, `cat` of whole files, and Read of files over 300 lines without offset/limit are blocked.
+
 <!-- ghosty-dev:agents -->
 
 ## Workflow

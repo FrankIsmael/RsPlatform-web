@@ -88,8 +88,22 @@ function toSource(row: Record<string, unknown>): SourceQueueItem | null {
     reviewedAt: textOrNull(row.reviewed_at),
     listingCount: numberOrNull(row.listing_count) ?? 0,
     ownerId: textOrNull(row.owner_id),
+    terms: {
+      contact: textOrNull(row.contact),
+      integrationType: textOrNull(row.integration_type),
+      robotsStatus: textOrNull(row.robots_status),
+      allowedPaths: textList(row.allowed_paths),
+      frequency: textOrNull(row.frequency),
+      rateLimits: textOrNull(row.rate_limits),
+      allowedFields: textList(row.allowed_fields),
+      allowedMedia: row.allowed_media === true,
+      withdrawalProcess: textOrNull(row.withdrawal_process),
+      notes: textOrNull(row.notes),
+    },
   }
 }
+
+const textList = (v: unknown): string[] => (Array.isArray(v) ? v.map(text).filter(Boolean) : [])
 
 const SOURCE_ORDER: Record<SourceStatus, number> = { IN_REVIEW: 0, PAUSED: 1, APPROVED: 2, REJECTED: 3 }
 
