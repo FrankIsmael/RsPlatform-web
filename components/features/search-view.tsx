@@ -15,6 +15,7 @@ import {
 import { filterSchema, type FilterValues } from '@/lib/utils/forms'
 import { zodResolver } from '@/lib/utils/zod-resolver'
 import PropertyCard from './property-card'
+import SaveSearchButton from './save-search-button'
 
 const input = 'w-full rounded-md border border-ink/15 bg-paper px-3 py-2.5 text-base text-ink focus:border-forest focus:outline-none'
 
@@ -158,6 +159,8 @@ export default function SearchView({ initial: requested, orden }: { initial: Sea
           </select>
         </label>
       </div>
+
+      <div className="mt-4"><SaveSearchButton state={initial} orden={orden} /></div>
 
       {dropped.length > 0 && (
         <p role="status" className="mt-4 rounded-md border border-sand bg-sand/30 px-3 py-2 text-sm text-ink">
