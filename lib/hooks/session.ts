@@ -2,13 +2,14 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getSession, login, logout, register, type AuthCredentials } from '../api/auth.api.ts'
+import { sessionKeys } from '../query-keys.ts'
 import { SESSION_KEY, endSession, startSession } from '../auth/session-cache.ts'
 
 export { SESSION_KEY }
 
 // `user` es null sin sesión; un 401 nunca llega como error.
 export function useSession() {
-  const query = useQuery({ queryKey: SESSION_KEY, queryFn: () => getSession(), staleTime: 60_000 })
+  const query = useQuery({ queryKey: sessionKeys.current, queryFn: () => getSession(), staleTime: 60_000 })
   const user = query.data ?? null
   return { user, role: user?.role ?? null, isPending: query.isPending, isLoading: query.isLoading, isError: query.isError, isAuthenticated: user !== null }
 }

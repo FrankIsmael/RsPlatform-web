@@ -1,4 +1,5 @@
 // Cola de publicaciones por revisar (#138). Correr con: node --test test/publication-queue.test.mjs
+import { assetKeys, backofficeKeys, corridorKeys, panelKeys, sourceKeys } from '../lib/query-keys.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -161,8 +162,8 @@ for (const outcome of ['termina bien', 'falla']) {
   test(`si publicar ${outcome} y otra cola no responde, la publicación se da por terminada igual y todo se vuelve a pedir`, async () => {
     const client = new QueryClient()
     const keys = [
-      ['backoffice', 'publications', 0], ['backoffice', 'sources'], ['backoffice', 'duplicates'], ['backoffice', 'ops', 'reports'],
-      ['assets'], ['asset', 'a1'], ['corridors'], ['sources'], ['panel'],
+      backofficeKeys.publicationsPage(0), backofficeKeys.sources(), backofficeKeys.duplicates(), backofficeKeys.ops('reports'),
+      assetKeys.list({}), assetKeys.detail('a1'), corridorKeys.list(), sourceKeys.list(), panelKeys.listings(),
     ]
     const loads = keys.map(() => 0)
     const unsubscribes = keys.map((queryKey, i) => new QueryObserver(client, {

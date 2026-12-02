@@ -63,12 +63,25 @@ export function resolveApiBaseUrl(raw: string | undefined = process.env.NEXT_PUB
   return value
 }
 
-// La sesión viaja solo en la cookie httpOnly: no se agrega ningún header de autorización.
-export function createHttp(baseUrl: string = resolveApiBaseUrl()): AxiosInstance {
-  const instance = axios.create({ baseURL: baseUrl, withCredentials: true, timeout: HTTP_TIMEOUT_MS })
+// En servidor: API_INTERNAL_URL (red interna) si existe; si no, la URL pública.
+export function resolveServerApiBaseUrl(
+  internal: string | undefined = process.env.API_INTERNAL_URL,
+  publicUrl: string | undefined = process.env.NEXT_PUBLIC_API_URL,
+): string {
+  return internal?.trim() ? resolveApiBaseUrl(internal) : resolveApiBaseUrl(publicUrl)
+}
+
+function build(baseURL: string, withCredentials: boolean): AxiosInstance {
+  const instance = axios.create({ baseURL, withCredentials, timeout: HTTP_TIMEOUT_MS })
   instance.interceptors.response.use(undefined, (error: unknown) => Promise.reject(toApiError(error)))
   return instance
 }
+
+// La sesión viaja solo en la cookie httpOnly: no se agrega ningún header de autorización.
+export const createHttp = (baseUrl: string = resolveApiBaseUrl()): AxiosInstance => build(baseUrl, true)
+
+// Llamadas públicas desde el servidor: nunca lleva la cookie de sesión. Los errores pasan por toApiError.
+export const createServerHttp = (baseUrl: string = resolveServerApiBaseUrl()): AxiosInstance => build(baseUrl, false)
 
 let instance: AxiosInstance | null = null
 

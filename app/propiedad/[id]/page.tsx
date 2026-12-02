@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation'
 import { HydrationBoundary, QueryClient, dehydrate } from '@tanstack/react-query'
 import PropertyDetail from '@/components/features/property-detail'
 import { getSources } from '@/lib/api/inventory.api'
-import { SOURCES_KEY, assetKey } from '@/lib/queries/asset-keys'
+import { assetKeys, sourceKeys } from '@/lib/query-keys'
 import { getCachedAsset } from '@/lib/server/get-asset'
 import { buildPropertyJsonLd, serializeJsonLd } from '@/lib/utils/property-jsonld'
 import { buildPropertyMetadata, siteOriginFrom } from '@/lib/utils/property-share'
@@ -31,8 +31,8 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
 
   const queryClient = new QueryClient()
   if (asset) {
-    queryClient.setQueryData(assetKey(id), asset)
-    await queryClient.prefetchQuery({ queryKey: SOURCES_KEY, queryFn: getSources, staleTime: Infinity })
+    queryClient.setQueryData(assetKeys.detail(id), asset)
+    await queryClient.prefetchQuery({ queryKey: sourceKeys.list(), queryFn: () => getSources(), staleTime: Infinity })
   }
   const jsonLd = asset ? serializeJsonLd(buildPropertyJsonLd(asset, `${await currentOrigin()}/propiedad/${encodeURIComponent(id)}`)) : null
 
