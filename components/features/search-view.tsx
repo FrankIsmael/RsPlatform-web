@@ -11,6 +11,7 @@ import { filterAppliesTo } from '@/lib/asset-attributes'
 import {
   SORT_LABELS, TYPE_LABELS, TYPE_PARAMS, buildChips, changeType, normalizeForType, removeFilter, requirementLink, searchStatus, sortAssets, toAssetFilters, toQueryString,
   type FilterKey, type SearchState, type SortKey,
+  corridorControl,
 } from '@/lib/utils/search-filters'
 import { filterSchema, type FilterValues } from '@/lib/utils/forms'
 import { zodResolver } from '@/lib/utils/zod-resolver'
@@ -126,10 +127,17 @@ export default function SearchView({ initial: requested, orden }: { initial: Sea
         {filterAppliesTo('corridor', initial.type) && (
         <label className="block text-sm text-ink">
           Corredor
-          <select {...register('corridor')} className={`${input} mt-1`}>
-            <option value="">Todos</option>
-            {corridors.map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
+          {corridorControl(corridors, initial.corridor) === 'select' ? (
+            <select {...register('corridor')} className={`${input} mt-1`}>
+              <option value="">Todos</option>
+              {corridors.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+          ) : (
+            <>
+              <input {...register('corridor')} placeholder="Escribe la zona, ej. Apodaca" className={`${input} mt-1`} />
+              <span className="mt-1 block text-xs text-ink/70">Aún no hay zonas en el inventario; escribe la que buscas.</span>
+            </>
+          )}
         </label>
         )}
         <label className="block text-sm text-ink">
