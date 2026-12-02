@@ -78,15 +78,14 @@ test('matching: operación desconocida queda por confirmar; una distinta no cump
   }])[0]
   const keys = (items) => items.map((c) => c.key)
   assert.deepEqual(keys(matchFor(null).unknown), ['OPERATION', 'BUDGET'])
-  assert.equal(matchFor('BTS'), undefined)
-  assert.equal(matchFor('RENT', 'BTS'), undefined)
+  assert.deepEqual(keys(matchFor('BTS').unmet), ['OPERATION'])
   assert.deepEqual(keys(matchFor('SUBLEASE', null).unknown), ['OPERATION', 'BUDGET'])
   assert.ok(keys(matchFor(null, 'SALE').confirmed).includes('OPERATION'))
 })
 
 test('matching: el presupuesto no se compara con el precio de otra operación', () => {
   const req = { id: 'r', type: null, operation: 'SALE', zone: null, minAreaM2: null, maxAreaM2: null, budget: 500, essentials: [] }
-  for (const operations of [[null], ['RENT', null]]) {
+  for (const operations of [['RENT'], [null], ['RENT', null]]) {
     const [match] = matchRequirement({ ...req, type: 'LAND' }, [{
       id: 'a', type: 'LAND', zone: '', corridor: '', areaM2: null, attributes: [],
       listings: operations.map((operation, i) => ({ id: `l${i}`, operation, price: 100 })),
@@ -95,18 +94,6 @@ test('matching: el presupuesto no se compara con el precio de otra operación', 
     assert.ok(!match.confirmed.some((c) => c.key === 'BUDGET'), String(operations))
     assert.equal(match.listingId, null)
   }
-})
-
-test('matching: con operación y presupuesto, sólo publicaciones de otra operación conocida no coinciden', () => {
-  const req = { id: 'r', type: null, operation: 'SALE', zone: null, minAreaM2: null, maxAreaM2: null, budget: 500, essentials: [] }
-  const asset = (operations) => ({
-    id: 'a', type: 'LAND', zone: '', corridor: '', areaM2: null, attributes: [],
-    listings: operations.map((operation, i) => ({ id: `l${i}`, operation, price: 100, currency: 'MXN' })),
-  })
-  assert.deepEqual(matchRequirement(req, [asset(['RENT'])]), [])
-  assert.deepEqual(matchRequirement(req, [asset(['RENT', 'SUBLEASE'])]), [])
-  const [unknown] = matchRequirement(req, [asset([null])])
-  assert.deepEqual(unknown.unknown.map((c) => c.key), ['OPERATION', 'BUDGET'])
 })
 
 test('matching: el presupuesto usa la publicación requerida; sin operación, la primera', () => {

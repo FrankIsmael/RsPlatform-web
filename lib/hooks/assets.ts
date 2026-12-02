@@ -3,9 +3,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { getAsset, getAssets, getSources } from '../api/inventory.api.ts'
 import type { AssetFilters } from '../api/types.ts'
+import { assetKeys } from './asset-keys.ts'
 
 export const useAssets = (filters: AssetFilters) =>
-  useQuery({ queryKey: ['assets', filters], queryFn: () => getAssets(filters) })
+  useQuery({ queryKey: assetKeys.list(filters), queryFn: () => getAssets(filters) })
 
 export const useAsset = (id: string) =>
   useQuery({ queryKey: ['asset', id], queryFn: () => getAsset(id) })
