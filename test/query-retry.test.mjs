@@ -29,3 +29,9 @@ test('el límite entre 4xx y 5xx: 499 no se reintenta, 500 sí', () => {
   assert.equal(shouldRetryQuery(0, new ApiError(499, 'cliente')), false)
   assert.equal(shouldRetryQuery(0, new ApiError(500, 'falla')), true)
 })
+
+test('un error crudo de red (no ApiError) también se reintenta una vez', () => {
+  const err = Object.assign(new Error('Network Error'), { isAxiosError: true, request: {} })
+  assert.equal(shouldRetryQuery(0, err), true)
+  assert.equal(shouldRetryQuery(1, err), false)
+})

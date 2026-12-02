@@ -2,11 +2,12 @@ import type { Metadata } from 'next'
 import { headers } from 'next/headers'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { HydrationBoundary, QueryClient, dehydrate } from '@tanstack/react-query'
+import { HydrationBoundary, dehydrate } from '@tanstack/react-query'
 import PropertyDetail from '@/components/features/property-detail'
 import { getSources } from '@/lib/api/inventory.api'
 import { assetKeys, sourceKeys } from '@/lib/query-keys'
 import { getCachedAsset } from '@/lib/server/get-asset'
+import { makeServerQueryClient } from '@/lib/query-client'
 import { buildPropertyJsonLd, serializeJsonLd } from '@/lib/utils/property-jsonld'
 import { buildPropertyMetadata, siteOriginFrom } from '@/lib/utils/property-share'
 
@@ -29,7 +30,7 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
   const asset = await getCachedAsset(id).catch(() => undefined)
   if (asset === null) notFound()
 
-  const queryClient = new QueryClient()
+  const queryClient = makeServerQueryClient()
   if (asset) {
     queryClient.setQueryData(assetKeys.detail(id), asset)
     await queryClient.prefetchQuery({ queryKey: sourceKeys.list(), queryFn: () => getSources(), staleTime: Infinity })
