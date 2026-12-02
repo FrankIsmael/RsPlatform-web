@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+. "$(dirname "$0")/lib.sh"
+
+if git diff --cached --name-only | only_docs; then
+  echo 'pre-commit: solo docs, sin checks'
+  exit 0
+fi
+
+# Sin tsc suelto: .next/dev/types guarda rutas viejas del dev server y da falsos errores.
+# next build (pre-push) hace el typecheck, igual que el CI.
+step 'lint' pnpm -s lint

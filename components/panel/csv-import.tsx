@@ -92,33 +92,52 @@ export default function CsvImport() {
       </p>
       <p className="mt-1 text-sm text-slate">Primero ves la vista previa; nada se importa hasta que confirmas. Las propiedades residenciales se descartan.</p>
 
-      <div className="mt-3 space-y-3 rounded-xl border border-ink/10 bg-paper p-4">
-        <button
-          type="button"
-          onClick={onDownloadTemplate}
-          disabled={template.isPending}
-          className="rounded-md border border-forest px-4 py-2 text-sm font-semibold text-forest hover:bg-forest/5 disabled:opacity-50"
-        >
-          {template.isPending ? 'Preparando plantilla…' : 'Descargar plantilla CSV'}
-        </button>
-        {template.isError && <p role="alert" className="text-sm text-red-800">{template.error.message}</p>}
+      <div className="mt-4 overflow-hidden rounded-2xl border border-ink/10 bg-paper">
+        <div className="flex flex-col gap-3 border-b border-ink/10 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-sm font-semibold text-ink">1. Descarga la plantilla</p>
+            <p className="text-sm text-slate">Trae todas las columnas en el orden correcto.</p>
+          </div>
+          <button
+            type="button"
+            onClick={onDownloadTemplate}
+            disabled={template.isPending}
+            className="inline-flex items-center justify-center rounded-md border border-forest px-4 py-2 text-sm font-semibold text-forest hover:bg-forest/5 disabled:opacity-50"
+          >
+            {template.isPending ? 'Preparando plantilla…' : 'Descargar plantilla CSV'}
+          </button>
+        </div>
+        {template.isError && <p role="alert" className="px-4 pt-3 text-sm text-red-800">{template.error.message}</p>}
 
-        <label className="block text-sm text-ink">
-          Archivo .csv o .xlsx (máximo 5 MB)
-          <input
-            type="file"
-            accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            aria-invalid={!!fileError}
-            onChange={(e) => onPickFile(e.target.files?.[0])}
-            className="mt-1 block w-full text-sm text-ink"
-          />
-        </label>
-        {fileError && <p role="alert" className="text-sm text-red-800">{fileError}</p>}
-        {file && !fileError && <p className="text-sm text-slate">Archivo: {displayFileName(file.name)}</p>}
-        <button type="button" onClick={onPreviewFile} disabled={!file || preview.isPending} className="rounded-md bg-forest px-4 py-2.5 font-semibold text-paper hover:bg-forest-deep disabled:opacity-50">
-          {preview.isPending ? 'Revisando…' : 'Ver vista previa'}
-        </button>
-        {preview.isError && <p role="alert" className="text-sm text-red-800">{preview.error.message}</p>}
+        <div className="space-y-4 p-4">
+          <p className="text-sm font-semibold text-ink">2. Sube tu archivo</p>
+
+          <label className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-forest/40 bg-forest/5 p-6 text-center transition-colors hover:border-forest hover:bg-forest/10 focus-within:ring-2 focus-within:ring-forest focus-within:ring-offset-2">
+            <span className="font-semibold text-forest">
+              {file && !fileError ? 'Cambiar archivo' : 'Elegir archivo .csv o .xlsx'}
+            </span>
+            <span className="text-xs text-slate">Máximo 5 MB</span>
+            <input
+              type="file"
+              accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              aria-invalid={!!fileError}
+              onChange={(e) => onPickFile(e.target.files?.[0])}
+              className="sr-only"
+            />
+          </label>
+          {fileError && <p role="alert" className="text-sm text-red-800">{fileError}</p>}
+          {file && !fileError && (
+            <p className="rounded-md bg-sand/30 px-3 py-2 text-sm text-ink">Archivo: <strong>{displayFileName(file.name)}</strong></p>
+          )}
+        </div>
+
+        <div className="space-y-3 border-t border-ink/10 p-4">
+          <p className="text-sm font-semibold text-ink">3. Revisa antes de importar</p>
+          <button type="button" onClick={onPreviewFile} disabled={!file || preview.isPending} className="w-full rounded-md bg-forest px-4 py-3 font-semibold text-paper hover:bg-forest-deep disabled:opacity-50 sm:w-auto">
+            {preview.isPending ? 'Revisando…' : 'Ver vista previa'}
+          </button>
+          {preview.isError && <p role="alert" className="text-sm text-red-800">{preview.error.message}</p>}
+        </div>
       </div>
 
       {data && (
@@ -195,7 +214,7 @@ export default function CsvImport() {
               type="button"
               disabled={!confirmReady}
               onClick={confirmFile}
-              className="rounded-md bg-forest px-4 py-2.5 font-semibold text-paper hover:bg-forest-deep disabled:opacity-50"
+              className="w-full rounded-md bg-forest px-4 py-3 font-semibold text-paper hover:bg-forest-deep disabled:opacity-50 sm:w-auto"
             >
               {commit.isPending ? 'Importando…' : `Confirmar importación de ${data.validCount} ${data.validCount === 1 ? 'fila válida' : 'filas válidas'}`}
             </button>

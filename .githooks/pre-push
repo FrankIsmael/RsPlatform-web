@@ -1,0 +1,22 @@
+#!/bin/sh
+set -eu
+. "$(dirname "$0")/lib.sh"
+
+files=$(pushed_files)
+if [ -z "$files" ] || printf '%s\n' "$files" | only_docs; then
+  echo 'pre-push: solo docs o nada que subir, sin checks'
+  exit 0
+fi
+
+step 'tests' pnpm -s test
+step 'build' pnpm -s build
+
+# Reemplaza el job types-drift del CI: compara contra el API local si está corriendo.
+api=${OPENAPI_URL:-http://localhost:3001/api-json}
+if curl -sf -o /dev/null --max-time 3 "$api"; then
+  tmp=$(mktemp)
+  trap 'rm -f "$tmp"' EXIT
+  step 'tipos al día con el OpenAPI' sh -c 'pnpm exec openapi-typescript "$1" -o "$2" >/dev/null && cmp -s "$2" types/api.d.ts' _ "$api" "$tmp"
+else
+  echo "⚠ tipos NO verificados: el API no responde en $api (levántalo y corre pnpm gen:types)" >&2
+fi

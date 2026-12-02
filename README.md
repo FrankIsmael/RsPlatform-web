@@ -28,7 +28,7 @@ pnpm run gen:types                       # usa OPENAPI_URL (por defecto http://l
 OPENAPI_URL=./openapi.json pnpm run gen:types   # también acepta una ruta de archivo
 ```
 
-Necesita el API corriendo en local (o un `openapi.json`). En CI, el job `types-drift` baja el `openapi.json` que publica el CI del API en el release `openapi-latest` (secret `API_REPO_TOKEN`, PAT de lectura sobre RsPlatform-api), regenera los tipos y falla si `git diff --exit-code types/` no queda limpio. Si falla: corre `pnpm run gen:types` y sube el cambio.
+Necesita el API corriendo en local (o un `openapi.json`). El hook pre-push (`.githooks/pre-push`) compara `types/api.d.ts` con el OpenAPI del API local si responde en `localhost:3001`; si no responde, avisa «tipos NO verificados» y sigue. Si falla: corre `pnpm run gen:types` y sube el cambio.
 
 ## Sesión: cookie `access_token` y `COOKIE_DOMAIN`
 

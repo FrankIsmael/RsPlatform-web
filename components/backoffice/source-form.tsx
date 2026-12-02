@@ -7,7 +7,8 @@ import { ApiError } from '@/lib/api/http'
 import { backofficeErrorMessage } from '@/lib/utils/backoffice-labels'
 import {
   canAssignOwner, EMPTY_SOURCE_FORM, OWNER_ADMIN_ONLY_MESSAGE, SOURCE_CHANNEL_LABELS, SOURCE_CHANNELS,
-  SOURCE_FIELD_BY_API_NAME, sourceSchema, toSourcePayload, type SourceFormValues,
+  SOURCE_FIELD_BY_API_NAME, SUGGESTABLE_FIELDS, sourceSchema, sourceSuggestions, termsToCopy, toSourcePayload,
+  type SourceFormValues, type SuggestableField,
 } from '@/lib/utils/source-form'
 import { zodResolver } from '@/lib/utils/zod-resolver'
 import type { SourceQueueItem, UserRole, UserSearchResult } from '@/lib/api/types'
@@ -38,7 +39,7 @@ export default function SourceForm({ sources, role }: Props) {
   const [open, setOpen] = useState(false)
   const [owner, setOwner] = useState<UserSearchResult | null>(null)
   const create = useCreateSource()
-  const { register, handleSubmit, reset, setError, formState: { errors } } = useForm<SourceFormValues>({
+  const { register, handleSubmit, reset, getValues, setError, formState: { errors } } = useForm<SourceFormValues>({
     resolver: zodResolver(sourceSchema),
     defaultValues: EMPTY_SOURCE_FORM,
   })
@@ -59,6 +60,14 @@ export default function SourceForm({ sources, role }: Props) {
       },
     })
   }
+
+  // Reemplaza solo los términos: nombre, canal, dueño, contacto y notas se conservan.
+  const copyFromSource = (sourceId: string) => {
+    const source = sources?.find((s) => s.id === sourceId)
+    if (source) reset({ ...getValues(), ...termsToCopy(source) })
+  }
+
+  const isSuggestable = (name: string): name is SuggestableField => (SUGGESTABLE_FIELDS as readonly string[]).includes(name)
 
   const fieldError = (name: keyof SourceFormValues) =>
     errors[name] && <span id={`fuente-${name}-error`} role="alert" className="mt-1 block text-sm text-red-800">{errors[name]?.message}</span>
@@ -87,6 +96,16 @@ export default function SourceForm({ sources, role }: Props) {
       ) : (
         <form onSubmit={handleSubmit(submit)} noValidate aria-label="Registrar fuente" className="space-y-3 rounded-xl border border-ink/15 bg-paper p-4">
           <p className="text-sm text-slate">La fuente nace en revisión: nada se publica hasta aprobarla. Deja vacío lo que no sepas.</p>
+          {sources && sources.length > 0 && (
+            <label className="block text-sm text-ink">
+              Copiar términos de una fuente existente
+              <select value="" onChange={(e) => copyFromSource(e.target.value)} className={INPUT}>
+                <option value="">Elige una fuente</option>
+                {sources.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+              </select>
+              <span className="mt-1 block text-sm text-slate">Reemplaza los términos de abajo. Nombre, canal, dueño, contacto y notas no cambian.</span>
+            </label>
+          )}
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block text-sm text-ink">
               Nombre
@@ -106,7 +125,12 @@ export default function SourceForm({ sources, role }: Props) {
                 {label}
                 {multiline
                   ? <textarea {...fieldProps(name)} rows={2} className={INPUT} />
-                  : <input {...fieldProps(name)} type={name === 'termsUrl' ? 'url' : 'text'} className={INPUT} />}
+                  : <input {...fieldProps(name)} type={name === 'termsUrl' ? 'url' : 'text'} list={isSuggestable(name) ? `fuente-sugerencias-${name}` : undefined} className={INPUT} />}
+                {isSuggestable(name) && (
+                  <datalist id={`fuente-sugerencias-${name}`}>
+                    {sourceSuggestions(sources ?? [], name).map((v) => <option key={v} value={v} />)}
+                  </datalist>
+                )}
                 {fieldError(name)}
               </label>
             ))}
