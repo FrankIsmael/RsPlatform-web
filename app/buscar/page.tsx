@@ -1,7 +1,11 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { HydrationBoundary, QueryClient, dehydrate } from '@tanstack/react-query'
 import SearchView from '@/components/features/search-view'
-import { parseSearchParams, parseSort } from '@/lib/utils/search-filters'
+import { getAssets } from '@/lib/api/inventory.api'
+import { serverHttp } from '@/lib/api/http-server'
+import { assetKeys } from '@/lib/query-keys'
+import { filtersFromState, parseSearchParams, parseSort } from '@/lib/utils/search-filters'
 
 export const metadata: Metadata = { title: 'Buscar propiedades' }
 
@@ -9,6 +13,10 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const params = await searchParams
   const initial = parseSearchParams(params)
   const orden = parseSort(params.orden)
+  // Los resultados llegan ya en el HTML; si el API falla, el cliente reintenta con su estado de error.
+  const filters = filtersFromState(initial)
+  const queryClient = new QueryClient()
+  await queryClient.prefetchQuery({ queryKey: assetKeys.list(filters), queryFn: () => getAssets(filters, serverHttp()) })
   return (
     <>
       <header className="border-b border-ink/10 bg-ivory">
@@ -17,7 +25,9 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
         </div>
       </header>
       <main id="contenido" className="flex-1">
-        <SearchView initial={initial} orden={orden} />
+        <HydrationBoundary state={dehydrate(queryClient)}>
+          <SearchView initial={initial} orden={orden} />
+        </HydrationBoundary>
       </main>
     </>
   )

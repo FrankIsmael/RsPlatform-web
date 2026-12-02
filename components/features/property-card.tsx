@@ -7,7 +7,8 @@ interface Props {
   asset: Asset
   sources: Source[]
   position: number
-  onOpen: (asset: Asset, position: number) => void
+  // Sin onOpen la tarjeta se renderiza en servidor (portada), sin manejadores de evento.
+  onOpen?: (asset: Asset, position: number) => void
 }
 
 export default function PropertyCard({ asset, sources, position, onOpen }: Props) {
@@ -17,7 +18,7 @@ export default function PropertyCard({ asset, sources, position, onOpen }: Props
     <li>
       <Link
         href={`/propiedad/${asset.id}`}
-        onClick={() => onOpen(asset, position)}
+        onClick={onOpen ? () => onOpen(asset, position) : undefined}
         className="block rounded-xl border border-ink/15 bg-paper p-4 transition-colors hover:border-forest/60"
       >
         <p className="text-sm text-slate">

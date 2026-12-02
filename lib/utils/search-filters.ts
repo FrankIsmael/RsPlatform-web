@@ -167,6 +167,9 @@ export function toAssetFilters(state: SearchState): AssetFilters {
   return { ...state }
 }
 
+// Los filtros que realmente se consultan para una URL: el servidor (prefetch) y el cliente deben coincidir.
+export const filtersFromState = (state: SearchState): AssetFilters => toAssetFilters(normalizeForType(state).state)
+
 const m2 = (n: number) => `${n.toLocaleString('es-MX')} m²`
 
 export function buildChips(state: SearchState): FilterChip[] {
