@@ -1,4 +1,5 @@
-import type { AssetFilters, AssetType, Operation } from '../api/types.ts'
+import type { Asset, AssetFilters, AssetType, Operation } from '../api/types.ts'
+import { primaryListing } from './listing-format.ts'
 
 export interface SearchState {
   type?: AssetType
@@ -88,7 +89,7 @@ export function parseSearchParams(params: RawParams): SearchState {
   return state
 }
 
-export function toQueryString(state: SearchState): string {
+export function toQueryString(state: SearchState, orden: SortKey = DEFAULT_SORT): string {
   const p = new URLSearchParams()
   const type = keyOf(TYPE_PARAMS, state.type)
   const operation = keyOf(OPERATION_PARAMS, state.operation)
@@ -98,7 +99,67 @@ export function toQueryString(state: SearchState): string {
   if (state.corridor) p.set('corredor', state.corridor)
   if (state.minAreaM2 !== undefined) p.set('m2', String(state.minAreaM2))
   if (state.maxAreaM2 !== undefined) p.set('m2max', String(state.maxAreaM2))
+  if (orden !== DEFAULT_SORT) p.set('orden', orden)
   return p.toString()
+}
+
+export type SortKey = 'relevancia' | 'precio' | 'superficie' | 'actualizacion'
+export const DEFAULT_SORT: SortKey = 'relevancia'
+
+export const SORT_LABELS: Record<SortKey, string> = {
+  relevancia: 'Relevancia',
+  precio: 'Precio: de menor a mayor',
+  superficie: 'Superficie: de mayor a menor',
+  actualizacion: 'Más recientes primero',
+}
+
+// Un `orden` desconocido o repetido en la URL cae a relevancia.
+export function parseSort(raw: string | string[] | undefined): SortKey {
+  if (typeof raw !== 'string') return DEFAULT_SORT
+  const key = raw.trim().toLowerCase()
+  return Object.hasOwn(SORT_LABELS, key) ? (key as SortKey) : DEFAULT_SORT
+}
+
+// Valor por el que se ordena; null = dato faltante (va al final, nunca como 0).
+function sortValue(asset: Asset, orden: SortKey): number | null {
+  if (orden === 'superficie') return asset.areaM2
+  const listing = primaryListing(asset)
+  if (!listing) return null
+  if (orden === 'precio') return listing.price
+  const t = Date.parse(listing.updatedAt)
+  return Number.isNaN(t) ? null : t
+}
+
+// relevancia conserva el orden del API; los empates conservan el orden de entrada.
+export function sortAssets(assets: Asset[], orden: SortKey): Asset[] {
+  if (orden === DEFAULT_SORT) return [...assets]
+  const dir = orden === 'precio' ? 1 : -1
+  return assets
+    .map((asset, index) => ({ asset, index, value: sortValue(asset, orden) }))
+    .sort((a, b) => {
+      if (a.value === null || b.value === null) {
+        if (a.value === b.value) return a.index - b.index
+        return a.value === null ? 1 : -1
+      }
+      return (a.value - b.value) * dir || a.index - b.index
+    })
+    .map((x) => x.asset)
+}
+
+// Liga a /requerimiento con lo que la persona ya buscó (valores codificados por URLSearchParams).
+export function requirementLink(state: SearchState): string {
+  const { type, operation, zone, minAreaM2, maxAreaM2 } = state
+  const qs = toQueryString({ type, operation, zone, minAreaM2, maxAreaM2 })
+  return qs ? `/requerimiento?${qs}` : '/requerimiento'
+}
+
+export type SearchStatus = 'cargando' | 'error' | 'vacio' | 'resultados'
+
+// Sin datos y sin error es «cargando» (primer render): el vacío sólo existe con una respuesta.
+export function searchStatus(q: { isError: boolean; data: unknown[] | undefined }): SearchStatus {
+  if (q.isError) return 'error'
+  if (q.data === undefined) return 'cargando'
+  return q.data.length === 0 ? 'vacio' : 'resultados'
 }
 
 export function toAssetFilters(state: SearchState): AssetFilters {
