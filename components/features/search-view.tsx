@@ -64,7 +64,7 @@ export default function SearchView({ initial: requested, orden }: { initial: Sea
   const status = searchStatus({ isError, data })
   const assets = useMemo(() => (data ? sortAssets(data, orden) : undefined), [data, orden])
   const { data: sources = [] } = useSources()
-  const { data: corridors = [] } = useCorridors()
+  const { data: corridors = [], isLoading: loadingCorridors } = useCorridors()
   const chips = buildChips(initial)
 
   const { register, handleSubmit, reset, formState: { errors } } = useForm<FilterValues>({
@@ -127,7 +127,11 @@ export default function SearchView({ initial: requested, orden }: { initial: Sea
         {filterAppliesTo('corridor', initial.type) && (
         <label className="block text-sm text-ink">
           Corredor
-          {corridorControl(corridors, initial.corridor) === 'select' ? (
+          {loadingCorridors ? (
+            <select {...register('corridor')} disabled className={`${input} mt-1`}>
+              <option value="">Cargando zonas…</option>
+            </select>
+          ) : corridorControl(corridors, initial.corridor) === 'select' ? (
             <select {...register('corridor')} className={`${input} mt-1`}>
               <option value="">Todos</option>
               {corridors.map((c) => <option key={c} value={c}>{c}</option>)}
@@ -135,7 +139,7 @@ export default function SearchView({ initial: requested, orden }: { initial: Sea
           ) : (
             <>
               <input {...register('corridor')} placeholder="Escribe la zona, ej. Apodaca" className={`${input} mt-1`} />
-              <span className="mt-1 block text-xs text-ink/70">Aún no hay zonas en el inventario; escribe la que buscas.</span>
+              <span className="mt-1 block text-xs text-ink/70">Escribe la zona que buscas.</span>
             </>
           )}
         </label>

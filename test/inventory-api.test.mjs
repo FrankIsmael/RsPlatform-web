@@ -161,3 +161,8 @@ test('sin corredores en el inventario getCorridors da [] y el filtro usa texto l
   assert.equal(corridorControl(zones), 'text')
   assert.equal(corridorControl(['Apodaca']), 'select')
 })
+
+test('si la zona aplicada no está en el inventario el filtro usa texto libre para no ocultarla', () => {
+  assert.equal(corridorControl(['Apodaca'], 'Lerma'), 'text')
+  assert.equal(corridorControl(['Apodaca'], 'Apodaca'), 'select')
+})
