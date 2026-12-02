@@ -6,15 +6,14 @@ import {
 } from '../api/saved-searches-remote.ts'
 import { ApiError } from '../api/http.ts'
 import type { SavedSearchInput } from '../api/types.ts'
-
-export const SAVED_SEARCHES_KEY = ['saved-searches'] as const
+import { savedSearchKeys } from '../query-keys.ts'
 
 export const useSavedSearches = (enabled = true) =>
-  useQuery({ queryKey: SAVED_SEARCHES_KEY, queryFn: () => listRemoteSavedSearches(), enabled })
+  useQuery({ queryKey: savedSearchKeys.all, queryFn: () => listRemoteSavedSearches(), enabled })
 
 function useSavedMutation<V>(fn: (v: V) => Promise<unknown>) {
   const qc = useQueryClient()
-  return useMutation({ mutationFn: fn, onSettled: () => qc.invalidateQueries({ queryKey: SAVED_SEARCHES_KEY }) })
+  return useMutation({ mutationFn: fn, onSettled: () => qc.invalidateQueries({ queryKey: savedSearchKeys.all }) })
 }
 
 export const useCreateSavedSearch = () => useSavedMutation((input: SavedSearchInput) => createRemoteSavedSearch(input))

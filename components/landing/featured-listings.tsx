@@ -1,4 +1,5 @@
 import { getAssets } from '@/lib/api/inventory.api'
+import { serverHttp } from '@/lib/api/http-server'
 import type { Asset } from '@/lib/api/types'
 import PropertyCard from '@/components/features/property-card'
 import { sortAssets } from '@/lib/utils/search-filters'
@@ -7,7 +8,7 @@ const LIMIT = 6
 
 async function recentAssets(): Promise<Asset[] | null> {
   try {
-    return sortAssets(await getAssets(), 'actualizacion').slice(0, LIMIT)
+    return sortAssets(await getAssets({}, serverHttp()), 'actualizacion').slice(0, LIMIT)
   } catch {
     return null
   }

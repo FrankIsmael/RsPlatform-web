@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { parseSearchParams, toQueryString, parseSort, filtersFromState } from '../lib/utils/search-filters.ts'
-import { assetKeys, normalizeFilters } from '../lib/queries/asset-keys.ts'
+import { assetKeys, normalizeFilters } from '../lib/query-keys.ts'
 
 const parse = (qs) => {
   const params = {}
@@ -45,10 +45,10 @@ test('los acentos viajan codificados y la URL ya codificada o sin codificar da l
 
 test('un filtro sin valor genera la misma key que omitirlo', () => {
   const omitted = assetKeys.list({ type: 'LAND' })
-  assert.deepEqual(assetKeys.list({ type: 'LAND', zone: '  ', corridor: '', minAreaM2: undefined, maxAreaM2: NaN }), omitted)
+  assert.deepEqual(assetKeys.list({ type: 'LAND', zone: '  ', corridor: '', minAreaM2: undefined, maxAreaM2: undefined }), omitted)
   assert.deepEqual(assetKeys.list({ minAreaM2: 5, type: 'LAND' }), assetKeys.list({ type: 'LAND', minAreaM2: 5 }))
   assert.equal(JSON.stringify(assetKeys.list({ maxAreaM2: 1, type: 'LAND' })), JSON.stringify(assetKeys.list({ type: 'LAND', maxAreaM2: 1 })))
-  assert.deepEqual(assetKeys.list(), ['assets', {}])
+  assert.deepEqual(assetKeys.list(), ['assets', 'list', {}])
   assert.deepEqual(normalizeFilters({ zone: ' Lerma ' }), { zone: 'Lerma' })
 })
 

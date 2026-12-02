@@ -5,6 +5,7 @@ import { useQueries } from '@tanstack/react-query'
 import { getAsset } from '../api/inventory.api.ts'
 import { track } from '../analytics.ts'
 import { createShortlistStore, resolveShare, type AddResult, type Shortlist, type SharedShortlist } from '../shortlist/shortlist.ts'
+import { assetKeys } from '../query-keys.ts'
 
 const CHANGE_EVENT = 'rsp-shortlist-change'
 const SERVER_SNAPSHOT = ''
@@ -54,7 +55,7 @@ export function useSharedShortlist(token: string): SharedShortlist | null {
 
 export function useShortlistAssets(assetIds: string[]) {
   const results = useQueries({
-    queries: assetIds.map((id) => ({ queryKey: ['asset', id], queryFn: () => getAsset(id) })),
+    queries: assetIds.map((id) => ({ queryKey: assetKeys.detail(id), queryFn: () => getAsset(id) })),
   })
   return {
     isLoading: results.some((r) => r.isLoading),
