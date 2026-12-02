@@ -3,15 +3,16 @@
 import { useQuery } from '@tanstack/react-query'
 import { getAsset, getAssets, getSources } from '../api/inventory.api.ts'
 import type { AssetFilters } from '../api/types.ts'
+import { SOURCES_KEY, assetKey } from '../queries/asset-keys.ts'
 
 export const useAssets = (filters: AssetFilters) =>
   useQuery({ queryKey: ['assets', filters], queryFn: () => getAssets(filters) })
 
 export const useAsset = (id: string) =>
-  useQuery({ queryKey: ['asset', id], queryFn: () => getAsset(id) })
+  useQuery({ queryKey: assetKey(id), queryFn: () => getAsset(id) })
 
 export const useSources = () =>
-  useQuery({ queryKey: ['sources'], queryFn: getSources, staleTime: Infinity })
+  useQuery({ queryKey: SOURCES_KEY, queryFn: getSources, staleTime: Infinity })
 
 // Los corredores disponibles salen del inventario completo, no de la búsqueda filtrada.
 export const useCorridors = () =>

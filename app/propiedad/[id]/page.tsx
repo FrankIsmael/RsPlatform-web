@@ -2,21 +2,40 @@ import type { Metadata } from 'next'
 import { headers } from 'next/headers'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { HydrationBoundary, QueryClient, dehydrate } from '@tanstack/react-query'
 import PropertyDetail from '@/components/features/property-detail'
-import { getAsset } from '@/lib/api/inventory.api'
+import { getSources } from '@/lib/api/inventory.api'
+import { SOURCES_KEY, assetKey } from '@/lib/queries/asset-keys'
+import { getCachedAsset } from '@/lib/server/get-asset'
+import { buildPropertyJsonLd, serializeJsonLd } from '@/lib/utils/property-jsonld'
 import { buildPropertyMetadata, siteOriginFrom } from '@/lib/utils/property-share'
+
+async function currentOrigin() {
+  const requestHeaders = await headers()
+  return siteOriginFrom(requestHeaders.get('host'), requestHeaders.get('x-forwarded-proto'))
+}
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params
-  const asset = await getAsset(id).catch(() => undefined)
+  const asset = await getCachedAsset(id).catch(() => undefined)
   if (asset === null) notFound()
   if (!asset) return { title: 'Propiedad' }
-  const requestHeaders = await headers()
-  return buildPropertyMetadata(asset, siteOriginFrom(requestHeaders.get('host'), requestHeaders.get('x-forwarded-proto')))
+  return buildPropertyMetadata(asset, await currentOrigin())
 }
 
 export default async function PropertyPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
+  // Si el API falla no se hidrata nada: el cliente reintenta y muestra su propio estado de error.
+  const asset = await getCachedAsset(id).catch(() => undefined)
+  if (asset === null) notFound()
+
+  const queryClient = new QueryClient()
+  if (asset) {
+    queryClient.setQueryData(assetKey(id), asset)
+    await queryClient.prefetchQuery({ queryKey: SOURCES_KEY, queryFn: getSources, staleTime: Infinity })
+  }
+  const jsonLd = asset ? serializeJsonLd(buildPropertyJsonLd(asset, `${await currentOrigin()}/propiedad/${encodeURIComponent(id)}`)) : null
+
   return (
     <>
       <header className="border-b border-ink/10 bg-ivory">
@@ -25,7 +44,10 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
         </div>
       </header>
       <main id="contenido" className="flex-1">
-        <PropertyDetail id={id} />
+        {jsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />}
+        <HydrationBoundary state={dehydrate(queryClient)}>
+          <PropertyDetail id={id} />
+        </HydrationBoundary>
       </main>
     </>
   )
