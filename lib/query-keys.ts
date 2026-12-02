@@ -64,6 +64,10 @@ export const backofficeKeys = {
   ops: (queue: string) => [...backofficeKeys.all, 'ops', queue] as const,
 }
 
+export const savedSearchKeys = {
+  all: ['saved-searches'] as const,
+}
+
 export const userKeys = {
   all: ['users'] as const,
   searches: () => [...userKeys.all, 'search'] as const,
