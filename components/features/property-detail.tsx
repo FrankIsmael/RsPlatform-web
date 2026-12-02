@@ -14,6 +14,7 @@ import { buildWhatsappShareUrl, describeProperty } from '@/lib/utils/property-sh
 import AvailabilityBadge from './availability-badge'
 import ContactForm from './contact-form'
 import ReportErrorForm from './report-error-form'
+import ShortlistButton from './shortlist-button'
 
 export default function PropertyDetail({ id }: { id: string }) {
   const { data: asset, isLoading, isError, refetch } = useAsset(id)
@@ -59,6 +60,7 @@ export default function PropertyDetail({ id }: { id: string }) {
         <p className="mt-3 italic text-slate">Sin publicaciones</p>
       )}
       <p className="mt-2 text-ink">{asset.zone} · {asset.corridor}</p>
+      <div className="mt-3"><ShortlistButton assetId={asset.id} /></div>
       {main && (
         <div className="mt-3">
           <AvailabilityBadge status={main.status} />
