@@ -1,14 +1,15 @@
 'use client'
 
 import { useEffect, useMemo, useRef } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { useAssets, useCorridors, useSources } from '@/lib/hooks/assets'
 import { track } from '@/lib/analytics'
 import type { Asset } from '@/lib/api/types'
 import {
-  buildChips, removeFilter, toAssetFilters, toQueryString,
-  type FilterKey, type SearchState,
+  SORT_LABELS, buildChips, removeFilter, requirementLink, searchStatus, sortAssets, toAssetFilters, toQueryString,
+  type FilterKey, type SearchState, type SortKey,
 } from '@/lib/utils/search-filters'
 import { filterSchema, type FilterValues } from '@/lib/utils/forms'
 import { zodResolver } from '@/lib/utils/zod-resolver'
@@ -51,10 +52,12 @@ function ZoneMap({ assets }: { assets: Asset[] }) {
   )
 }
 
-export default function SearchView({ initial }: { initial: SearchState }) {
+export default function SearchView({ initial, orden }: { initial: SearchState; orden: SortKey }) {
   const router = useRouter()
   const filters = useMemo(() => toAssetFilters(initial), [initial])
-  const { data: assets, isLoading, isError, refetch } = useAssets(filters)
+  const { data, isError, refetch } = useAssets(filters)
+  const status = searchStatus({ isError, data })
+  const assets = useMemo(() => (data ? sortAssets(data, orden) : undefined), [data, orden])
   const { data: sources = [] } = useSources()
   const { data: corridors = [] } = useCorridors()
   const chips = buildChips(initial)
@@ -65,8 +68,8 @@ export default function SearchView({ initial }: { initial: SearchState }) {
   })
   useEffect(() => reset(formDefaults(initial)), [initial, reset])
 
-  const go = (state: SearchState) => {
-    const qs = toQueryString(state)
+  const go = (state: SearchState, nextOrden: SortKey = orden) => {
+    const qs = toQueryString(state, nextOrden)
     router.replace(qs ? `/buscar?${qs}` : '/buscar')
   }
 
@@ -127,6 +130,19 @@ export default function SearchView({ initial }: { initial: SearchState }) {
         </button>
       </form>
 
+      <div className="mt-4">
+        <label className="block text-sm text-ink sm:inline-block">
+          Ordenar por
+          <select
+            value={orden}
+            onChange={(e) => go(initial, e.target.value as SortKey)}
+            className={`${input} mt-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest sm:ml-2 sm:mt-0 sm:w-auto`}
+          >
+            {(Object.keys(SORT_LABELS) as SortKey[]).map((k) => <option key={k} value={k}>{SORT_LABELS[k]}</option>)}
+          </select>
+        </label>
+      </div>
+
       {chips.length > 0 && (
         <ul className="mt-4 flex flex-wrap gap-2" aria-label="Filtros activos">
           {chips.map((chip) => (
@@ -146,8 +162,8 @@ export default function SearchView({ initial }: { initial: SearchState }) {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_20rem]">
         <section aria-label="Resultados">
-          {isLoading && <Skeleton />}
-          {isError && (
+          {status === 'cargando' && <Skeleton />}
+          {status === 'error' && (
             <div role="alert" className="rounded-xl border border-red-800/40 bg-paper p-4 text-ink">
               <p>No pudimos cargar las propiedades.</p>
               <button type="button" onClick={() => refetch()} className="mt-2 font-semibold text-forest underline">
@@ -155,17 +171,20 @@ export default function SearchView({ initial }: { initial: SearchState }) {
               </button>
             </div>
           )}
-          {assets && assets.length === 0 && (
+          {status === 'vacio' && (
             <div className="rounded-xl border border-ink/15 bg-paper p-4 text-ink">
               <p>Ninguna propiedad cumple estos filtros.</p>
+              <Link href={requirementLink(initial)} className="mt-2 inline-block rounded-md bg-forest px-4 py-2.5 font-semibold text-paper hover:bg-forest-deep">
+                Crear requerimiento
+              </Link>
               {chips.length > 0 && (
-                <button type="button" onClick={() => go({})} className="mt-2 font-semibold text-forest underline">
+                <button type="button" onClick={() => go({})} className="ml-4 mt-2 font-semibold text-forest underline">
                   Quitar todos los filtros
                 </button>
               )}
             </div>
           )}
-          {assets && assets.length > 0 && (
+          {status === 'resultados' && assets && (
             <>
               <p className="mb-3 text-sm text-slate" aria-live="polite">
                 {assets.length} {assets.length === 1 ? 'propiedad' : 'propiedades'}

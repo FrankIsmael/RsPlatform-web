@@ -1,12 +1,14 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import SearchView from '@/components/features/search-view'
-import { parseSearchParams } from '@/lib/utils/search-filters'
+import { parseSearchParams, parseSort } from '@/lib/utils/search-filters'
 
 export const metadata: Metadata = { title: 'Buscar propiedades' }
 
 export default async function SearchPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const initial = parseSearchParams(await searchParams)
+  const params = await searchParams
+  const initial = parseSearchParams(params)
+  const orden = parseSort(params.orden)
   return (
     <>
       <header className="border-b border-ink/10 bg-ivory">
@@ -15,7 +17,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
         </div>
       </header>
       <main id="contenido" className="flex-1">
-        <SearchView initial={initial} />
+        <SearchView initial={initial} orden={orden} />
       </main>
     </>
   )
