@@ -6,9 +6,10 @@ import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { useAssets, useCorridors, useSources } from '@/lib/hooks/assets'
 import { track } from '@/lib/analytics'
-import type { Asset } from '@/lib/api/types'
+import type { Asset, AssetType } from '@/lib/api/types'
+import { filterAppliesTo } from '@/lib/asset-attributes'
 import {
-  SORT_LABELS, buildChips, removeFilter, requirementLink, searchStatus, sortAssets, toAssetFilters, toQueryString,
+  SORT_LABELS, TYPE_LABELS, TYPE_PARAMS, buildChips, changeType, normalizeForType, removeFilter, requirementLink, searchStatus, sortAssets, toAssetFilters, toQueryString,
   type FilterKey, type SearchState, type SortKey,
 } from '@/lib/utils/search-filters'
 import { filterSchema, type FilterValues } from '@/lib/utils/forms'
@@ -52,8 +53,10 @@ function ZoneMap({ assets }: { assets: Asset[] }) {
   )
 }
 
-export default function SearchView({ initial, orden }: { initial: SearchState; orden: SortKey }) {
+export default function SearchView({ initial: requested, orden }: { initial: SearchState; orden: SortKey }) {
   const router = useRouter()
+  // Un filtro de otro tipo en la URL no se aplica: se avisa en lugar de dejar la búsqueda vacía.
+  const { state: initial, dropped } = useMemo(() => normalizeForType(requested), [requested])
   const filters = useMemo(() => toAssetFilters(initial), [initial])
   const { data, isError, refetch } = useAssets(filters)
   const status = searchStatus({ isError, data })
@@ -107,7 +110,19 @@ export default function SearchView({ initial, orden }: { initial: SearchState; o
     <div className="mx-auto w-full max-w-6xl px-5 py-6">
       <h1 className="font-wide text-2xl font-bold text-forest">Buscar propiedades</h1>
 
-      <form onSubmit={onSubmit} noValidate className="mt-4 grid gap-3 rounded-xl border border-ink/10 bg-paper p-4 sm:grid-cols-4">
+      <form onSubmit={onSubmit} noValidate className="mt-4 grid gap-3 rounded-xl border border-ink/10 bg-paper p-4 sm:grid-cols-5">
+        <label className="block text-sm text-ink">
+          Tipo
+          <select
+            value={initial.type ? (Object.keys(TYPE_PARAMS).find((k) => TYPE_PARAMS[k] === initial.type) ?? '') : ''}
+            onChange={(e) => go(changeType(initial, TYPE_PARAMS[e.target.value] as AssetType | undefined))}
+            className={`${input} mt-1`}
+          >
+            <option value="">Todos</option>
+            {Object.entries(TYPE_PARAMS).map(([param, type]) => <option key={param} value={param}>{TYPE_LABELS[type]}</option>)}
+          </select>
+        </label>
+        {filterAppliesTo('corridor', initial.type) && (
         <label className="block text-sm text-ink">
           Corredor
           <select {...register('corridor')} className={`${input} mt-1`}>
@@ -115,6 +130,7 @@ export default function SearchView({ initial, orden }: { initial: SearchState; o
             {corridors.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
         </label>
+        )}
         <label className="block text-sm text-ink">
           m² mínimo
           <input {...register('minAreaM2')} inputMode="numeric" aria-invalid={!!errors.minAreaM2} className={`${input} mt-1`} />
@@ -142,6 +158,12 @@ export default function SearchView({ initial, orden }: { initial: SearchState; o
           </select>
         </label>
       </div>
+
+      {dropped.length > 0 && (
+        <p role="status" className="mt-4 rounded-md border border-sand bg-sand/30 px-3 py-2 text-sm text-ink">
+          Quitamos {dropped.map((d) => `«${d.label}»`).join(', ')} porque ese filtro no aplica a {initial.type ? TYPE_LABELS[initial.type].toLowerCase() : 'este tipo'}.
+        </p>
+      )}
 
       {chips.length > 0 && (
         <ul className="mt-4 flex flex-wrap gap-2" aria-label="Filtros activos">

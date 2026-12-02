@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { ASSET_TYPE_SPECS, ATTRIBUTE_LABELS, attributesForType } from '../asset-attributes.ts'
 import type { AssetType, AttributeKey, Operation, RequirementInput, RequirementStatus } from '../api/types.ts'
 
 export const ASSET_TYPE_OPTIONS: { value: AssetType; label: string }[] = [
@@ -13,14 +14,21 @@ export const OPERATION_OPTIONS: { value: Operation; label: string }[] = [
   { value: 'RENT', label: 'Rentar' },
 ]
 
-export const ATTRIBUTE_OPTIONS: { key: AttributeKey; label: string }[] = [
-  { key: 'CLEAR_HEIGHT_M', label: 'Altura libre' },
-  { key: 'LOADING_DOCKS', label: 'Andenes' },
-  { key: 'POWER_KVA', label: 'Potencia eléctrica' },
-  { key: 'PARKING_SPACES', label: 'Estacionamientos' },
-  { key: 'ZONING', label: 'Uso de suelo' },
-  { key: 'RAIL_ACCESS', label: 'Acceso a ferrocarril' },
-]
+export const ATTRIBUTE_OPTIONS: { key: AttributeKey; label: string }[] = (Object.keys(ATTRIBUTE_LABELS) as AttributeKey[]).map((key) => ({
+  key,
+  label: ATTRIBUTE_LABELS[key],
+}))
+
+// Atributos que se piden para el tipo elegido, los obligatorios primero.
+export function attributeOptionsFor(type: AssetType | ''): { key: AttributeKey; label: string; required: boolean }[] {
+  const keys = attributesForType(type === '' ? null : type)
+  const required = type === '' ? [] : ASSET_TYPE_SPECS[type].required
+  return keys.map((key) => ({
+    key,
+    label: ATTRIBUTE_LABELS[key],
+    required: required.includes(key),
+  }))
+}
 
 export const TIMELINE_OPTIONS = [
   'Lo antes posible',
@@ -200,7 +208,8 @@ const toNumberOrNull = (v: string): number | null => (v.trim() === '' ? null : N
 const toTextOrNull = (v: string): string | null => (v.trim() === '' ? null : v.trim())
 
 export function toRequirementInput(values: RequirementFormValues): RequirementSubmission {
-  const keysWith = (p: AttributePriority) => ATTRIBUTE_KEYS.filter((k) => values.attributes[k] === p)
+  const applicable = attributesForType(values.type === '' ? null : values.type)
+  const keysWith = (p: AttributePriority) => ATTRIBUTE_KEYS.filter((k) => applicable.includes(k) && values.attributes[k] === p)
   return {
     consent: values.consent,
     type: values.type === '' ? null : values.type,

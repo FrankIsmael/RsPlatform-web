@@ -3,7 +3,7 @@
 import type { FieldErrors, UseFormRegister } from 'react-hook-form'
 import {
   ASSET_TYPE_OPTIONS,
-  ATTRIBUTE_OPTIONS,
+  attributeOptionsFor,
   OPERATION_OPTIONS,
   TIMELINE_OPTIONS,
   type RequirementFormValues,
@@ -99,7 +99,7 @@ function RadioCards({
   )
 }
 
-export function RequirementStepFields({ step, register, errors }: StepProps & { step: RequirementStep }) {
+export function RequirementStepFields({ step, register, errors, type = '' }: StepProps & { step: RequirementStep; type?: RequirementFormValues['type'] }) {
   switch (step.id) {
     case 'type':
       return (
@@ -146,9 +146,9 @@ export function RequirementStepFields({ step, register, errors }: StepProps & { 
           <p className="text-sm text-slate">
             Los esenciales cuentan como criterios obligatorios al comparar. Los deseables no descartan una propiedad.
           </p>
-          {ATTRIBUTE_OPTIONS.map((a) => (
+          {attributeOptionsFor(type).map((a) => (
             <fieldset key={a.key} className="rounded-lg border border-ink/20 bg-paper p-3">
-              <legend className="px-1 text-sm font-semibold">{a.label}</legend>
+              <legend className="px-1 text-sm font-semibold">{a.label}{a.required && ' (dato clave de este tipo)'}</legend>
               <div className="flex flex-wrap gap-4">
                 {(
                   [
