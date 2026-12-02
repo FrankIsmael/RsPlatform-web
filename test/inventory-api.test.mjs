@@ -145,3 +145,24 @@ test('sin fechas ni precio válido la ficha no se rompe', async () => {
   assert.equal(asset.listings[0].price, null)
   assert.equal(formatDate(asset.listings[0].updatedAt), 'Por confirmar')
 })
+
+import { corridorControl } from '../lib/utils/search-filters.ts'
+import { getCorridors } from '../lib/api/inventory.api.ts'
+
+test('getCorridors lista las zonas únicas y ordenadas del inventario', async () => {
+  const { client } = fakeApi(() => ({ data: { data: [searchRow, { ...searchRow, id: 'x2', corridor: 'Apodaca' }, { ...searchRow, id: 'x3', corridor: 'Lerma' }, { ...searchRow, id: 'x4', corridor: null }], meta: { total: 4 } } }))
+  assert.deepEqual(await getCorridors(client), ['Apodaca', 'Lerma'])
+})
+
+test('sin corredores en el inventario getCorridors da [] y el filtro usa texto libre', async () => {
+  const { client } = fakeApi(() => ({ data: { data: [{ ...searchRow, corridor: null }], meta: { total: 1 } } }))
+  const zones = await getCorridors(client)
+  assert.deepEqual(zones, [])
+  assert.equal(corridorControl(zones), 'text')
+  assert.equal(corridorControl(['Apodaca']), 'select')
+})
+
+test('si la zona aplicada no está en el inventario el filtro usa texto libre para no ocultarla', () => {
+  assert.equal(corridorControl(['Apodaca'], 'Lerma'), 'text')
+  assert.equal(corridorControl(['Apodaca'], 'Apodaca'), 'select')
+})

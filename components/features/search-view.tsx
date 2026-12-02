@@ -11,6 +11,7 @@ import { filterAppliesTo } from '@/lib/asset-attributes'
 import {
   SORT_LABELS, TYPE_LABELS, TYPE_PARAMS, buildChips, changeType, normalizeForType, removeFilter, requirementLink, searchStatus, sortAssets, toAssetFilters, toQueryString,
   type FilterKey, type SearchState, type SortKey,
+  corridorControl,
 } from '@/lib/utils/search-filters'
 import { filterSchema, type FilterValues } from '@/lib/utils/forms'
 import { zodResolver } from '@/lib/utils/zod-resolver'
@@ -63,14 +64,18 @@ export default function SearchView({ initial: requested, orden }: { initial: Sea
   const status = searchStatus({ isError, data })
   const assets = useMemo(() => (data ? sortAssets(data, orden) : undefined), [data, orden])
   const { data: sources = [] } = useSources()
-  const { data: corridors = [] } = useCorridors()
+  const { data: corridors = [], isLoading: loadingCorridors } = useCorridors()
   const chips = buildChips(initial)
 
-  const { register, handleSubmit, reset, formState: { errors } } = useForm<FilterValues>({
+  const { register, handleSubmit, reset, setValue, formState: { errors } } = useForm<FilterValues>({
     resolver: zodResolver(filterSchema),
     defaultValues: formDefaults(initial),
   })
   useEffect(() => reset(formDefaults(initial)), [initial, reset])
+  // El select real se monta al terminar de cargar las zonas: hay que reaplicar la zona activa.
+  useEffect(() => {
+    if (!loadingCorridors) setValue('corridor', initial.corridor ?? '')
+  }, [loadingCorridors, initial.corridor, setValue])
 
   const go = (state: SearchState, nextOrden: SortKey = orden) => {
     const qs = toQueryString(state, nextOrden)
@@ -126,10 +131,21 @@ export default function SearchView({ initial: requested, orden }: { initial: Sea
         {filterAppliesTo('corridor', initial.type) && (
         <label className="block text-sm text-ink">
           Corredor
-          <select {...register('corridor')} className={`${input} mt-1`}>
-            <option value="">Todos</option>
-            {corridors.map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
+          {loadingCorridors ? (
+            <select {...register('corridor')} disabled className={`${input} mt-1`}>
+              <option value="">Cargando zonas…</option>
+            </select>
+          ) : corridorControl(corridors, initial.corridor) === 'select' ? (
+            <select {...register('corridor')} className={`${input} mt-1`}>
+              <option value="">Todos</option>
+              {corridors.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+          ) : (
+            <>
+              <input {...register('corridor')} placeholder="Escribe la zona, ej. Apodaca" className={`${input} mt-1`} />
+              <span className="mt-1 block text-xs text-ink/70">Escribe la zona que buscas.</span>
+            </>
+          )}
         </label>
         )}
         <label className="block text-sm text-ink">
