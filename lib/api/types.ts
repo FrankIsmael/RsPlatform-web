@@ -402,3 +402,28 @@ export interface PublishResult {
   publishedIds: string[]
   rejected: RejectedPublication[]
 }
+
+// Búsqueda guardada (RsPlatform-api#18 envía los avisos). `type`/`operation` llegan como texto: un valor
+// que ya no existe (tipo eliminado) no debe romper la cuenta.
+export interface SavedSearchFilters {
+  type?: string | null
+  operation?: string | null
+  zone?: string
+  corridor?: string
+  minAreaM2?: number
+  maxAreaM2?: number
+}
+
+export interface SavedSearch {
+  id: string
+  name: string
+  paused: boolean
+  sort: string | null
+  filters: SavedSearchFilters
+}
+
+export interface SavedSearchInput {
+  name: string
+  sort: string
+  filters: AssetFilters
+}

@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import SavedSearches from './saved-searches'
 import { MatchResults } from '@/components/requirement/match-results'
 import { useMyRequirements } from '@/lib/hooks/requirements'
 import { useSession } from '@/lib/hooks/session'
@@ -79,6 +80,10 @@ export default function AccountView() {
           <Link href="/requerimiento" className="text-sm font-semibold text-forest underline">Nuevo requerimiento</Link>
         </div>
         <Requirements />
+      </section>
+      <section aria-labelledby="mis-busquedas" className="space-y-4">
+        <h2 id="mis-busquedas" className="text-xl font-semibold text-ink">Mis búsquedas guardadas</h2>
+        <SavedSearches />
       </section>
     </div>
   )
