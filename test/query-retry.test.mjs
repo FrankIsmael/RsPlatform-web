@@ -24,3 +24,8 @@ test('no reintenta errores 4xx', () => {
 test('no reintenta errores que no son del API', () => {
   assert.equal(shouldRetryQuery(0, new Error('boom')), false)
 })
+
+test('el límite entre 4xx y 5xx: 499 no se reintenta, 500 sí', () => {
+  assert.equal(shouldRetryQuery(0, new ApiError(499, 'cliente')), false)
+  assert.equal(shouldRetryQuery(0, new ApiError(500, 'falla')), true)
+})
