@@ -110,11 +110,7 @@ Mirror the API entities exactly. Keep in `types/`:
 - Broad "where is X handled" searches go to the Explore agent; only its conclusion comes back.
 - Enforced by `.claude/settings.json` (deny rules + `.claude/hooks/context-guard.sh`): recursive grep without exclusions, `cat` of whole files, and Read of files over 300 lines without offset/limit are blocked.
 
-<!-- ghosty-dev:agents -->
-
 ## Workflow
-
-ghosty-dev is paused (2026-11-26). Work on `dev`; don't run `ghosty-dev claim`/`review`/`evidence` unless asked. Restore notes: `docs/ghosty-dev-restore/` and tag `ghosty-dev-full-2026-11-26`; lighter version: `docs/ghosty-dev-lite.md`.
 
 Checks are git hooks in `.githooks/`, installed by `pnpm install` (`prepare` sets `core.hooksPath`). Pre-commit: lint; pre-push: `pnpm test`, `pnpm build` (typechecks) and, if the API answers on `localhost:3001`, that `types/api.d.ts` matches `pnpm gen:types`. If the API is down it prints «tipos NO verificados» and continues. Both skip when only `*.md` or `docs/**` changed.
 
