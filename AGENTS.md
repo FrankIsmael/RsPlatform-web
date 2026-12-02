@@ -38,6 +38,12 @@ test/           # node --test
 - All API calls live in `lib/api/` — never call axios directly in components
 - TanStack Query hooks live in `lib/hooks/` — one file per domain
 
+## Data fetching pattern (SSR)
+- No Zustand: server state is TanStack Query; session state comes from `/auth/me` via `lib/hooks/session.ts`.
+- Public pages (`app/buscar`, `app/propiedad/[id]`): the server component prefetches with a per-request `QueryClient` + `serverHttp()` (`lib/api/http-server.ts`, no cookies) and wraps the client tree in `<HydrationBoundary state={dehydrate(queryClient)}>`; the client component reads the same query key from `lib/hooks/`.
+- Private areas (`app/panel`, `app/backoffice`, `app/cuenta`): client only. Hooks in `lib/hooks/` call the browser axios instance (cookie session); no prefetch, no `HydrationBoundary`.
+- Retries (`lib/query-retry.ts`, client built by `makeQueryClient()` in `lib/query-client.ts`, used by `app/providers.tsx` and `app/requerimiento/layout.tsx`; per-hook `retry` overrides are not allowed; the SSR client from `makeServerQueryClient()` never retries): a query is retried once, only on a network error or 5xx; 4xx and mutations are never retried.
+
 ## Auth
 - JWT lives in the API's httpOnly cookie `access_token` (never localStorage)
 - Protected routes (`/panel/*`, `/backoffice/*`) are guarded in `proxy.ts`; the session comes from `/auth/me`

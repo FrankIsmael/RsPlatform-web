@@ -21,24 +21,20 @@ import type { DuplicateVerdict, OpsAction, OpsQueue, SourceAction } from '../api
 // Cualquier decisión puede cambiar lo que ve el público o el panel: se refresca todo lo que depende del store.
 const PUBLIC_KEYS = [assetKeys.all, corridorKeys.all, sourceKeys.all, panelKeys.all]
 
-// Un 403 no se arregla reintentando.
-const retryUnlessForbidden = (count: number, error: unknown): boolean =>
-  !(error instanceof ApiError && error.status === 403) && count < 2
-
 export const useOperatorName = () =>
   useQuery({ queryKey: backofficeKeys.operator(), queryFn: getOperatorName, staleTime: Infinity })
 
 export const useBackofficeSources = () =>
-  useQuery({ queryKey: backofficeKeys.sources(), queryFn: getSources, retry: retryUnlessForbidden })
+  useQuery({ queryKey: backofficeKeys.sources(), queryFn: getSources })
 
 export const useIngestedListings = (offset: number) =>
-  useQuery({ queryKey: backofficeKeys.publicationsPage(offset), queryFn: () => getIngestedListings(offset), retry: retryUnlessForbidden })
+  useQuery({ queryKey: backofficeKeys.publicationsPage(offset), queryFn: () => getIngestedListings(offset) })
 
 export const useDuplicateQueue = () =>
-  useQuery({ queryKey: backofficeKeys.duplicates(), queryFn: getDuplicateQueue, retry: retryUnlessForbidden })
+  useQuery({ queryKey: backofficeKeys.duplicates(), queryFn: getDuplicateQueue })
 
 export const useOpsQueue = (queue: OpsQueue, enabled = true) =>
-  useQuery({ queryKey: backofficeKeys.ops(queue), queryFn: () => getOpsQueue(queue), enabled, retry: retryUnlessForbidden })
+  useQuery({ queryKey: backofficeKeys.ops(queue), queryFn: () => getOpsQueue(queue), enabled })
 
 function invalidatePublic(qc: QueryClient) {
   for (const queryKey of PUBLIC_KEYS) void qc.invalidateQueries({ queryKey })
