@@ -1,0 +1,26 @@
+// Reintentos de queries (#102). Correr con: node --test test/query-retry.test.mjs
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { shouldRetryQuery } from '../lib/query-retry.ts'
+import { ApiError } from '../lib/api/http.ts'
+
+test('reintenta una vez un error de red', () => {
+  assert.equal(shouldRetryQuery(0, new ApiError(null, 'sin red')), true)
+  assert.equal(shouldRetryQuery(1, new ApiError(null, 'sin red')), false)
+})
+
+test('reintenta una vez un 5xx', () => {
+  assert.equal(shouldRetryQuery(0, new ApiError(500, 'falla')), true)
+  assert.equal(shouldRetryQuery(0, new ApiError(503, 'falla')), true)
+  assert.equal(shouldRetryQuery(1, new ApiError(503, 'falla')), false)
+})
+
+test('no reintenta errores 4xx', () => {
+  for (const status of [400, 401, 403, 404, 409, 422, 429]) {
+    assert.equal(shouldRetryQuery(0, new ApiError(status, 'cliente')), false)
+  }
+})
+
+test('no reintenta errores que no son del API', () => {
+  assert.equal(shouldRetryQuery(0, new Error('boom')), false)
+})
