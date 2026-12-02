@@ -1,7 +1,8 @@
 import type { QueryClient } from '@tanstack/react-query'
 import type { SessionUser } from '../api/types.ts'
+import { sessionKeys } from '../query-keys.ts'
 
-export const SESSION_KEY = ['session'] as const
+export const SESSION_KEY = sessionKeys.current
 
 // Se descarta todo menos la sesión: una consulta privada nueva queda cubierta sin registrarla aquí.
 export function clearAccountCache(queryClient: QueryClient): void {

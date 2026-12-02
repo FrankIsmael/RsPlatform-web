@@ -1,6 +1,7 @@
 'use client'
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { assetKeys, confirmationKeys, panelKeys } from '../query-keys.ts'
 import type { AvailabilityOutcome, ConfirmationInput, ConfirmationResult } from '../api/types.ts'
 
 export interface ConfirmAnswer {
@@ -20,10 +21,10 @@ export const useConfirmAvailability = (
       const { listing } = res
       // La ficha y la búsqueda deben ver el cambio al volver.
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['asset', listing.assetId] }),
-        queryClient.invalidateQueries({ queryKey: ['assets'] }),
-        queryClient.invalidateQueries({ queryKey: ['confirmation', token] }),
-        queryClient.invalidateQueries({ queryKey: ['panel', 'listings'] }),
+        queryClient.invalidateQueries({ queryKey: assetKeys.detail(listing.assetId) }),
+        queryClient.invalidateQueries({ queryKey: assetKeys.lists() }),
+        queryClient.invalidateQueries({ queryKey: confirmationKeys.detail(token) }),
+        queryClient.invalidateQueries({ queryKey: panelKeys.listings() }),
       ])
     },
   })

@@ -7,6 +7,7 @@ import type { PendingRequirementRef } from '../api/requirements-remote.ts'
 import { createRequirement, getMatches, listRequirements } from '../requirements/requirements.ts'
 import { toRequirementInput, type RequirementFormValues } from '../requirements/requirement-form.ts'
 import type { MatchableRequirement } from '../requirements/match.ts'
+import { assetKeys, requirementKeys } from '../query-keys.ts'
 
 export function useCreateRequirement() {
   const [pending] = useState<PendingRequirementRef>(() => ({ current: null }))
@@ -17,16 +18,16 @@ export function useCreateRequirement() {
 
 export function useRequirementMatches(requirementId: string | null, requirement?: MatchableRequirement) {
   return useQuery({
-    queryKey: ['requirement-matches', requirementId],
+    queryKey: requirementKeys.matches(requirementId),
     queryFn: () => getMatches(requirementId as string, requirement),
     enabled: requirementId !== null,
   })
 }
 
 export function useMatchedAsset(assetId: string) {
-  return useQuery({ queryKey: ['asset', assetId], queryFn: () => getAsset(assetId) })
+  return useQuery({ queryKey: assetKeys.detail(assetId), queryFn: () => getAsset(assetId) })
 }
 
 export function useMyRequirements() {
-  return useQuery({ queryKey: ['my-requirements'], queryFn: listRequirements })
+  return useQuery({ queryKey: requirementKeys.mine(), queryFn: listRequirements })
 }
