@@ -67,11 +67,15 @@ export default function SearchView({ initial: requested, orden }: { initial: Sea
   const { data: corridors = [], isLoading: loadingCorridors } = useCorridors()
   const chips = buildChips(initial)
 
-  const { register, handleSubmit, reset, formState: { errors } } = useForm<FilterValues>({
+  const { register, handleSubmit, reset, setValue, formState: { errors } } = useForm<FilterValues>({
     resolver: zodResolver(filterSchema),
     defaultValues: formDefaults(initial),
   })
   useEffect(() => reset(formDefaults(initial)), [initial, reset])
+  // El select real se monta al terminar de cargar las zonas: hay que reaplicar la zona activa.
+  useEffect(() => {
+    if (!loadingCorridors) setValue('corridor', initial.corridor ?? '')
+  }, [loadingCorridors, initial.corridor, setValue])
 
   const go = (state: SearchState, nextOrden: SortKey = orden) => {
     const qs = toQueryString(state, nextOrden)
