@@ -134,7 +134,7 @@ export function RequirementWizard({ mode, initialConfidential }: RequirementWiza
       </div>
 
       <h2 className="text-2xl font-bold text-forest">{step.title}</h2>
-      <RequirementStepFields step={step} register={register} errors={formState.errors} />
+      <RequirementStepFields step={step} register={register} errors={formState.errors} type={values.type ?? ''} />
 
       {mutation.isError && (
         <p role="alert" className="text-red-700">

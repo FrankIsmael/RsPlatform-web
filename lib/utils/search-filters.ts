@@ -1,5 +1,6 @@
 import type { Asset, AssetFilters, AssetType, Operation } from '../api/types.ts'
 import { primaryListing } from './listing-format.ts'
+import { filterAppliesTo } from '../asset-attributes.ts'
 
 export interface SearchState {
   type?: AssetType
@@ -183,4 +184,23 @@ export function removeFilter(state: SearchState, key: FilterKey): SearchState {
   const next = { ...state }
   delete next[key]
   return next
+}
+
+// Quita los filtros que no aplican al tipo (p. ej. uno que quedó en la URL de otro tipo) y dice cuáles.
+export function normalizeForType(state: SearchState): { state: SearchState; dropped: FilterChip[] } {
+  const next = { ...state }
+  const dropped: FilterChip[] = []
+  if (next.corridor && !filterAppliesTo('corridor', next.type)) {
+    dropped.push({ key: 'corridor', label: next.corridor })
+    delete next.corridor
+  }
+  return { state: next, dropped }
+}
+
+// Al cambiar de tipo se quitan los filtros del tipo anterior.
+export function changeType(state: SearchState, type: AssetType | undefined): SearchState {
+  const next = { ...state }
+  if (type) next.type = type
+  else delete next.type
+  return normalizeForType(next).state
 }

@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { useAsset, useSources } from '@/lib/hooks/assets'
 import { track } from '@/lib/analytics'
+import { withRequiredAttributes } from '@/lib/asset-attributes'
 import { operationLabel, typeLabel } from '@/lib/utils/search-filters'
 import {
   availabilityText, compareListings, confirmedByText, formatArea, formatAttributeValue, formatDate,
@@ -94,7 +95,7 @@ export default function PropertyDetail({ id }: { id: string }) {
             <dd className={`text-sm ${asset.areaM2 === null ? 'italic text-slate' : 'font-semibold text-ink'}`}>{formatArea(asset.areaM2)}</dd>
           </div>
         </dl>
-        {groupAttributes(asset.attributes).map((group) => (
+        {groupAttributes(withRequiredAttributes(asset.type, asset.attributes)).map((group) => (
           <div key={group.title} className="mt-4">
             <h3 className="text-sm font-semibold text-forest">{group.title}</h3>
             <dl className="mt-1 divide-y divide-ink/10 rounded-xl border border-ink/15 bg-paper px-4">
