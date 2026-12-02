@@ -1,5 +1,9 @@
 import type { AssetFilters } from '../api/types.ts'
 
+// Keys compartidas entre el prefetch del servidor y los hooks del cliente: deben coincidir para hidratar.
+export const assetKey = (id: string) => ['asset', id] as const
+export const SOURCES_KEY = ['sources'] as const
+
 // Un filtro sin valor equivale a omitirlo: ambos dan la misma key (y el mismo caché/hidratación).
 export function normalizeFilters(filters: AssetFilters = {}): AssetFilters {
   const out: AssetFilters = {}

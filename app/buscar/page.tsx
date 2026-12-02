@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { HydrationBoundary, QueryClient, dehydrate } from '@tanstack/react-query'
 import SearchView from '@/components/features/search-view'
 import { getAssets } from '@/lib/api/inventory.api'
-import { assetKeys } from '@/lib/hooks/asset-keys'
+import { assetKeys } from '@/lib/queries/asset-keys'
 import { filtersFromState, parseSearchParams, parseSort } from '@/lib/utils/search-filters'
 
 export const metadata: Metadata = { title: 'Buscar propiedades' }

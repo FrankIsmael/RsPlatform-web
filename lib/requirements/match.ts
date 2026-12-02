@@ -38,15 +38,16 @@ export function matchRequirement(req: MatchableRequirement, assets: Asset[]): Ma
       (verdict === 'confirmed' ? confirmed : verdict === 'unknown' ? unknown : unmet).push(c)
 
     if (req.type) put(asset.type === null ? 'unknown' : asset.type === req.type ? 'confirmed' : 'unmet', { key: 'TYPE', label: 'Tipo de propiedad' })
-    if (req.operation)
-      put(
-        asset.listings.some((l) => l.operation === req.operation)
-          ? 'confirmed'
-          : asset.listings.some((l) => l.operation === null)
-            ? 'unknown'
-            : 'unmet',
-        { key: 'OPERATION', label: 'Operación' },
-      )
+    let operationUnmet = false
+    if (req.operation) {
+      const verdict = asset.listings.some((l) => l.operation === req.operation)
+        ? 'confirmed'
+        : asset.listings.some((l) => l.operation === null)
+          ? 'unknown'
+          : 'unmet'
+      operationUnmet = verdict === 'unmet'
+      put(verdict, { key: 'OPERATION', label: 'Operación' })
+    }
     if (req.zone)
       put(same(asset.zone, req.zone) || same(asset.corridor, req.zone) ? 'confirmed' : 'unmet', {
         key: 'ZONE',
@@ -57,7 +58,8 @@ export function matchRequirement(req: MatchableRequirement, assets: Asset[]): Ma
       const ok = area !== null && (req.minAreaM2 === null || area >= req.minAreaM2) && (req.maxAreaM2 === null || area <= req.maxAreaM2)
       put(area === null ? 'unknown' : ok ? 'confirmed' : 'unmet', { key: 'AREA', label: 'Superficie' })
     }
-    if (req.budget !== null) {
+    // Si todas las publicaciones son de otra operación conocida, no hay precio que comparar: el presupuesto no suma como «por confirmar».
+    if (req.budget !== null && !operationUnmet) {
       // El presupuesto está en pesos: sin conversión, otra moneda no confirma ni descarta.
       const price = listing?.currency === 'MXN' ? listing.price : null
       put(price === null ? 'unknown' : price <= req.budget ? 'confirmed' : 'unmet', { key: 'BUDGET', label: 'Presupuesto' })

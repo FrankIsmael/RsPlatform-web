@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { parseSearchParams, toQueryString, parseSort, filtersFromState } from '../lib/utils/search-filters.ts'
-import { assetKeys, normalizeFilters } from '../lib/hooks/asset-keys.ts'
+import { assetKeys, normalizeFilters } from '../lib/queries/asset-keys.ts'
 
 const parse = (qs) => {
   const params = {}
