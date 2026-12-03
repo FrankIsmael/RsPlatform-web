@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { useAssets, useCorridors, useSources } from '@/lib/hooks/assets'
 import { track } from '@/lib/analytics'
+import { saveResultsUrl } from '@/lib/utils/results-url'
 import type { Asset, AssetType, Source } from '@/lib/api/types'
 import { filterAppliesTo } from '@/lib/asset-attributes'
 import {
@@ -143,6 +144,10 @@ export default function SearchView({ initial: requested, orden }: { initial: Sea
     const qs = toQueryString(state, nextOrden)
     router.replace(qs ? `/buscar?${qs}` : '/buscar')
   }, [router, orden])
+
+  useEffect(() => {
+    saveResultsUrl(`${window.location.pathname}${window.location.search}`)
+  }, [initial, orden])
 
   const searchKey = useMemo(() => JSON.stringify(filters), [filters])
   const lastTracked = useRef<string | null>(null)

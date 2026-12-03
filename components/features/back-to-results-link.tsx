@@ -1,28 +1,17 @@
 'use client'
 
+import { useSyncExternalStore } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { readResultsUrl } from '@/lib/utils/results-url'
 
-const linkClassName = 'inline-flex min-h-11 items-center text-sm font-medium text-forest underline'
-
-function cameFromSearch(): boolean {
-  if (!document.referrer) return false
-  const referrer = new URL(document.referrer)
-  return referrer.origin === window.location.origin && referrer.pathname === '/buscar'
-}
+const subscribe = () => () => {}
+const readServerUrl = () => '/buscar'
 
 export default function BackToResultsLink() {
-  const router = useRouter()
+  const href = useSyncExternalStore(subscribe, readResultsUrl, readServerUrl)
+
   return (
-    <Link
-      href="/buscar"
-      className={linkClassName}
-      onClick={(event) => {
-        if (!cameFromSearch()) return
-        event.preventDefault()
-        router.back()
-      }}
-    >
+    <Link href={href} className="inline-flex min-h-11 items-center text-sm font-medium text-forest underline">
       ← Volver a resultados
     </Link>
   )
