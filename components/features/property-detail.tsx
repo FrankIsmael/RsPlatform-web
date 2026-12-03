@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import BackToResultsLink from './back-to-results-link'
 import { useAsset, useSources } from '@/lib/hooks/assets'
 import { track } from '@/lib/analytics'
 import { withRequiredAttributes } from '@/lib/asset-attributes'
@@ -50,7 +50,7 @@ export default function PropertyDetail({ id }: { id: string }) {
 
   return (
     <article className="mx-auto max-w-3xl px-5 py-6">
-      <Link href="/buscar" className="text-sm font-medium text-forest underline">Volver a resultados</Link>
+      <BackToResultsLink />
       <p className="mt-4 text-sm text-slate">
         {typeLabel(asset.type)}{main ? ` · ${operationLabel(main.operation)}` : ''}
       </p>

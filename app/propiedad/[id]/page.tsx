@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
+import SiteHeader from '@/components/features/site-header'
 import { headers } from 'next/headers'
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { HydrationBoundary, dehydrate } from '@tanstack/react-query'
 import PropertyDetail from '@/components/features/property-detail'
@@ -39,11 +39,7 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
 
   return (
     <>
-      <header className="border-b border-ink/10 bg-ivory">
-        <div className="mx-auto flex h-14 max-w-6xl items-center px-5">
-          <Link href="/" className="font-wide text-lg font-bold tracking-tight text-forest">Inmobiliaria</Link>
-        </div>
-      </header>
+      <SiteHeader />
       <main id="contenido" className="flex-1">
         {jsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />}
         <HydrationBoundary state={dehydrate(queryClient)}>
