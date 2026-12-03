@@ -36,8 +36,8 @@ const field =
 
 export default function HeroSearchForm() {
   const [type, setType] = useState(TYPES[0].value)
-  const { data: corridors = [] } = useCorridors()
-  const showCorridor = filterAppliesTo('corridor', TYPE_PARAMS[type]) && corridors.length > 0
+  const { data: corridors = [], isLoading: loadingCorridors } = useCorridors()
+  const showCorridor = filterAppliesTo('corridor', TYPE_PARAMS[type])
 
   return (
     <form action="/buscar" method="get" className="mt-9 rounded-xl bg-paper p-4 sm:p-5 shadow-[0_1px_0_rgba(36,51,43,0.08),0_12px_32px_-18px_rgba(36,51,43,0.35)] border border-ink/10">
@@ -77,7 +77,7 @@ export default function HeroSearchForm() {
                     <path d="M12 21s-6-5.6-6-11a6 6 0 1 1 12 0c0 5.4-6 11-6 11Z" />
                     <circle cx="12" cy="10" r="2" />
                   </svg>
-                  <input type="text" name="ubicacion" placeholder="Ciudad o zona" autoComplete="off" className={field} />
+                  <input type="text" name="ubicacion" placeholder="Ciudad o dirección" autoComplete="off" className={field} />
                 </span>
               </label>
 
@@ -100,8 +100,8 @@ export default function HeroSearchForm() {
                   <svg viewBox="0 0 24 24" aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 fill-none stroke-slate stroke-[1.6]" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M4 18c4-1 4-12 8-12s4 11 8 12" />
                   </svg>
-                  <select name="corredor" defaultValue="" className={`${field} appearance-none`}>
-                    <option value="">Cualquier corredor</option>
+                  <select name="corredor" defaultValue="" disabled={corridors.length === 0} className={`${field} appearance-none disabled:cursor-not-allowed disabled:text-slate`}>
+                    <option value="">{loadingCorridors ? 'Corredor: cargando…' : corridors.length === 0 ? 'Corredor: sin opciones por ahora' : 'Corredor: cualquiera'}</option>
                     {corridors.map((c) => (
                       <option key={c} value={c}>{c}</option>
                     ))}
