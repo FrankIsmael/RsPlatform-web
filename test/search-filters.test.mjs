@@ -52,6 +52,7 @@ test('validación de formularios', () => {
   assert.ok(!contactSchema.safeParse({ name: 'A', channel: 'nope' }).success)
   assert.ok(!filterSchema.safeParse({ corridor: '', minAreaM2: '500', maxAreaM2: '100' }).success)
   assert.ok(filterSchema.safeParse({ corridor: '', minAreaM2: '', maxAreaM2: '100' }).success)
+  assert.equal(filterSchema.parse({ zone: '  Estado de México ', corridor: '', minAreaM2: '', maxAreaM2: '' }).zone, 'Estado de México')
 })
 
 test('tipo y operacion con nombres heredados de Object se ignoran', () => {

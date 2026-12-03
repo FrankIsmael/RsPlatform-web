@@ -19,7 +19,7 @@ export type ContactValues = z.infer<typeof contactSchema>
 const optionalNumber = z.string().trim().refine((v) => v === '' || (Number.isFinite(Number(v)) && Number(v) >= 0), 'Escribe un número válido')
 
 export const filterSchema = z
-  .object({ corridor: z.string(), minAreaM2: optionalNumber, maxAreaM2: optionalNumber })
+  .object({ zone: z.string().trim().default(''), corridor: z.string(), minAreaM2: optionalNumber, maxAreaM2: optionalNumber })
   .refine((v) => v.minAreaM2 === '' || v.maxAreaM2 === '' || Number(v.minAreaM2) <= Number(v.maxAreaM2), {
     message: 'El mínimo no puede ser mayor que el máximo',
     path: ['maxAreaM2'],

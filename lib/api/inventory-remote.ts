@@ -42,7 +42,6 @@ function numberOrNull(v: unknown): number | null {
 }
 
 const nonNegative = (n: number | null): number | null => (n !== null && n >= 0 ? n : null)
-const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
 // Postgres rechaza caracteres de control; el API respondería 400 y la búsqueda se rompería.
 const hasControlChars = (s: string) => /\p{Cc}/u.test(s)
 
@@ -126,10 +125,14 @@ export function toAsset(row: Record<string, unknown>): Asset | null {
   }
 }
 
+const fold = (value: string) =>
+  value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+
 const matchesZone = (asset: Asset, zone: string | undefined): boolean => {
   const wanted = zone?.trim()
   if (!wanted) return true
-  return same(asset.zone, wanted) || same(asset.corridor, wanted) || asset.zone.toLowerCase().includes(wanted.toLowerCase())
+  const haystack = fold(`${asset.zone} ${asset.corridor}`)
+  return fold(wanted).split(/\s+/).every((word) => haystack.includes(word))
 }
 
 export async function getRemoteAssets(filters: AssetFilters = {}, client: AxiosInstance = http()): Promise<Asset[]> {

@@ -100,9 +100,11 @@ export default function SearchView({ initial: requested, orden }: { initial: Sea
 
   const onSubmit = handleSubmit((v) => {
     const next: SearchState = { ...initial }
+    delete next.zone
     delete next.corridor
     delete next.minAreaM2
     delete next.maxAreaM2
+    if (v.zone) next.zone = v.zone
     if (v.corridor) next.corridor = v.corridor
     if (v.minAreaM2 !== '') next.minAreaM2 = Number(v.minAreaM2)
     if (v.maxAreaM2 !== '') next.maxAreaM2 = Number(v.maxAreaM2)
@@ -116,7 +118,7 @@ export default function SearchView({ initial: requested, orden }: { initial: Sea
     <div className="mx-auto w-full max-w-6xl px-5 py-6">
       <h1 className="font-wide text-2xl font-bold text-forest">Buscar propiedades</h1>
 
-      <form onSubmit={onSubmit} noValidate className="mt-4 grid gap-3 rounded-xl border border-ink/10 bg-paper p-4 sm:grid-cols-5">
+      <form onSubmit={onSubmit} noValidate className="mt-4 grid gap-3 rounded-xl border border-ink/10 bg-paper p-4 sm:grid-cols-3 lg:grid-cols-6">
         <label className="block text-sm text-ink">
           Tipo
           <select
@@ -127,6 +129,10 @@ export default function SearchView({ initial: requested, orden }: { initial: Sea
             <option value="">Todos</option>
             {Object.entries(TYPE_PARAMS).map(([param, type]) => <option key={param} value={param}>{TYPE_LABELS[type]}</option>)}
           </select>
+        </label>
+        <label className="block text-sm text-ink">
+          Ciudad o dirección
+          <input {...register('zone')} autoComplete="off" placeholder="Ej. Apodaca, Estado de México" className={`${input} mt-1`} />
         </label>
         {filterAppliesTo('corridor', initial.type) && (
         <label className="block text-sm text-ink">
@@ -248,6 +254,7 @@ export default function SearchView({ initial: requested, orden }: { initial: Sea
 
 function formDefaults(s: SearchState): FilterValues {
   return {
+    zone: s.zone ?? '',
     corridor: s.corridor ?? '',
     minAreaM2: s.minAreaM2 === undefined ? '' : String(s.minAreaM2),
     maxAreaM2: s.maxAreaM2 === undefined ? '' : String(s.maxAreaM2),
