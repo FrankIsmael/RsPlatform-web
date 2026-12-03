@@ -208,8 +208,6 @@ export function changeType(state: SearchState, type: AssetType | undefined): Sea
   return normalizeForType(next).state
 }
 
-// Con zonas en el inventario (y la zona activa, si hay, entre ellas): selector. Si no, texto libre: nunca un selector vacío
-// ni uno que oculte la zona aplicada. El llamador maneja aparte el estado de carga.
-export function corridorControl(options: string[], current?: string): 'select' | 'text' {
-  return options.length > 0 && (!current || options.includes(current)) ? 'select' : 'text'
+export function corridorOptions(options: string[], current?: string): string[] {
+  return current && !options.includes(current) ? [...options, current].sort() : options
 }

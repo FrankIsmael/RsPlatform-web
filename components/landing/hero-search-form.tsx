@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useCorridors } from '@/lib/hooks/assets'
 import { filterAppliesTo } from '@/lib/asset-attributes'
-import { TYPE_PARAMS, corridorControl } from '@/lib/utils/search-filters'
+import { TYPE_PARAMS } from '@/lib/utils/search-filters'
 
 const OPERATIONS = [
   { value: 'renta', label: 'Renta' },
@@ -100,21 +100,15 @@ export default function HeroSearchForm() {
                   <svg viewBox="0 0 24 24" aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 fill-none stroke-slate stroke-[1.6]" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M4 18c4-1 4-12 8-12s4 11 8 12" />
                   </svg>
-                  {loadingCorridors || corridorControl(corridors) === 'select' ? (
-                    <>
-                      <select name="corredor" defaultValue="" disabled={loadingCorridors} className={`${field} appearance-none disabled:cursor-not-allowed disabled:text-slate`}>
-                        <option value="">{loadingCorridors ? 'Cargando zonas…' : 'Todos'}</option>
-                        {corridors.map((c) => (
-                          <option key={c} value={c}>{c}</option>
-                        ))}
-                      </select>
-                      <svg viewBox="0 0 24 24" aria-hidden="true" className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 fill-none stroke-slate stroke-2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="m6 9 6 6 6-6" />
-                      </svg>
-                    </>
-                  ) : (
-                    <input type="text" name="corredor" placeholder="Escribe la zona, ej. Apodaca" autoComplete="off" className={field} />
-                  )}
+                  <select name="corredor" defaultValue="" disabled={loadingCorridors || corridors.length === 0} className={`${field} appearance-none disabled:cursor-not-allowed disabled:text-slate`}>
+                    <option value="">{loadingCorridors ? 'Cargando zonas…' : corridors.length === 0 ? 'Sin zonas cargadas' : 'Todos'}</option>
+                    {corridors.map((c) => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
+                  </select>
+                  <svg viewBox="0 0 24 24" aria-hidden="true" className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 fill-none stroke-slate stroke-2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
                 </span>
               </label>
             )}

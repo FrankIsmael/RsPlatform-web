@@ -12,7 +12,7 @@ import { filterAppliesTo } from '@/lib/asset-attributes'
 import {
   SORT_LABELS, TYPE_LABELS, TYPE_PARAMS, buildChips, changeType, normalizeForType, removeFilter, requirementLink, searchStatus, sortAssets, toAssetFilters, toQueryString,
   type FilterKey, type SearchState, type SortKey,
-  corridorControl,
+  corridorOptions,
 } from '@/lib/utils/search-filters'
 import { filterSchema, type FilterValues } from '@/lib/utils/forms'
 import { zodResolver } from '@/lib/utils/zod-resolver'
@@ -85,6 +85,7 @@ function FilterForm({ state, corridors, loadingCorridors, onNavigate }: FilterFo
     onNavigate(next)
   })
 
+  const options = corridorOptions(corridors, state.corridor)
   const typeValue = state.type ? (Object.keys(TYPE_PARAMS).find((k) => TYPE_PARAMS[k] === state.type) ?? '') : ''
   return (
     <form onSubmit={onSubmit} noValidate className="mt-4 grid items-start gap-x-3 gap-y-4 rounded-xl border border-ink/10 bg-paper p-4 shadow-[0_12px_32px_-22px_rgba(36,51,43,0.35)] sm:grid-cols-2 lg:grid-cols-[1fr_1.5fr_1fr_7rem_7rem_auto]">
@@ -99,18 +100,10 @@ function FilterForm({ state, corridors, loadingCorridors, onNavigate }: FilterFo
       </Field>
       {filterAppliesTo('corridor', state.type) && (
         <Field label="Corredor">
-          {loadingCorridors ? (
-            <Select key="loading" {...register('corridor')} disabled>
-              <option value="">Cargando zonas…</option>
-            </Select>
-          ) : corridorControl(corridors, state.corridor) === 'select' ? (
-            <Select key="options" {...register('corridor')}>
-              <option value="">Todos</option>
-              {corridors.map((c) => <option key={c} value={c}>{c}</option>)}
-            </Select>
-          ) : (
-            <input key="free-text" {...register('corridor')} placeholder="Escribe la zona, ej. Apodaca" className={controlClass} />
-          )}
+          <Select {...register('corridor')} disabled={loadingCorridors || options.length === 0}>
+            <option value="">{loadingCorridors ? 'Cargando zonas…' : options.length === 0 ? 'Sin zonas cargadas' : 'Todos'}</option>
+            {options.map((c) => <option key={c} value={c}>{c}</option>)}
+          </Select>
         </Field>
       )}
       <Field label="m² mínimo" error={errors.minAreaM2?.message}>
