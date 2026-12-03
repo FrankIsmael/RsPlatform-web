@@ -11,6 +11,7 @@ import { filterAppliesTo } from '@/lib/asset-attributes'
 import {
   SORT_LABELS, TYPE_LABELS, TYPE_PARAMS, buildChips, changeType, normalizeForType, removeFilter, requirementLink, searchStatus, sortAssets, toAssetFilters, toQueryString,
   type FilterKey, type SearchState, type SortKey,
+  corridorControl,
 } from '@/lib/utils/search-filters'
 import { filterSchema, type FilterValues } from '@/lib/utils/forms'
 import { zodResolver } from '@/lib/utils/zod-resolver'
@@ -61,10 +62,11 @@ const ZoneMap = memo(function ZoneMap({ assets }: { assets: Asset[] | undefined 
 interface FilterFormProps {
   state: SearchState
   corridors: string[]
+  loadingCorridors: boolean
   onNavigate: (state: SearchState) => void
 }
 
-function FilterForm({ state, corridors, onNavigate }: FilterFormProps) {
+function FilterForm({ state, corridors, loadingCorridors, onNavigate }: FilterFormProps) {
   const { register, handleSubmit, formState: { errors } } = useForm<FilterValues>({
     resolver: zodResolver(filterSchema),
     defaultValues: formDefaults(state),
@@ -97,10 +99,21 @@ function FilterForm({ state, corridors, onNavigate }: FilterFormProps) {
       {filterAppliesTo('corridor', state.type) && (
         <label className="block text-sm text-ink">
           Corredor
-          <select {...register('corridor')} className={`${input} mt-1`}>
-            <option value="">Todos</option>
-            {corridors.map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
+          {loadingCorridors ? (
+            <select key="loading" {...register('corridor')} disabled className={`${input} mt-1`}>
+              <option value="">Cargando zonas…</option>
+            </select>
+          ) : corridorControl(corridors, state.corridor) === 'select' ? (
+            <select key="options" {...register('corridor')} className={`${input} mt-1`}>
+              <option value="">Todos</option>
+              {corridors.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+          ) : (
+            <>
+              <input key="free-text" {...register('corridor')} placeholder="Escribe la zona, ej. Apodaca" className={`${input} mt-1`} />
+              <span className="mt-1 block text-xs text-ink/70">Escribe la zona que buscas.</span>
+            </>
+          )}
         </label>
       )}
       <label className="block text-sm text-ink">
@@ -129,7 +142,7 @@ export default function SearchView({ initial: requested, orden }: { initial: Sea
   const status = searchStatus({ isError, data })
   const assets = useMemo(() => (data ? sortAssets(data, orden) : undefined), [data, orden])
   const { data: sources = NO_SOURCES } = useSources()
-  const { data: corridors = NO_CORRIDORS } = useCorridors()
+  const { data: corridors = NO_CORRIDORS, isLoading: loadingCorridors } = useCorridors()
   const chips = useMemo(() => buildChips(initial), [initial])
   const formKey = `${initial.corridor ?? ''}|${initial.minAreaM2 ?? ''}|${initial.maxAreaM2 ?? ''}`
 
@@ -164,7 +177,7 @@ export default function SearchView({ initial: requested, orden }: { initial: Sea
     <div className="mx-auto w-full max-w-6xl px-5 py-6">
       <h1 className="font-wide text-2xl font-bold text-forest">Buscar propiedades</h1>
 
-      <FilterForm key={formKey} state={initial} corridors={corridors} onNavigate={go} />
+      <FilterForm key={formKey} state={initial} corridors={corridors} loadingCorridors={loadingCorridors} onNavigate={go} />
 
       <div className="mt-4">
         <label className="block text-sm text-ink sm:inline-block">
