@@ -100,8 +100,8 @@ export default function HeroSearchForm() {
                   <svg viewBox="0 0 24 24" aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 fill-none stroke-slate stroke-[1.6]" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M4 18c4-1 4-12 8-12s4 11 8 12" />
                   </svg>
-                  <select name="corredor" defaultValue="" disabled={corridors.length === 0} className={`${field} appearance-none disabled:cursor-not-allowed disabled:text-slate`}>
-                    <option value="">{loadingCorridors ? 'Corredor: cargando…' : corridors.length === 0 ? 'Corredor: sin opciones por ahora' : 'Corredor: cualquiera'}</option>
+                  <select name="corredor" defaultValue="" disabled={loadingCorridors || corridors.length === 0} className={`${field} appearance-none disabled:cursor-not-allowed disabled:text-slate`}>
+                    <option value="">{loadingCorridors ? 'Cargando zonas…' : corridors.length === 0 ? 'Sin zonas cargadas' : 'Todos'}</option>
                     {corridors.map((c) => (
                       <option key={c} value={c}>{c}</option>
                     ))}
