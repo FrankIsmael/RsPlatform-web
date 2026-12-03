@@ -101,6 +101,7 @@ Mirror the API entities exactly. Keep in `types/`:
 - Hide UI elements based on role — but API enforces the real rules
 
 ## Do NOT
+- Add code comments: no `//`, `/* */` or JSDoc in code you write or edit. Put the intent in names, types and small functions. Do not delete existing comments you are not otherwise touching
 - Use `any` type
 - Call axios directly in components or pages
 - Store JWT in localStorage (XSS risk)
@@ -122,7 +123,7 @@ Checks are git hooks in `.githooks/`, installed by `pnpm install` (`prepare` set
 
 GitHub CI (`.github/workflows/ci.yml`) runs only on PRs into `main`. Open a `dev` → `main` PR only to release; each push to it reruns CI. The user decides the merge.
 
-Identifiers are always in English (variables, functions, keys, files); Spanish only for comments, messages, and test names.
+Identifiers are always in English (variables, functions, keys, files); Spanish only for user-facing messages and test names.
 
 Law: tests never call third-party services (analytics, maps, email, any external API) or a deployed API. Mock them inside the test, and never put real provider keys in test config.
 
