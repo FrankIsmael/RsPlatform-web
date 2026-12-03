@@ -1,12 +1,12 @@
 'use client'
 
-import { useEffect, useMemo, useRef } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { useAssets, useCorridors, useSources } from '@/lib/hooks/assets'
 import { track } from '@/lib/analytics'
-import type { Asset, AssetType } from '@/lib/api/types'
+import type { Asset, AssetType, Source } from '@/lib/api/types'
 import { filterAppliesTo } from '@/lib/asset-attributes'
 import {
   SORT_LABELS, TYPE_LABELS, TYPE_PARAMS, buildChips, changeType, normalizeForType, removeFilter, requirementLink, searchStatus, sortAssets, toAssetFilters, toQueryString,
@@ -16,6 +16,10 @@ import { filterSchema, type FilterValues } from '@/lib/utils/forms'
 import { zodResolver } from '@/lib/utils/zod-resolver'
 import PropertyCard from './property-card'
 import SaveSearchButton from './save-search-button'
+
+const NO_SOURCES: Source[] = []
+const NO_CORRIDORS: string[] = []
+const MemoPropertyCard = memo(PropertyCard)
 
 const input = 'w-full rounded-md border border-ink/15 bg-paper px-3 py-2.5 text-base text-ink focus:border-forest focus:outline-none'
 
@@ -29,10 +33,10 @@ function Skeleton() {
   )
 }
 
-function ZoneMap({ assets }: { assets: Asset[] }) {
+const ZoneMap = memo(function ZoneMap({ assets }: { assets: Asset[] | undefined }) {
   const zones = useMemo(() => {
     const counts = new Map<string, number>()
-    for (const a of assets) counts.set(a.zone, (counts.get(a.zone) ?? 0) + 1)
+    for (const a of assets ?? []) counts.set(a.zone, (counts.get(a.zone) ?? 0) + 1)
     return [...counts.entries()]
   }, [assets])
   return (
@@ -52,6 +56,68 @@ function ZoneMap({ assets }: { assets: Asset[] }) {
       )}
     </section>
   )
+})
+
+interface FilterFormProps {
+  state: SearchState
+  corridors: string[]
+  onNavigate: (state: SearchState) => void
+}
+
+function FilterForm({ state, corridors, onNavigate }: FilterFormProps) {
+  const { register, handleSubmit, formState: { errors } } = useForm<FilterValues>({
+    resolver: zodResolver(filterSchema),
+    defaultValues: formDefaults(state),
+  })
+
+  const onSubmit = handleSubmit((v) => {
+    const next: SearchState = { ...state }
+    delete next.corridor
+    delete next.minAreaM2
+    delete next.maxAreaM2
+    if (v.corridor) next.corridor = v.corridor
+    if (v.minAreaM2 !== '') next.minAreaM2 = Number(v.minAreaM2)
+    if (v.maxAreaM2 !== '') next.maxAreaM2 = Number(v.maxAreaM2)
+    onNavigate(next)
+  })
+
+  return (
+    <form onSubmit={onSubmit} noValidate className="mt-4 grid gap-3 rounded-xl border border-ink/10 bg-paper p-4 sm:grid-cols-5">
+      <label className="block text-sm text-ink">
+        Tipo
+        <select
+          value={state.type ? (Object.keys(TYPE_PARAMS).find((k) => TYPE_PARAMS[k] === state.type) ?? '') : ''}
+          onChange={(e) => onNavigate(changeType(state, TYPE_PARAMS[e.target.value] as AssetType | undefined))}
+          className={`${input} mt-1`}
+        >
+          <option value="">Todos</option>
+          {Object.entries(TYPE_PARAMS).map(([param, type]) => <option key={param} value={param}>{TYPE_LABELS[type]}</option>)}
+        </select>
+      </label>
+      {filterAppliesTo('corridor', state.type) && (
+        <label className="block text-sm text-ink">
+          Corredor
+          <select {...register('corridor')} className={`${input} mt-1`}>
+            <option value="">Todos</option>
+            {corridors.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+        </label>
+      )}
+      <label className="block text-sm text-ink">
+        m² mínimo
+        <input {...register('minAreaM2')} inputMode="numeric" aria-invalid={!!errors.minAreaM2} className={`${input} mt-1`} />
+        {errors.minAreaM2 && <span role="alert" className="mt-1 block text-sm text-red-800">{errors.minAreaM2.message}</span>}
+      </label>
+      <label className="block text-sm text-ink">
+        m² máximo
+        <input {...register('maxAreaM2')} inputMode="numeric" aria-invalid={!!errors.maxAreaM2} className={`${input} mt-1`} />
+        {errors.maxAreaM2 && <span role="alert" className="mt-1 block text-sm text-red-800">{errors.maxAreaM2.message}</span>}
+      </label>
+      <button type="submit" className="self-end rounded-md bg-forest px-4 py-2.5 font-semibold text-paper hover:bg-forest-deep">
+        Filtrar
+      </button>
+    </form>
+  )
 }
 
 export default function SearchView({ initial: requested, orden }: { initial: SearchState; orden: SortKey }) {
@@ -62,26 +128,21 @@ export default function SearchView({ initial: requested, orden }: { initial: Sea
   const { data, isError, refetch } = useAssets(filters)
   const status = searchStatus({ isError, data })
   const assets = useMemo(() => (data ? sortAssets(data, orden) : undefined), [data, orden])
-  const { data: sources = [] } = useSources()
-  const { data: corridors = [] } = useCorridors()
-  const chips = buildChips(initial)
+  const { data: sources = NO_SOURCES } = useSources()
+  const { data: corridors = NO_CORRIDORS } = useCorridors()
+  const chips = useMemo(() => buildChips(initial), [initial])
+  const formKey = `${initial.corridor ?? ''}|${initial.minAreaM2 ?? ''}|${initial.maxAreaM2 ?? ''}`
 
-  const { register, handleSubmit, reset, formState: { errors } } = useForm<FilterValues>({
-    resolver: zodResolver(filterSchema),
-    defaultValues: formDefaults(initial),
-  })
-  useEffect(() => reset(formDefaults(initial)), [initial, reset])
-
-  const go = (state: SearchState, nextOrden: SortKey = orden) => {
+  const go = useCallback((state: SearchState, nextOrden: SortKey = orden) => {
     const qs = toQueryString(state, nextOrden)
     router.replace(qs ? `/buscar?${qs}` : '/buscar')
-  }
+  }, [router, orden])
 
+  const searchKey = useMemo(() => JSON.stringify(filters), [filters])
   const lastTracked = useRef<string | null>(null)
-  const key = JSON.stringify(filters)
   useEffect(() => {
-    if (!assets || lastTracked.current === key) return
-    lastTracked.current = key
+    if (!data || lastTracked.current === searchKey) return
+    lastTracked.current = searchKey
     track('search_submitted', {
       type: initial.type ?? null,
       operation: initial.operation ?? null,
@@ -89,63 +150,21 @@ export default function SearchView({ initial: requested, orden }: { initial: Sea
       corridor: initial.corridor ?? null,
       minAreaM2: initial.minAreaM2 ?? null,
       maxAreaM2: initial.maxAreaM2 ?? null,
-      resultCount: assets.length,
+      resultCount: data.length,
     })
-  }, [assets, key, initial])
+  }, [data, searchKey, initial])
 
-  const onSubmit = handleSubmit((v) => {
-    const next: SearchState = { ...initial }
-    delete next.corridor
-    delete next.minAreaM2
-    delete next.maxAreaM2
-    if (v.corridor) next.corridor = v.corridor
-    if (v.minAreaM2 !== '') next.minAreaM2 = Number(v.minAreaM2)
-    if (v.maxAreaM2 !== '') next.maxAreaM2 = Number(v.maxAreaM2)
-    go(next)
-  })
-
-  const onOpen = (asset: Asset, position: number) =>
-    track('result_viewed', { assetId: asset.id, position, resultCount: assets?.length ?? 0 })
+  const resultCount = data?.length ?? 0
+  const onOpen = useCallback(
+    (asset: Asset, position: number) => track('result_viewed', { assetId: asset.id, position, resultCount }),
+    [resultCount],
+  )
 
   return (
     <div className="mx-auto w-full max-w-6xl px-5 py-6">
       <h1 className="font-wide text-2xl font-bold text-forest">Buscar propiedades</h1>
 
-      <form onSubmit={onSubmit} noValidate className="mt-4 grid gap-3 rounded-xl border border-ink/10 bg-paper p-4 sm:grid-cols-5">
-        <label className="block text-sm text-ink">
-          Tipo
-          <select
-            value={initial.type ? (Object.keys(TYPE_PARAMS).find((k) => TYPE_PARAMS[k] === initial.type) ?? '') : ''}
-            onChange={(e) => go(changeType(initial, TYPE_PARAMS[e.target.value] as AssetType | undefined))}
-            className={`${input} mt-1`}
-          >
-            <option value="">Todos</option>
-            {Object.entries(TYPE_PARAMS).map(([param, type]) => <option key={param} value={param}>{TYPE_LABELS[type]}</option>)}
-          </select>
-        </label>
-        {filterAppliesTo('corridor', initial.type) && (
-        <label className="block text-sm text-ink">
-          Corredor
-          <select {...register('corridor')} className={`${input} mt-1`}>
-            <option value="">Todos</option>
-            {corridors.map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
-        </label>
-        )}
-        <label className="block text-sm text-ink">
-          m² mínimo
-          <input {...register('minAreaM2')} inputMode="numeric" aria-invalid={!!errors.minAreaM2} className={`${input} mt-1`} />
-          {errors.minAreaM2 && <span role="alert" className="mt-1 block text-sm text-red-800">{errors.minAreaM2.message}</span>}
-        </label>
-        <label className="block text-sm text-ink">
-          m² máximo
-          <input {...register('maxAreaM2')} inputMode="numeric" aria-invalid={!!errors.maxAreaM2} className={`${input} mt-1`} />
-          {errors.maxAreaM2 && <span role="alert" className="mt-1 block text-sm text-red-800">{errors.maxAreaM2.message}</span>}
-        </label>
-        <button type="submit" className="self-end rounded-md bg-forest px-4 py-2.5 font-semibold text-paper hover:bg-forest-deep">
-          Filtrar
-        </button>
-      </form>
+      <FilterForm key={formKey} state={initial} corridors={corridors} onNavigate={go} />
 
       <div className="mt-4">
         <label className="block text-sm text-ink sm:inline-block">
@@ -216,14 +235,14 @@ export default function SearchView({ initial: requested, orden }: { initial: Sea
               </p>
               <ul className="space-y-3">
                 {assets.map((a, i) => (
-                  <PropertyCard key={a.id} asset={a} sources={sources} position={i + 1} onOpen={onOpen} />
+                  <MemoPropertyCard key={a.id} asset={a} sources={sources} position={i + 1} onOpen={onOpen} />
                 ))}
               </ul>
             </>
           )}
         </section>
         <aside>
-          <ZoneMap assets={assets ?? []} />
+          <ZoneMap assets={data} />
         </aside>
       </div>
     </div>

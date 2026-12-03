@@ -14,7 +14,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const params = await searchParams
   const initial = parseSearchParams(params)
   const orden = parseSort(params.orden)
-  // Los resultados llegan ya en el HTML; si el API falla, el cliente reintenta con su estado de error.
+
   const filters = filtersFromState(initial)
   const queryClient = makeServerQueryClient()
   await queryClient.prefetchQuery({ queryKey: assetKeys.list(filters), queryFn: () => getAssets(filters, serverHttp()) })
