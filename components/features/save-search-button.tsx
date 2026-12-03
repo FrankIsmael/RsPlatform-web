@@ -1,5 +1,6 @@
 'use client'
 
+import { controlClass, primaryButtonClass, secondaryButtonClass } from '@/components/ui/control'
 import { useState } from 'react'
 import Link from 'next/link'
 import { useSession } from '@/lib/hooks/session'
@@ -40,7 +41,7 @@ export default function SaveSearchButton({ state, orden }: { state: SearchState;
         <button
           type="button"
           onClick={() => { setName(defaultName(state)); setError(null); setOpen(true) }}
-          className="min-h-11 rounded-lg border border-forest px-4 text-sm font-semibold text-forest"
+          className={`${secondaryButtonClass} text-sm`}
         >
           Guardar esta búsqueda
         </button>
@@ -50,12 +51,12 @@ export default function SaveSearchButton({ state, orden }: { state: SearchState;
   }
   return (
     <form noValidate onSubmit={(e) => { e.preventDefault(); submit() }} className="flex flex-wrap items-end gap-3">
-      <label className="block text-sm text-ink">
+      <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">
         Nombre de la búsqueda
-        <input value={name} maxLength={MAX_NAME_LENGTH} onChange={(e) => setName(e.target.value)} className="mt-1 block w-72 max-w-full rounded-md border border-ink/15 bg-paper px-3 py-2.5 text-base text-ink" />
+        <input value={name} maxLength={MAX_NAME_LENGTH} onChange={(e) => setName(e.target.value)} className={`${controlClass} w-72 max-w-full`} />
       </label>
-      <button type="submit" disabled={create.isPending} className="rounded-md bg-forest px-4 py-2.5 font-semibold text-paper hover:bg-forest-deep disabled:opacity-60">Guardar y avisarme</button>
-      <button type="button" onClick={() => setOpen(false)} className="rounded-md border border-forest px-4 py-2.5 font-semibold text-forest">Cancelar</button>
+      <button type="submit" disabled={create.isPending} className={primaryButtonClass}>Guardar y avisarme</button>
+      <button type="button" onClick={() => setOpen(false)} className={secondaryButtonClass}>Cancelar</button>
       {error && <p role="alert" className="w-full text-sm text-red-800">{error}</p>}
     </form>
   )

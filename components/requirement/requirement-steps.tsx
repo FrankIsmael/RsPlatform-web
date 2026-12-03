@@ -1,5 +1,6 @@
 'use client'
 
+import { controlClass } from '@/components/ui/control'
 import type { FieldErrors, UseFormRegister } from 'react-hook-form'
 import {
   ASSET_TYPE_OPTIONS,
@@ -15,8 +16,7 @@ interface StepProps {
   errors: FieldErrors<RequirementFormValues>
 }
 
-const inputClass =
-  'w-full rounded-lg border border-ink/30 bg-paper px-3 py-2.5 text-base text-ink placeholder:text-slate focus:border-forest'
+const inputClass = controlClass
 
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null

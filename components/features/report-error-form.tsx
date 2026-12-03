@@ -1,5 +1,6 @@
 'use client'
 
+import { Select, controlClass, textareaClass } from '@/components/ui/control'
 import { useSyncExternalStore } from 'react'
 import { useForm } from 'react-hook-form'
 import { useCreateErrorReport } from '@/lib/hooks/reports'
@@ -18,7 +19,8 @@ function sessionStore(): Storage | null {
   }
 }
 
-const input = 'mt-1 w-full rounded-md border border-ink/15 bg-paper px-3 py-2.5 text-base text-ink focus:border-forest focus:outline-none'
+const input = controlClass
+const area = textareaClass
 
 export default function ReportErrorForm({ assetId, listings }: { assetId: string; listings: Listing[] }) {
   const { register, handleSubmit, formState: { errors } } = useForm<ErrorReportValues>({
@@ -63,33 +65,33 @@ export default function ReportErrorForm({ assetId, listings }: { assetId: string
   return (
     <form onSubmit={handleSubmit(submit)} noValidate className="space-y-3">
       <p className="text-sm text-slate">Cuéntanos qué está mal en esta propiedad. Tu reporte lo revisa el equipo antes de cambiar nada.</p>
-      <label className="block text-sm text-ink">
+      <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">
         Motivo
-        <select {...register('reason')} aria-invalid={!!errors.reason} className={input}>
+        <Select {...register('reason')} aria-invalid={!!errors.reason}>
           <option value="" disabled>Elige un motivo</option>
           {ERROR_REPORT_REASONS.map((reason) => (
             <option key={reason} value={reason}>{ERROR_REPORT_REASON_LABELS[reason]}</option>
           ))}
-        </select>
+        </Select>
         {errors.reason && <span role="alert" className="mt-1 block text-sm text-red-800">{errors.reason.message}</span>}
       </label>
       {listings.length > 0 && (
-        <label className="block text-sm text-ink">
+        <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">
           Publicación
-          <select {...register('listingId')} aria-invalid={!!errors.listingId} className={input}>
+          <Select {...register('listingId')} aria-invalid={!!errors.listingId}>
             {listings.map((l) => (
               <option key={l.id} value={l.id}>{(l.sourceName ?? 'Fuente por confirmar')} · {formatPrice(l)}</option>
             ))}
-          </select>
+          </Select>
           {errors.listingId && <span role="alert" className="mt-1 block text-sm text-red-800">{errors.listingId.message}</span>}
         </label>
       )}
-      <label className="block text-sm text-ink">
+      <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">
         Qué está mal
-        <textarea {...register('message')} rows={4} aria-invalid={!!errors.message} className={input} />
+        <textarea {...register('message')} rows={4} aria-invalid={!!errors.message} className={area} />
         {errors.message && <span role="alert" className="mt-1 block text-sm text-red-800">{errors.message.message}</span>}
       </label>
-      <label className="block text-sm text-ink">
+      <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">
         Correo para responderte (opcional)
         <input {...register('reporterContact')} type="email" autoComplete="email" aria-invalid={!!errors.reporterContact} className={input} />
         {errors.reporterContact && <span role="alert" className="mt-1 block text-sm text-red-800">{errors.reporterContact.message}</span>}
