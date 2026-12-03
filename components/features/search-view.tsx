@@ -74,9 +74,11 @@ function FilterForm({ state, corridors, loadingCorridors, onNavigate }: FilterFo
 
   const onSubmit = handleSubmit((v) => {
     const next: SearchState = { ...state }
+    delete next.zone
     delete next.corridor
     delete next.minAreaM2
     delete next.maxAreaM2
+    if (v.zone) next.zone = v.zone
     if (v.corridor) next.corridor = v.corridor
     if (v.minAreaM2 !== '') next.minAreaM2 = Number(v.minAreaM2)
     if (v.maxAreaM2 !== '') next.maxAreaM2 = Number(v.maxAreaM2)
@@ -84,7 +86,7 @@ function FilterForm({ state, corridors, loadingCorridors, onNavigate }: FilterFo
   })
 
   return (
-    <form onSubmit={onSubmit} noValidate className="mt-4 grid gap-3 rounded-xl border border-ink/10 bg-paper p-4 sm:grid-cols-5">
+    <form onSubmit={onSubmit} noValidate className="mt-4 grid gap-3 rounded-xl border border-ink/10 bg-paper p-4 sm:grid-cols-3 lg:grid-cols-6">
       <label className="block text-sm text-ink">
         Tipo
         <select
@@ -95,6 +97,10 @@ function FilterForm({ state, corridors, loadingCorridors, onNavigate }: FilterFo
           <option value="">Todos</option>
           {Object.entries(TYPE_PARAMS).map(([param, type]) => <option key={param} value={param}>{TYPE_LABELS[type]}</option>)}
         </select>
+      </label>
+      <label className="block text-sm text-ink">
+        Ciudad o dirección
+        <input {...register('zone')} autoComplete="off" placeholder="Ej. Apodaca, Estado de México" className={`${input} mt-1`} />
       </label>
       {filterAppliesTo('corridor', state.type) && (
         <label className="block text-sm text-ink">
@@ -144,7 +150,7 @@ export default function SearchView({ initial: requested, orden }: { initial: Sea
   const { data: sources = NO_SOURCES } = useSources()
   const { data: corridors = NO_CORRIDORS, isLoading: loadingCorridors } = useCorridors()
   const chips = useMemo(() => buildChips(initial), [initial])
-  const formKey = `${initial.corridor ?? ''}|${initial.minAreaM2 ?? ''}|${initial.maxAreaM2 ?? ''}`
+  const formKey = `${initial.zone ?? ''}|${initial.corridor ?? ''}|${initial.minAreaM2 ?? ''}|${initial.maxAreaM2 ?? ''}`
 
   const go = useCallback((state: SearchState, nextOrden: SortKey = orden) => {
     const qs = toQueryString(state, nextOrden)
@@ -264,6 +270,7 @@ export default function SearchView({ initial: requested, orden }: { initial: Sea
 
 function formDefaults(s: SearchState): FilterValues {
   return {
+    zone: s.zone ?? '',
     corridor: s.corridor ?? '',
     minAreaM2: s.minAreaM2 === undefined ? '' : String(s.minAreaM2),
     maxAreaM2: s.maxAreaM2 === undefined ? '' : String(s.maxAreaM2),

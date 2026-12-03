@@ -166,3 +166,17 @@ test('si la zona aplicada no está en el inventario el filtro usa texto libre pa
   assert.equal(corridorControl(['Apodaca'], 'Lerma'), 'text')
   assert.equal(corridorControl(['Apodaca'], 'Apodaca'), 'select')
 })
+
+test('la zona ignora acentos y mayúsculas y busca por palabras en ciudad, estado y corredor', async () => {
+  const rows = [
+    { ...searchRow, id: 'a0000000-0000-4000-8000-0000000000a1', city: 'Tultitlán', state: 'Estado de México', corridor: 'Norte' },
+    { ...searchRow, id: 'a0000000-0000-4000-8000-0000000000a2', city: 'Apodaca', state: 'NL', corridor: 'Apodaca' },
+  ]
+  const { client } = fakeApi(() => ({ data: { data: rows, meta: { page: 1, limit: 100, total: 2, total_pages: 1 } } }))
+  const ids = async (zone) => (await getRemoteAssets({ zone }, client)).map((a) => a.id.slice(-2))
+  assert.deepEqual(await ids('estado de mexico'), ['a1'])
+  assert.deepEqual(await ids('TULTITLAN'), ['a1'])
+  assert.deepEqual(await ids('norte'), ['a1'])
+  assert.deepEqual(await ids('apodaca nl'), ['a2'])
+  assert.deepEqual(await ids('Jalisco'), [])
+})
