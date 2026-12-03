@@ -16,13 +16,12 @@ import {
 import { filterSchema, type FilterValues } from '@/lib/utils/forms'
 import { zodResolver } from '@/lib/utils/zod-resolver'
 import PropertyCard from './property-card'
+import { Field, Select, controlClass, primaryButtonClass } from '@/components/ui/control'
 import SaveSearchButton from './save-search-button'
 
 const NO_SOURCES: Source[] = []
 const NO_CORRIDORS: string[] = []
 const MemoPropertyCard = memo(PropertyCard)
-
-const input = 'w-full rounded-md border border-ink/15 bg-paper px-3 py-2.5 text-base text-ink focus:border-forest focus:outline-none'
 
 function Skeleton() {
   return (
@@ -85,56 +84,44 @@ function FilterForm({ state, corridors, loadingCorridors, onNavigate }: FilterFo
     onNavigate(next)
   })
 
+  const typeValue = state.type ? (Object.keys(TYPE_PARAMS).find((k) => TYPE_PARAMS[k] === state.type) ?? '') : ''
   return (
-    <form onSubmit={onSubmit} noValidate className="mt-4 grid gap-3 rounded-xl border border-ink/10 bg-paper p-4 sm:grid-cols-3 lg:grid-cols-6">
-      <label className="block text-sm text-ink">
-        Tipo
-        <select
-          value={state.type ? (Object.keys(TYPE_PARAMS).find((k) => TYPE_PARAMS[k] === state.type) ?? '') : ''}
-          onChange={(e) => onNavigate(changeType(state, TYPE_PARAMS[e.target.value] as AssetType | undefined))}
-          className={`${input} mt-1`}
-        >
+    <form onSubmit={onSubmit} noValidate className="mt-4 grid items-start gap-x-3 gap-y-4 rounded-xl border border-ink/10 bg-paper p-4 shadow-[0_12px_32px_-22px_rgba(36,51,43,0.35)] sm:grid-cols-2 lg:grid-cols-[1fr_1.5fr_1fr_7rem_7rem_auto]">
+      <Field label="Tipo">
+        <Select value={typeValue} onChange={(e) => onNavigate(changeType(state, TYPE_PARAMS[e.target.value] as AssetType | undefined))}>
           <option value="">Todos</option>
           {Object.entries(TYPE_PARAMS).map(([param, type]) => <option key={param} value={param}>{TYPE_LABELS[type]}</option>)}
-        </select>
-      </label>
-      <label className="block text-sm text-ink">
-        Ciudad o dirección
-        <input {...register('zone')} autoComplete="off" placeholder="Ej. Apodaca, Estado de México" className={`${input} mt-1`} />
-      </label>
+        </Select>
+      </Field>
+      <Field label="Ciudad o dirección">
+        <input {...register('zone')} autoComplete="off" placeholder="Ej. Apodaca, Estado de México" className={controlClass} />
+      </Field>
       {filterAppliesTo('corridor', state.type) && (
-        <label className="block text-sm text-ink">
-          Corredor
+        <Field label="Corredor">
           {loadingCorridors ? (
-            <select key="loading" {...register('corridor')} disabled className={`${input} mt-1`}>
+            <Select key="loading" {...register('corridor')} disabled>
               <option value="">Cargando zonas…</option>
-            </select>
+            </Select>
           ) : corridorControl(corridors, state.corridor) === 'select' ? (
-            <select key="options" {...register('corridor')} className={`${input} mt-1`}>
+            <Select key="options" {...register('corridor')}>
               <option value="">Todos</option>
               {corridors.map((c) => <option key={c} value={c}>{c}</option>)}
-            </select>
+            </Select>
           ) : (
-            <>
-              <input key="free-text" {...register('corridor')} placeholder="Escribe la zona, ej. Apodaca" className={`${input} mt-1`} />
-              <span className="mt-1 block text-xs text-ink/70">Escribe la zona que buscas.</span>
-            </>
+            <input key="free-text" {...register('corridor')} placeholder="Escribe la zona, ej. Apodaca" className={controlClass} />
           )}
-        </label>
+        </Field>
       )}
-      <label className="block text-sm text-ink">
-        m² mínimo
-        <input {...register('minAreaM2')} inputMode="numeric" aria-invalid={!!errors.minAreaM2} className={`${input} mt-1`} />
-        {errors.minAreaM2 && <span role="alert" className="mt-1 block text-sm text-red-800">{errors.minAreaM2.message}</span>}
-      </label>
-      <label className="block text-sm text-ink">
-        m² máximo
-        <input {...register('maxAreaM2')} inputMode="numeric" aria-invalid={!!errors.maxAreaM2} className={`${input} mt-1`} />
-        {errors.maxAreaM2 && <span role="alert" className="mt-1 block text-sm text-red-800">{errors.maxAreaM2.message}</span>}
-      </label>
-      <button type="submit" className="self-end rounded-md bg-forest px-4 py-2.5 font-semibold text-paper hover:bg-forest-deep">
-        Filtrar
-      </button>
+      <Field label="m² mínimo" error={errors.minAreaM2?.message}>
+        <input {...register('minAreaM2')} inputMode="numeric" aria-invalid={!!errors.minAreaM2} className={controlClass} />
+      </Field>
+      <Field label="m² máximo" error={errors.maxAreaM2?.message}>
+        <input {...register('maxAreaM2')} inputMode="numeric" aria-invalid={!!errors.maxAreaM2} className={controlClass} />
+      </Field>
+      <div className="flex flex-col gap-1.5 sm:col-span-2 lg:col-span-1">
+        <span aria-hidden="true" className="hidden text-sm lg:block">&nbsp;</span>
+        <button type="submit" className={primaryButtonClass}>Filtrar</button>
+      </div>
     </form>
   )
 }
@@ -185,20 +172,15 @@ export default function SearchView({ initial: requested, orden }: { initial: Sea
 
       <FilterForm key={formKey} state={initial} corridors={corridors} loadingCorridors={loadingCorridors} onNavigate={go} />
 
-      <div className="mt-4">
-        <label className="block text-sm text-ink sm:inline-block">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <SaveSearchButton state={initial} orden={orden} />
+        <label className="flex items-center gap-2 text-sm font-medium text-ink">
           Ordenar por
-          <select
-            value={orden}
-            onChange={(e) => go(initial, e.target.value as SortKey)}
-            className={`${input} mt-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest sm:ml-2 sm:mt-0 sm:w-auto`}
-          >
+          <Select value={orden} onChange={(e) => go(initial, e.target.value as SortKey)} className="w-auto min-w-48">
             {(Object.keys(SORT_LABELS) as SortKey[]).map((k) => <option key={k} value={k}>{SORT_LABELS[k]}</option>)}
-          </select>
+          </Select>
         </label>
       </div>
-
-      <div className="mt-4"><SaveSearchButton state={initial} orden={orden} /></div>
 
       {dropped.length > 0 && (
         <p role="status" className="mt-4 rounded-md border border-sand bg-sand/30 px-3 py-2 text-sm text-ink">
@@ -237,7 +219,7 @@ export default function SearchView({ initial: requested, orden }: { initial: Sea
           {status === 'vacio' && (
             <div className="rounded-xl border border-ink/15 bg-paper p-4 text-ink">
               <p>Ninguna propiedad cumple estos filtros.</p>
-              <Link href={requirementLink(initial)} className="mt-2 inline-block rounded-md bg-forest px-4 py-2.5 font-semibold text-paper hover:bg-forest-deep">
+              <Link href={requirementLink(initial)} className={`${primaryButtonClass} mt-3`}>
                 Crear requerimiento
               </Link>
               {chips.length > 0 && (

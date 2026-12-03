@@ -1,12 +1,13 @@
 'use client'
 
+import { controlClass } from '@/components/ui/control'
 import { useForm } from 'react-hook-form'
 import { useCreateLead } from '@/lib/hooks/leads'
 import { contactSchema, type ContactValues } from '@/lib/utils/forms'
 import { LEAD_CONFIRMATION } from '@/lib/utils/lead-confirmation'
 import { zodResolver } from '@/lib/utils/zod-resolver'
 
-const input = 'mt-1 w-full rounded-md border border-ink/15 bg-paper px-3 py-2.5 text-base text-ink focus:border-forest focus:outline-none'
+const input = controlClass
 
 export default function ContactForm({ assetId, listingId, listingVersion, action = 'CONTACT' }: { assetId: string; listingId: string; listingVersion?: number; action?: 'CONTACT' | 'VISIT' }) {
   const { register, handleSubmit, formState: { errors } } = useForm<ContactValues>({
@@ -32,12 +33,12 @@ export default function ContactForm({ assetId, listingId, listingVersion, action
       <p className="text-sm text-slate">
         Pedimos tu nombre y un medio de contacto solo para que quien publica esta propiedad pueda responderte. No necesitas cuenta.
       </p>
-      <label className="block text-sm text-ink">
+      <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">
         Nombre
         <input {...register('name')} autoComplete="name" aria-invalid={!!errors.name} className={input} />
         {errors.name && <span role="alert" className="mt-1 block text-sm text-red-800">{errors.name.message}</span>}
       </label>
-      <label className="block text-sm text-ink">
+      <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">
         Correo o teléfono
         <input {...register('channel')} autoComplete="email" aria-invalid={!!errors.channel} className={input} />
         {errors.channel && <span role="alert" className="mt-1 block text-sm text-red-800">{errors.channel.message}</span>}

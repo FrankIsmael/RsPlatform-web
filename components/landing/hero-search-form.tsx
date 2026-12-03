@@ -32,7 +32,7 @@ const segment =
   'flex cursor-pointer select-none items-center justify-center rounded-full px-4 py-2 text-sm font-medium text-slate transition-colors hover:text-ink has-checked:bg-paper has-checked:text-forest has-checked:shadow-[0_1px_3px_rgba(36,51,43,0.25)] has-focus-visible:outline-2 has-focus-visible:outline-forest'
 
 const field =
-  'w-full rounded-md border-0 border-b-2 border-ink/20 bg-ink/[0.04] py-2.5 pr-3 pl-10 text-base sm:text-sm text-ink placeholder:text-slate/80 focus:border-forest focus:bg-paper focus:outline-none focus-visible:outline-2 focus-visible:outline-forest'
+  'block h-11 w-full rounded-md border-0 border-b-2 border-ink/20 bg-ink/[0.04] pr-3 pl-10 text-base sm:text-sm text-ink placeholder:text-slate/80 focus:border-forest focus:bg-paper focus:outline-none focus-visible:outline-2 focus-visible:outline-forest'
 
 export default function HeroSearchForm() {
   const [type, setType] = useState(TYPES[0].value)
